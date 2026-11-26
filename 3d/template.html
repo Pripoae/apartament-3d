@@ -235,24 +235,24 @@ function finish(kind, base, accent) {
   tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
   return new THREE.MeshStandardMaterial({ map: tx, roughness: kind === 'tiles' ? 0.7 : 0.95, clippingPlanes: [cut], clipShadows: true, side: THREE.DoubleSide });
 }
-// tile = metres covered by one canvas repeat
+// tile = metres covered by one canvas repeat — house palette (#e4d3c6, #c8a180, #7d4125, #582818)
 const ROOM = {
-  '-1': ['paint', '#f6f5f1', '#e4e2dc', 1.2],   // reveals / jambs in the openings
-  0:  ['paint',   '#ecebe6', '#d8d6cf', 1.2],   // outside of the building
-  1:  ['paint',   '#efe0c8', '#d9c4a3', 1.2],   // Camera 17,80 - warm sand
-  2:  ['paint'  , '#dfe8d8', '#c9d8be', 0.8],   // Camera 11,45 - sage striped wallpaper
-  3:  ['paint',   '#d6e4f0', '#bccfe0', 1.2],   // Camera 10,23 - light blue
-  4:  ['paint',   '#ebe0f0', '#d4c2df', 0.6],   // Camera 10,23 - lavender dotted wallpaper
-  5:  ['paint',   '#f3efe2', '#d9d2bd', 0.6],   // Bucatarie - cream tiles
-  6:  ['paint',   '#d3e0e6', '#b9d3df', 0.4],   // Baie - white/blue tiles
-  7:  ['paint',   '#c9e0da', '#a9d3c7', 0.4],   // Baie - aqua tiles
-  8:  ['paint',   '#e4e4e4', '#cfcfcf', 1.2],   // Camara
-  9:  ['paint',   '#e4e4e4', '#cfcfcf', 1.2],   // Debara
-  10: ['paint',   '#e4e4e4', '#cfcfcf', 1.2],   // Debara
-  11: ['paint',   '#e9e2d6', '#d3c9b8', 1.2],   // Hol - warm grey
-  12: ['paint',   '#f3ecc9', '#ddd3a6', 1.2],   // Oficiu - pale yellow
-  13: ['paint',   '#e8e4dc', '#d2ccc0', 1.2],   // Balcon
-  14: ['paint',   '#e8e4dc', '#d2ccc0', 1.2],   // Balcon
+  '-1': ['paint', '#ede1d7', '#dccbbf', 1.2],   // reveals / jambs in the openings
+  0:  ['paint',   '#e4d3c6', '#d2bfb0', 1.2],   // outside of the building
+  1:  ['paint',   '#e4d3c6', '#d3beae', 1.2],   // Living - warm cashmere (#e4d3c6)
+  2:  ['paint',   '#e4d3c6', '#d3beae', 1.2],   // Dormitor 2 - warm cashmere (+ olive-sage & walnut slat feature wall behind bed)
+  3:  ['paint',   '#ded0c4', '#ccbbae', 1.2],   // Birou (camera 3) - cozy warm cashmere taupe
+  4:  ['paint',   '#ece0d6', '#dacac0', 1.2],   // Birou (camera 4) - soft warm cashmere ivory (sets off blue sofa)
+  5:  ['paint',   '#efe5dc', '#ddd1c6', 1.2],   // Bucatarie - warm cream cashmere
+  6:  ['paint',   '#e5dad0', '#d5c7ba', 0.6],   // Baie mare - warm beige travertine marble
+  7:  ['paint',   '#e3d8ce', '#d3c5b8', 0.6],   // Baie mica - warm spa beige
+  8:  ['paint',   '#e4d3c6', '#d3beae', 1.2],   // Camara
+  9:  ['paint',   '#e4d3c6', '#d3beae', 1.2],   // Debara
+  10: ['paint',   '#e4d3c6', '#d3beae', 1.2],   // Debara
+  11: ['paint',   '#e4d3c6', '#d3beae', 1.2],   // Hol - warm cashmere (#e4d3c6)
+  12: ['paint',   '#e4d3c6', '#d3beae', 1.2],   // Oficiu
+  13: ['paint',   '#c8a180', '#b58d6b', 1.2],   // Balcon mic - warm terracotta-camel plaster (#c8a180)
+  14: ['paint',   '#c8a180', '#b58d6b', 1.2],   // Balcon lung - warm terracotta-camel plaster (#c8a180)
 };
 const roomMat = {};
 for (const [k, [kind, base, accent]] of Object.entries(ROOM)) { roomMat[k] = finish(kind, base, accent);
@@ -326,13 +326,16 @@ for (const { r: [x0, y0, x1, y1], k, axis } of DATA.gaps) {
   }
 }
 
-// balcony parapets: an old block, so solid concrete 1 m high, between the two rail lines of each balcony
-const concreteMat = new THREE.MeshStandardMaterial({ color: 0xc4c0b8, roughness: 0.95, clippingPlanes: [cut] });
+// balcony parapets + full-perimeter enclosed PVC termopan glazing (1985 Romanian apartment enclosed balconies!)
+const concreteMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c9, roughness: 0.9, clippingPlanes: [cut] });
+const termopanGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xdbe9f2, roughness: 0.08, metalness: 0.06, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: [cut] });
+const termopanHandleMat = new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.3, metalness: 0.55, clippingPlanes: [cut] });
 {
   const R = DATA.rails, used = new Set();
+  const winH = H.wall - H.rail;                           // full height from top of parapet (1.0 m) to ceiling slab (2.7 m)
+  const fw = 0.06, fd = 0.068, transomY = H.wall - 0.44;  // crisp white PVC termopan frame + upper transom bar (oberliht)
   for (let i = 0; i < R.length; i++) {
     if (used.has(i)) continue;
-    // its partner: the other rail with the same number of points, closest on average
     let j = -1, best = 1e9;
     for (let k = 0; k < R.length; k++) if (k !== i && !used.has(k) && R[k].length === R[i].length) {
       const d = R[i].reduce((s, p, q) => s + Math.hypot(p[0] - R[k][q][0], p[1] - R[k][q][1]), 0) / R[i].length;
@@ -341,14 +344,51 @@ const concreteMat = new THREE.MeshStandardMaterial({ color: 0xc4c0b8, roughness:
     used.add(i); if (j >= 0) used.add(j);
     const mid = j >= 0 ? R[i].map((p, q) => [(p[0] + R[j][q][0]) / 2, (p[1] + R[j][q][1]) / 2]) : R[i];
     const th = j >= 0 ? Math.max(0.1, best + 0.04) : 0.12;
+    let accLen = 0;                                       // cumulative distance along curved/segmented edges for realistic mullion spacing
     for (let q = 0; q + 1 < mid.length; q++) {
       const A = W(...mid[q], 0), B = W(...mid[q + 1], 0), len = A.distanceTo(B);
       if (len < 0.005) continue;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(len + th, H.rail, th), concreteMat);
-      m.position.set((A.x + B.x) / 2, H.rail / 2, (A.z + B.z) / 2);
-      m.rotation.y = -Math.atan2(B.z - A.z, B.x - A.x);
-      m.castShadow = m.receiveShadow = true;
-      group.add(m);
+      const mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, rotY = -Math.atan2(B.z - A.z, B.x - A.x);
+      // 1. Solid insulated parapet wall (0 .. 1.0 m) + interior PVC windowsill ledge (glaf)
+      const para = new THREE.Mesh(new THREE.BoxGeometry(len + th, H.rail, th), concreteMat);
+      para.position.set(mx, H.rail / 2, mz); para.rotation.y = rotY;
+      para.castShadow = para.receiveShadow = true; group.add(para);
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(len + th + 0.02, 0.032, th + 0.06), pvcMat);
+      sill.position.set(mx, H.rail + 0.016, mz); sill.rotation.y = rotY;
+      sill.castShadow = sill.receiveShadow = true; group.add(sill);
+      // 2. Full-height white PVC termopan glazing unit on top of parapet (1.0 .. 2.70 m)
+      const seg = new THREE.Group(); seg.position.set(mx, 0, mz); seg.rotation.y = rotY;
+      const addP = (w_, h_, d_, mat, x_, y_, z_ = 0, cast = true) => {
+        const o = new THREE.Mesh(new THREE.BoxGeometry(w_, h_, d_), mat);
+        o.position.set(x_, y_, z_); o.castShadow = cast; o.receiveShadow = cast; seg.add(o);
+      };
+      // Bottom rail, top head rail against ceiling, and upper transom bar (oberliht)
+      addP(len + fd * 0.6, fw, fd, pvcMat, 0, H.rail + 0.032 + fw / 2);
+      addP(len + fd * 0.6, fw, fd, pvcMat, 0, H.wall - fw / 2);
+      addP(len + fd * 0.4, fw * 0.78, fd * 0.92, pvcMat, 0, transomY);
+      // Double-glazed clear glass pane spanning the entire segment
+      addP(len, winH - fw * 1.6, 0.016, termopanGlassMat, 0, H.rail + winH / 2 + 0.01, 0, false);
+      // Vertical PVC mullions: corners + evenly spaced (~0.85 m) on long straight spans, or every ~0.72 m along curved balcony segments
+      if (len >= 0.45) {
+        const bays = Math.max(1, Math.round(len / 0.85));
+        for (let b = 0; b <= bays; b++) {
+          const bx = -len / 2 + (b / bays) * len;
+          addP(fw, winH - 0.03, fd, pvcMat, bx, H.rail + 0.03 + (winH - 0.03) / 2);
+          // subtle white PVC tilt-and-turn handle on alternating casements
+          if (b < bays && b % 2 === 0) {
+            const hx = bx + (len / bays) - fw * 0.55;
+            addP(0.022, 0.11, 0.04, termopanHandleMat, hx, H.rail + 0.62, 0.035, false);
+          }
+        }
+      } else {
+        // curved balcony short segment: place a vertical mullion every ~0.70 m along the curve + at curve ends
+        if (q === 0 || accLen >= 0.68 || q === mid.length - 2) {
+          addP(fw, winH - 0.03, fd, pvcMat, -len / 2, H.rail + 0.03 + (winH - 0.03) / 2);
+          accLen = 0;
+        }
+        accLen += len;
+      }
+      group.add(seg);
     }
   }
 }
@@ -372,23 +412,64 @@ ceiling.position.y = H.wall - 0.001;
 group.add(ceiling);
 ceiling.userData.castShadow = true;             // always: the sun gets in only through the windows (BackSide -> its top face is what casts)
 
-// ceiling lights: canopy, stem, glowing shade + a warm point light per room
+// ceiling lights: room-specific modern fixtures (4-ring LED in living, Puff 400 feather cloud in master bedroom, sleek pendants elsewhere)
 const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff4dc, emissive: 0xffe2a8, emissiveIntensity: 1.4, roughness: 0.4, clippingPlanes: [cut] });
 const pendantBulbMat = bulbMat.clone();   // the room pendants are switched off by day; sconces (bulbMat) stay on
 const metalMat = new THREE.MeshStandardMaterial({ color: 0x8c8f94, metalness: 0.8, roughness: 0.3, clippingPlanes: [cut] });
-for (const [x, y] of DATA.lamps) {
+const featherMat = new THREE.MeshStandardMaterial({ color: 0xfbf8f2, emissive: 0xfff0d4, emissiveIntensity: 0.45, roughness: 0.96, clippingPlanes: [cut] });
+const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.85, roughness: 0.2, clippingPlanes: [cut] });
+for (const [x, y, rk] of DATA.lamps) {
   const p = W(x, y);
-  const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 20), metalMat); canopy.position.set(p.x, H.wall - 0.015, p.z);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.45, 8), metalMat); stem.position.set(p.x, H.wall - 0.25, p.z);
-  const shade = new THREE.Mesh(new THREE.SphereGeometry(0.14, 24, 16), pendantBulbMat); shade.position.set(p.x, H.wall - 0.55, p.z);
+  const fix = new THREE.Group(); fix.position.set(p.x, H.wall, p.z);
+  const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.035, 24), chromeMat); canopy.position.y = -0.018; fix.add(canopy);
+  if (rk === 1) {
+    // Living room: modern 4-ring glowing LED ceiling chandelier (reference photo)
+    const rings = [[0.20, 0.0, 0.22, -0.09], [-0.21, 0.02, 0.20, -0.10], [0.02, -0.18, 0.16, -0.11], [0.0, 0.04, 0.13, -0.07]];
+    for (const [rx, rz, rad, ry] of rings) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.014, 12, 36), pendantBulbMat);
+      r.rotation.x = Math.PI / 2; r.position.set(rx, ry, rz); fix.add(r);
+    }
+  } else if (rk === 2) {
+    // Master bedroom: Candelabru cu pene naturale Puff 400 (fluffy feather cloud chandelier)
+    for (const a of [0, 2.094, 4.188]) {
+      const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.42, 6), chromeMat);
+      wire.position.set(Math.cos(a) * 0.07, -0.22, Math.sin(a) * 0.07); fix.add(wire);
+    }
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.19, 20, 14), pendantBulbMat);
+    core.scale.set(1.25, 0.62, 1.25); core.position.y = -0.44; fix.add(core);
+    for (let i = 0; i < 28; i++) {
+      const phi = (i / 28) * Math.PI * 2, tier = i % 3;
+      const rad = 0.23 - tier * 0.035, ry = -0.42 + (tier - 1) * 0.065;
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.075 + (i % 4) * 0.012, 12, 10), featherMat);
+      puff.position.set(Math.cos(phi) * rad, ry, Math.sin(phi) * rad);
+      puff.scale.set(1.15, 0.78, 1.15); fix.add(puff);
+    }
+  } else if (rk === 4) {
+    // Fiancée's Office (Room 4): modern sculptural 2-ring floating satin-gold & warm-LED halo chandelier
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xcab082, metalness: 0.78, roughness: 0.28, clippingPlanes: [cut] });
+    for (const [rad, ry, tilt] of [[0.28, -0.26, 0.08], [0.18, -0.40, -0.10]]) {
+      const ringGrp = new THREE.Group(); ringGrp.position.y = ry; ringGrp.rotation.z = tilt;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.011, 12, 42), goldMat); rim.rotation.x = Math.PI / 2; ringGrp.add(rim);
+      const glow = new THREE.Mesh(new THREE.TorusGeometry(rad - 0.006, 0.009, 10, 42), pendantBulbMat); glow.rotation.x = Math.PI / 2; glow.position.y = -0.006; ringGrp.add(glow);
+      fix.add(ringGrp);
+      for (const a of [0, 2.094, 4.188]) {
+        const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, -ry, 6), goldMat);
+        wire.position.set(Math.cos(a) * rad * 0.55, ry / 2, Math.sin(a) * rad * 0.55); fix.add(wire);
+      }
+    }
+  } else {
+    // Offices & kitchen: modern minimal glowing ring / opal pendant
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.36, 8), metalMat); stem.position.y = -0.19; fix.add(stem);
+    const shade = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.018, 12, 36), pendantBulbMat); shade.rotation.x = Math.PI / 2; shade.position.y = -0.37; fix.add(shade);
+  }
   const light = new THREE.PointLight(LIGHT.lampColor, LIGHT.lamp, LIGHT.lampRange, 2); light.position.set(p.x, H.wall - 0.62, p.z);
-  light.shadow.mapSize.set(512, 512);                    // per cube face
-  light.shadow.camera.near = 0.1;                        // far = light.distance (automatic)
-  light.shadow.bias = -0.002;                            // depth bias (non-linear depth units)
-  light.shadow.normalBias = 0.025;                       // 2.5 cm along the normal: no acne on lit faces, no visible peter-panning
-  light.shadow.radius = 6;                               // soft-ish edge (a 25 cm shade, not a point)
-  roomLamps.push(staticShadow(light));                   // castShadow: assignLampShadows()
-  group.add(canopy, stem, shade, light);
+  light.shadow.mapSize.set(512, 512);
+  light.shadow.camera.near = 0.1;
+  light.shadow.bias = -0.002;
+  light.shadow.normalBias = 0.025;
+  light.shadow.radius = 6;
+  roomLamps.push(staticShadow(light));
+  group.add(fix, light);
 }
 
 // bathroom wall sconces: chrome back plate + frosted glowing glass cylinder lying along the wall
@@ -406,12 +487,56 @@ for (const [x, y, nx, ny] of DATA.sconces) {
   group.add(g, light);
 }
 
-// doors: a leaf hinged on its jamb; shown ajar as drawn in the survey, E toggles closed / fully open in walk mode
-const leafMat = new THREE.MeshStandardMaterial({ color: 0xc8a57a, roughness: 0.65, clippingPlanes: [cut] });      // wooden room doors
-const entryMat = new THREE.MeshStandardMaterial({ color: 0x5b3d28, roughness: 0.6, clippingPlanes: [cut] });      // solid entrance door
-const doorLightMat = new THREE.MeshStandardMaterial({ color: 0xf2f6f7, roughness: 0.95, emissive: 0xffffff, emissiveIntensity: 0.25, clippingPlanes: [cut] });
+// doors: HDF Norma 3.1 Casmir Mat interior doors with matte black square lever handles (reference photo)
+const leafMat = new THREE.MeshStandardMaterial({ color: 0xdad2ca, roughness: 0.78, clippingPlanes: [cut] });      // Casmir Mat interior doors
+const frameCashMat = new THREE.MeshStandardMaterial({ color: 0xd5cdc4, roughness: 0.8, clippingPlanes: [cut] }); // matching Casmir Mat casing
+const entryMat = new THREE.MeshStandardMaterial({ color: 0x59493e, roughness: 0.62, clippingPlanes: [cut] });    // muted smoked-walnut entrance door
+const handleBlackMat = new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.35, metalness: 0.65, clippingPlanes: [cut] });
 const doors = [];
 for (const [hx, hy, w, aClosed, aDrawn, glazed, shut] of DATA.doors) {
+  if (glazed === 4 || glazed === 5) {                 // SLIDING DOOR: 4 = Kitchen (slides north on hallway face), 5 = Small Bathroom (slides east on hallway face, zero intrusion into bath!)
+    const isBath7 = glazed === 5;
+    const slideGrp = new THREE.Group();
+    slideGrp.position.copy(W(hx, hy, 0));
+    slideGrp.rotation.y = aClosed;
+    // Kitchen (aClosed=+pi/2): hallway face is +0.205. Small Bath (aClosed=0): hallway face (north, -z) is -0.205!
+    const sideOff = isBath7 ? -0.205 : (Math.sin(aClosed) > 0 ? 0.205 : -0.205);
+    const slideDir = isBath7 ? 1 : (Math.sin(aClosed) > 0 ? 1 : -1);
+    const leafW = isBath7 ? 0.85 : (w + 0.05);
+    const openPos = isBath7 ? 0.69 : slideDir * (w - 0.10);
+    // sleek matte-black steel top sliding rail spanning closed + open positions
+    const railLen = isBath7 ? (leafW + openPos + 0.04) : (w * 2.02);
+    const railX = isBath7 ? (railLen / 2 - 0.01) : (w / 2 + slideDir * (w * 0.48));
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(railLen, 0.052, 0.045), handleBlackMat);
+    rail.position.set(railX, H.door + 0.065, sideOff);
+    slideGrp.add(rail);
+    // matching Casmir Mat opening casing spanning full wall thickness
+    const cw = 0.045, cd = isBath7 ? 0.28 : 0.22, cZ = isBath7 ? -0.045 : 0.065;
+    const opW = isBath7 ? 0.83 : w;
+    const jL = new THREE.Mesh(new THREE.BoxGeometry(cw, H.door + cw, cd), frameCashMat); jL.position.set(-cw / 2 + 0.01, (H.door + cw) / 2, cZ);
+    const jR = new THREE.Mesh(new THREE.BoxGeometry(cw, H.door + cw, cd), frameCashMat); jR.position.set(opW + cw / 2 - 0.01, (H.door + cw) / 2, cZ);
+    const lC = new THREE.Mesh(new THREE.BoxGeometry(opW + cw * 2, cw, cd), frameCashMat); lC.position.set(opW / 2, H.door + cw / 2 - 0.01, cZ);
+    slideGrp.add(jL, jR, lC);
+    // sliding leaf + matte-black steel hangers/rollers + matte-black vertical pull handles on both faces
+    const leafGrp = new THREE.Group();
+    const sLeaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, H.door + 0.03, 0.042), leafMat);
+    sLeaf.position.set(leafW / 2, (H.door + 0.03) / 2, sideOff);
+    sLeaf.receiveShadow = true; leafGrp.add(sLeaf);
+    for (const rx of [0.16, leafW - 0.16]) {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.15, 0.016), handleBlackMat);
+      strap.position.set(rx, H.door + 0.01, sideOff + (sideOff > 0 ? 0.028 : -0.028)); leafGrp.add(strap);
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.022, 16).rotateX(Math.PI / 2), handleBlackMat);
+      wheel.position.set(rx, H.door + 0.085, sideOff + (sideOff > 0 ? 0.024 : -0.024)); leafGrp.add(wheel);
+    }
+    for (const s of [1, -1]) {
+      const pull = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.28, 0.018), handleBlackMat);
+      pull.position.set(slideDir > 0 ? 0.11 : leafW - 0.11, 1.05, sideOff + s * 0.028); leafGrp.add(pull);
+    }
+    slideGrp.add(leafGrp); group.add(slideGrp);
+    leafGrp.position.x = openPos;                     // start slid cleanly open along the hallway wall!
+    doors.push({ pivot: leafGrp, sliding: true, hx, hy, w: opW, aClosed, slidePos: openPos, slideTarget: openPos, openPos });
+    continue;
+  }
   const pivot = new THREE.Group();
   pivot.position.copy(W(hx, hy, 0));
   let leaf;
@@ -423,16 +548,30 @@ for (const [hx, hy, w, aClosed, aDrawn, glazed, shut] of DATA.doors) {
     const pane = new THREE.Mesh(new THREE.BoxGeometry(lw - 2 * fw, lh - fw - 0.25, 0.02), glassMat); pane.position.set(lw / 2, 0.25 + (lh - fw - 0.25) / 2, 0); leaf.add(pane);
     leaf.position.set(0.01, 0, 0);
   } else {
-    leaf = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, H.door - 0.02, 0.04), glazed === 3 ? entryMat : leafMat);
+    // flush matte Cashmere door (Norma 3.1 Casmir Mat) or espresso walnut entry door
+    leaf = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, H.door - 0.02, 0.042), glazed === 3 ? entryMat : leafMat);
     leaf.position.set(w / 2, (H.door - 0.02) / 2, 0);
-    if (glazed === 2) {                               // bathroom door: wood with a narrow frosted light, not see-through
-      const lightPane = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.9, 0.046), doorLightMat); lightPane.position.set(0, 0.42, 0); leaf.add(lightPane);
-    }
-    leaf.receiveShadow = true;   // no sun shadow from interior objects
+    leaf.receiveShadow = true;
+    // matching door frame casing along the jambs (stays fixed on the wall opening)
+    const casing = new THREE.Group();
+    casing.position.copy(W(hx, hy, 0)); casing.rotation.y = aClosed;
+    const cm = glazed === 3 ? entryMat : frameCashMat;
+    const cw = 0.055, cd = 0.22;
+    const jambL = new THREE.Mesh(new THREE.BoxGeometry(cw, H.door + cw, cd), cm); jambL.position.set(-cw / 2 + 0.01, (H.door + cw) / 2, 0);
+    const jambR = new THREE.Mesh(new THREE.BoxGeometry(cw, H.door + cw, cd), cm); jambR.position.set(w + cw / 2 - 0.01, (H.door + cw) / 2, 0);
+    const lintelC = new THREE.Mesh(new THREE.BoxGeometry(w + cw * 2, cw, cd), cm); lintelC.position.set(w / 2, H.door + cw / 2 - 0.01, 0);
+    casing.add(jambL, jambR, lintelC); group.add(casing);
   }
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 8), metalMat);
-  knob.position.set(w - 0.09, 1.0, 0.04); pivot.add(leaf, knob);
-  const knob2 = knob.clone(); knob2.position.z = -0.04; pivot.add(knob2);
+  // modern matte-black square lever handle + square keyhole escutcheon on both sides (Norma 3.1 style)
+  for (const s of [1, -1]) {
+    const hGrp = new THREE.Group(); hGrp.position.set(w - 0.085, 1.0, s * 0.024);
+    const rose = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.048, 0.01), handleBlackMat); hGrp.add(rose);
+    const stem = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, 0.045), handleBlackMat); stem.position.z = s * 0.022; hGrp.add(stem);
+    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.018, 0.014), handleBlackMat); lever.position.set(-0.055, 0, s * 0.044); hGrp.add(lever);
+    const lock = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.046, 0.008), handleBlackMat); lock.position.set(0, -0.085, 0); hGrp.add(lock);
+    pivot.add(hGrp);
+  }
+  pivot.add(leaf);
   // plan angle a -> rotation.y = a (local +x maps to world (cos a, 0, -sin a) = plan direction a)
   const d = Math.atan2(Math.sin(aDrawn - aClosed), Math.cos(aDrawn - aClosed));
   const aOpen = aClosed + Math.sign(d) * Math.PI / 2;
@@ -451,12 +590,23 @@ function toggleNearestDoor() {
     if (dist < bd) { bd = dist; best = d; }
   }
   if (!best) return;
+  if (best.sliding) {
+    best.slideTarget = Math.abs(best.slideTarget) < 0.05 ? best.openPos : 0;
+    return;
+  }
   const closed = Math.abs(Math.atan2(Math.sin(best.target - best.aClosed), Math.cos(best.target - best.aClosed))) < 0.05;
   best.target = closed ? best.aOpen : best.aClosed;
 }
 addEventListener('keydown', e => { if (e.code === 'KeyE' && fp.isLocked) toggleNearestDoor(); });
 function doorBlocks(x, y) {          // a (nearly) closed leaf is a wall
   for (const d of doors) {
+    if (d.sliding) {
+      if (Math.abs(d.slidePos) > 0.35) continue;
+      const ex = d.hx + Math.cos(d.aClosed) * d.w, ey = d.hy + Math.sin(d.aClosed) * d.w;
+      const vx = ex - d.hx, vy = ey - d.hy, t = Math.max(0, Math.min(1, ((x - d.hx) * vx + (y - d.hy) * vy) / (vx * vx + vy * vy)));
+      if (Math.hypot(x - (d.hx + t * vx), y - (d.hy + t * vy)) < 0.05) return true;
+      continue;
+    }
     if (Math.abs(Math.atan2(Math.sin(d.angle - d.aClosed), Math.cos(d.angle - d.aClosed))) > 0.35) continue;
     const ex = d.hx + Math.cos(d.angle) * d.w, ey = d.hy + Math.sin(d.angle) * d.w;
     const vx = ex - d.hx, vy = ey - d.hy, t = Math.max(0, Math.min(1, ((x - d.hx) * vx + (y - d.hy) * vy) / (vx * vx + vy * vy)));
@@ -587,7 +737,13 @@ resize();
 renderer.setAnimationLoop(() => {
   timer.update();
   const dt = Math.min(timer.getDelta(), 0.05);
-  for (const d of doors) {                       // swing doors towards their target angle
+  for (const d of doors) {                       // animate hinged & sliding doors smoothly
+    if (d.sliding) {
+      const sd = d.slideTarget - d.slidePos;
+      if (Math.abs(sd) > 1e-3) { d.slidePos += Math.sign(sd) * Math.min(Math.abs(sd), 1.6 * dt); d.pivot.position.x = d.slidePos;
+        markShadowsDirty(W(d.hx, d.hy, 1), LIGHT.lampRange); }
+      continue;
+    }
     const diff = Math.atan2(Math.sin(d.target - d.angle), Math.cos(d.target - d.angle));
     if (Math.abs(diff) > 1e-3) { d.angle += Math.sign(diff) * Math.min(Math.abs(diff), 2.2 * dt); d.pivot.rotation.y = d.angle;
       markShadowsDirty(d.pivot.position, LIGHT.lampRange); }
@@ -705,7 +861,15 @@ function findMirrors() {
     const up = Math.abs(nW.y) > 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
     const upLocalIdx = [u, v].sort((a, b) => Math.abs(axis(b).applyQuaternion(q).dot(up)) - Math.abs(axis(a).applyQuaternion(q).dot(up)))[0];
     const wIdx = upLocalIdx === u ? v : u;
-    const refl = new Reflector(new THREE.PlaneGeometry(d[wIdx], d[upLocalIdx]), { textureWidth: 1024, textureHeight: 1024, color: 0xc8cdd0, clipBias: 0.003 });
+    let rGeo;
+    if (o.geometry.type === 'ShapeGeometry') {
+      rGeo = o.geometry.clone();
+      rGeo.translate(-c.x, -c.y, -c.z);
+      rGeo.scale(ws.x, ws.y, 1);
+    } else {
+      rGeo = new THREE.PlaneGeometry(d[wIdx], d[upLocalIdx]);
+    }
+    const refl = new Reflector(rGeo, { textureWidth: 1024, textureHeight: 1024, color: 0xc8cdd0, clipBias: 0.003 });
     const zW = nW.clone().multiplyScalar(sign), yW = axis(upLocalIdx).applyQuaternion(q).normalize(); if (yW.dot(up) < 0) yW.negate();
     const xW = new THREE.Vector3().crossVectors(yW, zW).normalize();
     refl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xW, yW, zW));

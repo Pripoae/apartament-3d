@@ -112,6 +112,69 @@ const box = (w, h, d, mat, x, y, z, r = 0) => { const m = new THREE.Mesh(r ? new
 
 // pieces drawn from code; built in their own frame: x across, bottom at y = 0, +z = front
 const PARAMETRIC = {
+  // luxury entryway (Photo 7): floor-to-ceiling dark walnut vertical slats, backlit capsule mirror, floating rounded walnut console & brass sconce
+  'entryway-feature'(p) {
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, H = p.dims_mm.h / 1000, g = new THREE.Group();
+    const walnut = std({ color: 0x6b584b, roughness: 0.56, metalness: 0.03 });
+    const walnutLight = std({ color: 0x8d7663, roughness: 0.52, metalness: 0.03 });
+    const felt = std({ color: 0x2b2420, roughness: 0.96 });
+    const brass = std({ color: 0xc2a57c, roughness: 0.28, metalness: 0.78 });
+    const ledWarm = new THREE.MeshBasicMaterial({ color: 0xffd596, toneMapped: false });
+    const mirrorM = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, metalness: 1, roughness: 0.04, envMap: env, envMapIntensity: 1.0 });
+    // left half: floor-to-ceiling vertical dark walnut slats + warm edge LED wash
+    const slatW = 0.68, slatX = -w / 2 + slatW / 2;
+    g.add(box(slatW, H, 0.012, felt, slatX, H / 2, 0.006));
+    const nS = 16, pitch = slatW / nS;
+    for (let i = 0; i < nS; i++) g.add(box(pitch * 0.56, H, 0.024, walnut, -w / 2 + (i + 0.5) * pitch, H / 2, 0.022));
+    const edgeL = box(0.014, H - 0.06, 0.012, ledWarm, -w / 2 - 0.01, H / 2, 0.012); edgeL.userData.noShadow = true; g.add(edgeL);
+    // vertical linear brass & glowing sconce mounted on the slats
+    const scX = -w / 2 + 0.24, scY = 1.62;
+    g.add(box(0.055, 0.055, 0.024, brass, scX, scY, 0.042, 0.02));
+    const scTube = box(0.016, 0.34, 0.018, ledWarm, scX, scY, 0.058); scTube.userData.noShadow = true; g.add(scTube);
+    // tall capsule/pill mirror overlapping right edge of slats, with continuous warm LED halo all around!
+    const mW = 0.66, mH = 2.04, mX = 0.20, mCy = 1.38;
+    const cap = (rw, rh) => { const s = new THREE.Shape(), r = rw / 2, st = rh - rw; s.absarc(0, st / 2, r, 0, Math.PI, false); s.absarc(0, -st / 2, r, Math.PI, Math.PI * 2, false); return s; };
+    const halo = new THREE.Mesh(new THREE.ShapeGeometry(cap(mW + 0.068, mH + 0.068), 36), ledWarm);
+    halo.position.set(mX, mCy, 0.036); halo.userData.noShadow = true; g.add(halo);
+    const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(cap(mW + 0.018, mH + 0.018), { depth: 0.022, bevelEnabled: false }), brass);
+    frame.position.set(mX, mCy, 0.038); g.add(frame);
+    const pane = new THREE.Mesh(new THREE.ShapeGeometry(cap(mW, mH), 36), mirrorM);
+    pane.position.set(mX, mCy, 0.061); pane.userData.noShadow = true; g.add(pane);
+    // floating rounded-corner walnut console drawer cutting cleanly across the mirror at waist height!
+    const cW = 1.06, cH = 0.135, cY = 0.84, cX = 0.04;
+    g.add(box(cW, cH, d, walnutLight, cX, cY, d / 2 + 0.03, 0.035));
+    // styled decor on the floating walnut console: cream vase with branches, stacked books, glowing candle
+    const topY = cY + cH / 2;
+    g.add(box(0.24, 0.032, 0.17, std({ color: 0xe4d3c6, roughness: 0.8 }), cX - 0.28, topY + 0.016, 0.14));
+    g.add(box(0.21, 0.026, 0.15, std({ color: 0xc8a180, roughness: 0.8 }), cX - 0.28, topY + 0.045, 0.14));
+    const cand = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.065, 14), ledWarm);
+    cand.position.set(cX - 0.16, topY + 0.035, 0.17); cand.userData.noShadow = true; g.add(cand);
+    const vase = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 14), std({ color: 0x967662, roughness: 0.52 }));
+    vase.scale.set(1, 0.9, 1); vase.position.set(cX + 0.34, topY + 0.075, 0.15); g.add(vase);
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), std({ color: 0x45633a, roughness: 0.88 }));
+    leaf.scale.set(1.2, 1.35, 0.85); leaf.position.set(cX + 0.32, topY + 0.24, 0.16); g.add(leaf);
+    const pt = new THREE.PointLight(0xffd699, 1.6, 3.2, 2); pt.position.set(mX, mCy, 0.28); g.add(pt);
+    return g;
+  },
+  'espresso-shoe'(p) {
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
+    const cash = std({ color: 0xe4d3c6, roughness: 0.72, metalness: 0.02 });
+    const cashFlute = std({ color: 0xd4c3b4, roughness: 0.76, metalness: 0.02 });
+    const oak = std({ color: 0x786455, roughness: 0.56, metalness: 0.03 });
+    const clay = std({ color: 0x967662, roughness: 0.52 });
+    g.add(box(w - 0.04, 0.10, d - 0.04, oak, 0, 0.05, 0));
+    g.add(box(w, h - 0.12, d - 0.015, cash, 0, 0.10 + (h - 0.12) / 2, -0.008));
+    g.add(box(w + 0.01, 0.024, d + 0.01, oak, 0, h - 0.012, 0));
+    const slats = 16, sw = (w - 0.04) / slats;
+    for (let i = 0; i < slats; i++) g.add(box(sw * 0.56, h - 0.15, 0.01, cashFlute, -(w - 0.04) / 2 + (i + 0.5) * sw, 0.10 + (h - 0.12) / 2, d / 2 - 0.004));
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.045, 20), clay); bowl.position.set(0.14, h + 0.022, 0); g.add(bowl);
+    return g;
+  },
+  'entry-mat'(p) {
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
+    const m = box(w, h, d, new THREE.MeshStandardMaterial({ color: 0xb89979, roughness: 0.98 }), 0, h / 2, 0, 0.005);
+    g.add(m); return g;
+  },
   // the reflective pane laid over the IKEA mirror's (dull, textured) glass: reads as a mirror from any angle
   mirror_glass(p) {
     const g = new THREE.Group();

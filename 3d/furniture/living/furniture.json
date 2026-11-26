@@ -3,74 +3,90 @@
   "pieces": [
     {
       "id": "sofa",
-      "product": "KIVIK Canapea 3 locuri, Tibbleby bej/gri",
-      "item_no": "494.405.97",
-      "url": "https://www.ikea.com/ro/ro/p/kivik-canapea-3-locuri-tibbleby-bej-gri-s49440597/",
-      "price_lei": 1699,
-      "model": "49440597-mini.glb",
+      "product": "BÅRSLÖV Canapea extensibilă 3 locuri + șezlong, Tibbleby bej/gri",
+      "item_no": "805.415.94",
+      "url": "https://www.ikea.com/ro/ro/p/barsloev-canapea-extensibila-3locuri-sezlong-tibbleby-bej-gri-80541594/",
+      "price_lei": 3499,
+      "model": "80541594-mini.glb",
       "room": 1,
-      "x": 7.25,
-      "y": 12.4,
+      "x": 6.55,
+      "y": 12.1,
       "rot_deg": 0,
-      "placement": "back against the north wall, between the west wall and the opening to the lobby (0.30 m clear of it); faces south, towards the TV; front legs on the rug",
+      "placement": "tucked into the north-west corner, back against the north wall and chaise side against the west wall (~2 cm clearance on both walls); faces south, towards the TV",
       "dims_mm": {
-        "w": 2280,
-        "d": 950,
-        "h": 830
+        "w": 2360,
+        "d": 1530,
+        "h": 900
       }
     },
     {
-      "id": "coffee-table",
-      "product": "ÄMMARYD Măsuță cafea, alb, 98x59 cm",
-      "item_no": "006.091.25",
-      "url": "https://www.ikea.com/ro/ro/p/aemmaryd-masuta-cafea-alb-00609125/",
-      "price_lei": 249,
-      "model": "00609125-mini.glb",
+      "id": "sofa-accents",
+      "product": "Perne decorative neutre cu accente discrete taupe & lut mat + pled cașmir-taupe pe colțar (desenate din cod)",
+      "kind": "sofa-accents",
       "room": 1,
-      "x": 7.25,
-      "y": 11.3,
+      "x": 6.55,
+      "y": 12.1,
       "rot_deg": 0,
-      "placement": "in front of the sofa, 33 cm from its seat, fully on the rug, under the pendant lamp",
+      "dims_mm": { "w": 2360, "d": 1530, "h": 900 }
+    },
+    {
+      "id": "coffee-table",
+      "product": "Măsuță cafea rotundă tip tambur stejar afumat mat cu ceramică crem & lut mat (desenată din cod)",
+      "kind": "nesting-tables",
+      "room": 1,
+      "x": 7.08,
+      "y": 11.25,
+      "rot_deg": 0,
+      "placement": "in the inner L of the sofa, calm smoked-oak round drum table with matte cream & muted clay ceramics",
       "dims_mm": {
-        "w": 980,
-        "d": 590,
-        "h": 450
+        "w": 920,
+        "d": 920,
+        "h": 420
+      }
+    },
+    {
+      "id": "tv-wall",
+      "product": "Perete media cu riflaje verticale din lemn, panou accent & polițe LED (desenat din cod)",
+      "kind": "tv-wall",
+      "room": 1,
+      "x": 6.49,
+      "y": 9.462,
+      "rot_deg": 180,
+      "placement": "south TV wall backdrop (x 5.36..7.62): floor-to-ceiling vertical wood slats near the hall doorway, warm camel panel behind TV, glowing floating shelves with trailing plants",
+      "dims_mm": {
+        "w": 2260,
+        "d": 45,
+        "h": 2680
       }
     },
     {
       "id": "tv-bench",
-      "product": "BRIMNES Comodă TV, alb, 180x41x53 cm",
-      "item_no": "504.098.74",
-      "url": "https://www.ikea.com/ro/ro/p/brimnes-comoda-tv-alb-50409874/",
-      "price_lei": 499,
-      "model": "50409874-mini.glb",
+      "product": "Consolă TV suspendată plutitoare 224 cm, cașmir mat, spațiu liber robot aspirator (desenată din cod)",
+      "kind": "tv-console",
       "room": 1,
-      "x": 6.72,
-      "y": 9.69,
+      "x": 6.49,
+      "y": 9.66,
       "rot_deg": 180,
-      "placement": "against the south wall, between the west wall and the hall door (ends 4 cm before the door opening); faces the sofa",
+      "placement": "floating 20 cm above the floor along the south wall (zero legs, full robot vacuum clearance) with warm underglow LED & decor",
       "dims_mm": {
-        "w": 1800,
-        "d": 410,
-        "h": 530
+        "w": 2240,
+        "d": 380,
+        "h": 320
       }
     },
     {
-      "id": "armchair",
-      "product": "STRANDMON Fotoliu, Tibbleby galben",
-      "item_no": "006.131.65",
-      "url": "https://www.ikea.com/ro/ro/p/strandmon-fotoliu-tibbleby-galben-00613165/",
-      "price_lei": 799,
-      "model": "00613165-mini.glb",
+      "id": "folding-table",
+      "product": "Masă dining pliabilă / extensibilă animată cu 4 scaune pliabile ascunse, 144x90 cm (desenată din cod — buton '🍽️ Extinde masa')",
+      "kind": "folding-table",
       "room": 1,
-      "x": 9.3,
-      "y": 11.4,
-      "rot_deg": -60,
-      "placement": "east of the rug, turned towards the coffee table and the TV; front legs on the rug",
+      "x": 10.38,
+      "y": 11.75,
+      "rot_deg": 270,
+      "placement": "dedicated dining corner along the east wall (replacing the armchair): folds compactly to 34 cm deep against the wall, animates smoothly into a 144x90 cm dining table with 4 unfolding chairs",
       "dims_mm": {
-        "w": 820,
-        "d": 960,
-        "h": 1010
+        "w": 1440,
+        "d": 900,
+        "h": 750
       }
     },
     {
@@ -93,18 +109,18 @@
     },
     {
       "id": "tv",
-      "product": "Televizor 55\" pe perete (desenat din cod: IKEA nu vinde televizoare, iar magazinele românești nu oferă modele 3D)",
+      "product": "Televizor OLED Cinema 77\" pe peretele media cu riflaje, 172x98 cm (desenat din cod)",
       "kind": "tv",
       "room": 1,
-      "x": 6.72,
-      "y": 9.476,
-      "h": 1.15,
+      "x": 6.32,
+      "y": 9.495,
+      "h": 1.24,
       "rot_deg": 180,
-      "placement": "wall-mounted on the south wall, centred above the BRIMNES TV bench, screen facing the sofa; back 5 mm off the wall face (y 9.451)",
+      "placement": "wall-mounted on the warm camel accent backdrop beside the vertical wood slats, centred below the glowing floating shelf and above the floating cashmere console",
       "dims_mm": {
-        "w": 1230,
-        "d": 40,
-        "h": 710
+        "w": 1720,
+        "d": 32,
+        "h": 980
       }
     },
     {
@@ -136,11 +152,11 @@
       "model": "50578904-mini.glb",
       "orient": "wall",
       "room": 1,
-      "x": 7.25,
+      "x": 6.55,
       "y": 12.876,
       "h": 1.45,
       "rot_deg": 0,
-      "placement": "north wall, centred above the KIVIK sofa (bottom edge ~21 cm above the backrest), 3 mm off the wall face (y 12.890), facing south",
+      "placement": "north wall, centred above the BÅRSLÖV sofa, 3 mm off the wall face (y 12.890), facing south",
       "dims_mm": {
         "w": 1180,
         "d": 21,
@@ -149,94 +165,17 @@
     },
     {
       "id": "bookcase",
-      "product": "BILLY Bibliotecă, alb, 80x28x202 cm",
-      "item_no": "002.638.50",
-      "url": "https://www.ikea.com/ro/ro/p/billy-biblioteca-alb-00263850/",
-      "price_lei": 279,
-      "model": "00263850-mini.glb",
+      "product": "Comodă modernă cașmir mat cu riflaje discrete stejar afumat, vază lut mat & veioză (desenată din cod)",
+      "kind": "espresso-credenza",
       "room": 1,
-      "x": 9.15,
-      "y": 9.6,
+      "x": 9.25,
+      "y": 9.65,
       "rot_deg": 180,
-      "placement": "south wall, east of the hall door: x 8.75..9.55, 10 cm east of the light switch (x 8.651) and 25 cm past the door opening (x 8.50); faces north",
+      "placement": "south wall, east of the hall door: light matte cashmere credenza with subtle smoked-oak top & fluted trim",
       "dims_mm": {
-        "w": 800,
-        "d": 280,
-        "h": 2020
-      },
-      "books": {
-        "_note": "drawn from code: shelf tops (m) probed by raycast in the BILLY model; clear = free height above the shelf",
-        "inner_w": 0.76,
-        "depth": 0.26,
-        "z": 0.01,
-        "seed": 23,
-        "rows": [
-          {
-            "y": 0.097,
-            "clear": 0.27,
-            "fill": 0.9
-          },
-          {
-            "y": 0.382,
-            "clear": 0.336,
-            "fill": 0.95
-          },
-          {
-            "y": 0.734,
-            "clear": 0.308,
-            "fill": 0.7
-          },
-          {
-            "y": 1.058,
-            "clear": 0.33,
-            "fill": 0.88
-          },
-          {
-            "y": 1.404,
-            "clear": 0.306,
-            "fill": 0.6
-          },
-          {
-            "y": 1.726,
-            "clear": 0.274,
-            "fill": 0.8
-          }
-        ]
-      }
-    },
-    {
-      "id": "plant",
-      "product": "DRACAENA MARGINATA Plantă naturală, Copacul dragon / 2 tulpini, ghiveci 19 cm, 120 cm",
-      "item_no": "404.084.55",
-      "url": "https://www.ikea.com/ro/ro/p/dracaena-marginata-planta-naturala-copacul-dragon-2-tulpini-40408455/",
-      "price_lei": 99.9,
-      "model": "40408455-mini.glb",
-      "room": 1,
-      "x": 5.67,
-      "y": 9.73,
-      "rot_deg": 0,
-      "placement": "south-west corner between the west wall and the BRIMNES TV bench (pot centre ~5.655, 9.775); foliage stays south of y 10.0, so the balcony door leaf opens freely",
-      "dims_mm": {
-        "w": 620,
-        "d": 592,
-        "h": 1200
-      }
-    },
-    {
-      "id": "bike",
-      "product": "Bicicletă magnetică FitTronic 601B, volantă 9 kg, 97x52x128 cm (eMAG; desenată din cod)",
-      "url": "https://www.emag.ro/bicicleta-magnetica-fittronicr-volanta-9-kg-greutate-suportata-120-kg-8-trepte-de-rezistenta-la-pedalare-display-mare-afisare-functii-utile-601b/pd/DVC0J3BBM/",
-      "price_lei": 899.01,
-      "kind": "bike",
-      "room": 1,
-      "x": 5.7,
-      "y": 12.3,
-      "rot_deg": 0,
-      "placement": "north-west corner, between the west wall (window to balcony 13) and the west end of the sofa; faces south, towards the TV",
-      "dims_mm": {
-        "w": 520,
-        "d": 970,
-        "h": 1280
+        "w": 1100,
+        "d": 380,
+        "h": 880
       }
     }
   ]

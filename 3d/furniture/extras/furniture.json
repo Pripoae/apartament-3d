@@ -3,42 +3,34 @@
   "room": "extras",
   "pieces": [
     {
-      "id": "x-mirror",
-      "product": "NISSEDAL Oglindă, alb, 65x150 cm",
-      "item_no": "103.203.17",
-      "url": "https://www.ikea.com/ro/ro/p/nissedal-oglinda-alb-10320317/",
-      "price_lei": 279,
-      "model": "10320317-mini.glb",
-      "x": 7.3121,
-      "y": 5.5,
+      "id": "x-entryway-feature",
+      "product": "Zonă intrare hol: riflaje verticale nuc închis, oglindă capsulă înaltă cu LED perimetral, consolă plutitoare rotunjită & aplică (desenată din cod)",
+      "kind": "entryway-feature",
+      "x": 7.314,
+      "y": 5.56,
       "rot_deg": 90,
       "wall": true,
-      "tilt_deg": 90,
-      "lift": 0.38,
-      "placement": "hall 11, west wall, straight across from the entrance door (door y 5.10..5.94, mirror y 5.175..5.825): the last thing you see before going out. Under the two wall lights (y 5.168 and 5.931, 1.95 m up); frame 0.38..1.88 m above the floor, just south of the socket at y 5.867 / 0.30 m",
+      "lift": 0,
+      "placement": "hall 11, west wall directly facing the apartment entrance door (y 4.86..6.26): dark walnut vertical slats, warm vertical LED strip, full-height backlit capsule mirror, floating rounded walnut console & brass linear sconce",
       "dims_mm": {
-        "w": 650,
-        "d": 53,
-        "h": 1500
-      },
-      "dims_note": "d = model depth (the page gives 65x150 only)"
+        "w": 1400,
+        "d": 280,
+        "h": 2680
+      }
     },
     {
-      "id": "x-mirror-glass",
-      "product": "reflective pane over the NISSEDAL glass (drawn from code)",
-      "kind": "mirror_glass",
-      "parent": "x-mirror",
-      "local": [
-        0,
-        0.019,
-        0.0245
-      ],
-      "rot_deg": 0,
+      "id": "x-entry-mat",
+      "product": "Covor intrare hol țesut iută-cașmir (desenat din cod)",
+      "kind": "entry-mat",
+      "x": 8.02,
+      "y": 5.56,
+      "rot_deg": 90,
+      "lift": 0.002,
       "dims_mm": {
-        "w": 612,
-        "h": 1462
-      },
-      "placement": "1.5 mm in front of the model's glass (glass 23 mm, frame front 53 mm off the wall, frame ~19 mm wide: probed by raycast)"
+        "w": 1350,
+        "d": 760,
+        "h": 12
+      }
     },
     {
       "id": "x-washer",
@@ -96,19 +88,16 @@
     },
     {
       "id": "x-shoe-cabinet",
-      "product": "MACKAPÄR Dulap pantofi/depozitare, alb, 80x35x102 cm",
-      "item_no": "503.347.51",
-      "url": "https://www.ikea.com/ro/ro/p/mackapaer-dulap-pantofi-depozitare-alb-50334751/",
-      "price_lei": 399,
-      "model": "50334751-mini.glb",
+      "product": "Pantofar riflat cașmir mat cu blat stejar afumat & bol lut mat, 80x35x100 cm (desenat din cod)",
+      "kind": "espresso-shoe",
       "x": 8.695,
       "y": 4.6,
       "rot_deg": 270,
-      "placement": "hall 11, east wall, right beside the entrance door on its hinge side (door jamb y 5.087; cabinet y 4.20..5.00, just north of the socket at y 4.123); 35 cm deep, leaves 1.21 m of passage; the fully open door leaf (along y 5.13) clears it",
+      "placement": "hall 11, east wall beside the entrance door: dark espresso fluted shoe cabinet matching the entryway walnut slats and house palette",
       "dims_mm": {
         "w": 800,
         "d": 350,
-        "h": 1020
+        "h": 1000
       }
     },
     {

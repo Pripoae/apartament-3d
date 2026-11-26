@@ -1,0 +1,16 @@
+{
+  "_note": "Room 5 (Kitchen, inside x 3.757..7.110, y 6.850..9.249; north wall y 9.249 shared with Living Room; west window wall x 3.757 y 7.34..8.58 sill 0.90 m; east hall door y 7.52..8.40). L-shaped integrated Shaker kitchen: main run along the Living Room (north) wall with integrated tall fridge/freezer, built-in oven & hob + angled black hood, Shaker drawers + black-framed glass vitrine, integrated dishwasher; NW corner houses the integrated central heating unit (centrală termică) with flue & concealed manifold; L-return runs under the west window with the sink, faucet & espresso station.",
+  "room": 5,
+  "pieces": [
+    {
+      "id": "k5-l-kitchen",
+      "product": "Bucătărie în L integrată Shaker crem-alb: frigider, cuptor/plită/hotă, mașină de spălat vase integrată, chiuvetă sub fereastră & centrală termică încorporată în colțul L-ului (desenată din cod)",
+      "kind": "kitchen-L",
+      "x": 3.80,
+      "y": 9.24,
+      "rot_deg": 0,
+      "placement": "origin at NW inside corner of Room 5 (x 3.80, y 9.24): main 3.06 m run goes east along the Living Room wall (x 3.80..6.86), L-return runs 2.12 m south under the west window (y 7.12..9.24), central heating unit integrated in the NW corner cabinet",
+      "dims_mm": { "w": 3060, "d": 2120, "h": 2520 }
+    }
+  ]
+}

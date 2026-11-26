@@ -1,24 +1,17 @@
 #!/usr/bin/env python3
-"""Regenerate bedroom3/furniture.html (room 3, the second bedroom) (the <script type="module"> block that gen3d.py splices in at
-<!--__FURNITURE__-->) from furniture.json + the GLB files in models/.
+"""Regenerate bedroom3/furniture.html (room 3 — User's modern office) from furniture.json + models/.
 
-Each GLB is embedded once as base64 (the page runs from file://, so fetch() is blocked) and
-parsed with GLTFLoader + DRACOLoader. Before embedding, the model's bounding box is read from
-the glTF accessors and compared with the product-page dimensions; the model is scaled only when
-it is off by more than TOL.
-
-Usage:  python3 build_furniture.py            (writes furniture.html next to this file)
+Usage:  python3 build_furniture.py
 """
 import base64, json, struct, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-TOL = 0.08                      # accept +-8 % (handles, mouldings, rounded cushions)
+TOL = 0.08
 DRACO = 'https://cdn.jsdelivr.net/npm/three@0.183.0/examples/jsm/libs/draco/gltf/'
 
 
 def glb_bbox(path):
-    """Axis-aligned bbox (x, y, z sizes, metres) from POSITION accessor min/max + node translations."""
     b = path.read_bytes()
     n = struct.unpack('<I', b[12:16])[0]
     j = json.loads(b[20:20 + n])
@@ -39,17 +32,16 @@ def main():
     pieces, models, ok = [], {}, True
     for p in spec['pieces']:
         keep = {k: p[k] for k in ('id', 'product', 'rot_deg', 'x', 'y', 'parent', 'local', 'kind', 'dims_mm', 'colors') if k in p}
-        if 'model' not in p:                              # parametric (e.g. bedding): nothing to check
+        if 'model' not in p:
             pieces.append(keep)
             continue
         path = HERE / 'models' / p['model']
-        sx, sy, sz = glb_bbox(path)                       # glTF: x = width, y = height, z = depth
+        sx, sy, sz = glb_bbox(path)
         d = p['dims_mm']
         ratios = [sx / (d['w'] / 1000), sz / (d['d'] / 1000), sy / (d['h'] / 1000)]
         bad = any(abs(r - 1) > TOL for r in ratios)
-        scale = 1.0
-        if bad:                                           # uniform scale by the median ratio
-            scale = 1 / sorted(ratios)[1]
+        scale = 1 / sorted(ratios)[1] if bad else 1.0
+        if bad:
             ok = False
         print(f"{p['id']:18s} model {sx:.3f} x {sz:.3f} x {sy:.3f} m  vs page "
               f"{d['w']/1000:.3f} x {d['d']/1000:.3f} x {d['h']/1000:.3f}  "
@@ -76,32 +68,224 @@ const buf = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
 const parsed = {{}};
 for (const [name, b64] of Object.entries(MODELS))
   parsed[name] = await new Promise((res, rej) => loader.parse(buf(b64), '', res, rej));
-// the IKEA materials are metallic where there is a mirror/chrome; with no environment map those
-// surfaces render black, so give the furniture (only) a plain room-coloured cube map to reflect
 const face = hex => {{ const c = document.createElement('canvas'); c.width = c.height = 16;
   const g = c.getContext('2d'); g.fillStyle = hex; g.fillRect(0, 0, 16, 16); return c; }};
 const env = new THREE.CubeTexture(['#e9e6dc', '#e9e6dc', '#ffffff', '#b8916a', '#e2e0d6', '#dcdad0'].map(face));
 env.colorSpace = THREE.SRGBColorSpace; env.needsUpdate = true;
-// parametric pieces without an IKEA model; built in the parent's frame, bottom at y = 0, centred on x/z
-const fabric = c => new THREE.MeshStandardMaterial({{ color: c, roughness: 1 }});
+
+const std = (color, roughness = 0.65, metalness = 0.05) => new THREE.MeshStandardMaterial({{ color, roughness, metalness }});
+const add = (g, geo, mat, x = 0, y = 0, z = 0) => {{ const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; }};
+const box = (g, w, h, d, mat, x = 0, y = 0, z = 0) => add(g, new THREE.BoxGeometry(w, h, d), mat, x, y, z);
+
 const PARAMETRIC = {{
-  bedding(p) {{                                       // duvet + 2 pillows on a mattress of dims_mm (w x d)
-    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, g = new THREE.Group();
-    const duvet = new THREE.Mesh(new RoundedBoxGeometry(w + 0.06, 0.07, d * 0.74, 4, 0.03), fabric(p.colors?.duvet ?? 0xaebcc6));
-    duvet.position.set(0, 0.035, d / 2 - d * 0.37 + 0.02);           // from the foot (+z) to ~0.5 m off the head
-    g.add(duvet);
-    const fold = new THREE.Mesh(new RoundedBoxGeometry(w + 0.07, 0.09, 0.22, 4, 0.04), fabric(p.colors?.fold ?? 0xf4f1ea));
-    fold.position.set(0, 0.045, d / 2 - d * 0.74 + 0.13);            // turned-down top edge of the duvet
-    g.add(fold);
+  'standing-desk'(p) {{                               // 180x80 cm dual-motor electronic standing desk
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
+    const t = 0.032;
+    const topMat = std(p.colors?.top ?? '#7c5c42', 0.52, 0.03);
+    const frameMat = std(p.colors?.frame ?? '#18191c', 0.4, 0.72);
+    const darkMat = std('#101114', 0.5, 0.4);
+    // chamfered solid wood desktop
+    add(g, new RoundedBoxGeometry(w, t, d, 3, 0.006), topMat, 0, h - t / 2, 0);
+    // under-desk steel crossbeam + dual motor housings + rear cable tray
+    box(g, w - 0.24, 0.042, 0.055, frameMat, 0, h - t - 0.022, -0.02);
+    box(g, w - 0.56, 0.075, 0.12, darkMat, 0, h - t - 0.06, -d / 2 + 0.14);
+    // rear cable grommet
+    add(g, new THREE.CylinderGeometry(0.032, 0.032, 0.004, 24), darkMat, 0, h + 0.001, -d / 2 + 0.08);
+    // telescopic 3-stage T-legs & wide feet
+    const lx = w / 2 - 0.14, legH = h - t;
     for (const s of [-1, 1]) {{
-      const pil = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.13, 0.44, 5, 0.06), fabric(p.colors?.pillow ?? 0xfbfaf7));
-      pil.position.set(s * (w / 4 + 0.005), 0.075, -d / 2 + 0.27);
-      pil.rotation.x = -0.25;                                          // leaning back against the headboard
-      g.add(pil);
+      box(g, 0.078, legH * 0.42, 0.078, frameMat, s * lx, legH - legH * 0.21, -0.02);     // upper column
+      box(g, 0.064, legH * 0.36, 0.064, frameMat, s * lx, legH * 0.42, -0.02);            // middle stage
+      box(g, 0.052, legH * 0.28, 0.052, frameMat, s * lx, legH * 0.15, -0.02);            // lower stage
+      box(g, 0.085, 0.026, d - 0.12, frameMat, s * lx, 0.02, 0);                          // floor foot bar
+      for (const fz of [-(d - 0.16) / 2, (d - 0.16) / 2])
+        add(g, new THREE.CylinderGeometry(0.022, 0.025, 0.012, 16), darkMat, s * lx, 0.006, fz);
+      box(g, 0.045, 0.022, d - 0.18, frameMat, s * lx, h - t - 0.014, 0);                 // top bracket
+    }}
+    // electronic OLED height controller keypad on front-right underside
+    const padX = w / 2 - 0.22;
+    add(g, new RoundedBoxGeometry(0.13, 0.024, 0.058, 2, 0.005), darkMat, padX, h - t - 0.013, d / 2 - 0.012);
+    const disp = new THREE.MeshBasicMaterial({{ color: 0x5ae6ff, toneMapped: false }});
+    box(g, 0.036, 0.011, 0.002, disp, padX - 0.03, h - t - 0.013, d / 2 + 0.018);         // digital height readout
+    for (let i = 0; i < 4; i++)
+      box(g, 0.009, 0.007, 0.002, std('#4b4f58', 0.4, 0.3), padX + 0.004 + i * 0.014, h - t - 0.013, d / 2 + 0.018);
+    // subtle warm LED strip along the rear edge of the desk
+    if (p.colors?.led) {{
+      const ledMat = new THREE.MeshBasicMaterial({{ color: p.colors.led, toneMapped: false }});
+      box(g, w - 0.12, 0.008, 0.008, ledMat, 0, h - t / 2, -d / 2 - 0.004);
     }}
     return g;
   }},
+  'server-rack'(p) {{                                 // 42U 19" modern glass-front server rack with servers, switch & UPS
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
+    const steel = std('#141619', 0.45, 0.65), trim = std('#23262c', 0.35, 0.75), rail = std('#3b3f47', 0.4, 0.8);
+    const chassis = std('#1c1f24', 0.5, 0.55), faceDark = std('#111317', 0.6, 0.35), chrome = std('#cfd4dc', 0.2, 0.9);
+    const glassMat = new THREE.MeshPhysicalMaterial({{ color: 0x0e141c, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.28, depthWrite: false }});
+    const ledG = new THREE.MeshBasicMaterial({{ color: 0x22ff7a, toneMapped: false }});
+    const ledB = new THREE.MeshBasicMaterial({{ color: 0x2ec8ff, toneMapped: false }});
+    const ledA = new THREE.MeshBasicMaterial({{ color: 0xffb32c, toneMapped: false }});
+    const fH = 0.04;
+    // casters / leveling feet
+    for (const sx of [-1, 1]) for (const sz of [-1, 1])
+      add(g, new THREE.CylinderGeometry(0.025, 0.025, fH, 14), trim, sx * (w / 2 - 0.06), fH / 2, sz * (d / 2 - 0.07));
+    const y0 = fH, H = h - fH, yc = y0 + H / 2, pt = 0.026;
+    // cabinet floor, roof, back panel, side panels
+    box(g, w, 0.03, d, steel, 0, y0 + 0.015, 0);
+    box(g, w, 0.036, d, steel, 0, h - 0.018, 0);
+    box(g, w - 0.01, H - 0.04, 0.016, steel, 0, yc, -d / 2 + 0.008);
+    for (const sx of [-1, 1]) {{
+      box(g, 0.016, H - 0.04, d - 0.03, steel, sx * (w / 2 - 0.008), yc, 0);
+      // front vertical posts & 19" mounting rails
+      box(g, pt, H, pt, trim, sx * (w / 2 - pt / 2), yc, d / 2 - pt / 2);
+      box(g, 0.016, H - 0.08, 0.016, rail, sx * 0.242, yc, d / 2 - 0.065);
+    }}
+    // front frame top/bottom + glass door + vertical handle
+    box(g, w, 0.04, 0.022, trim, 0, h - 0.02, d / 2 - 0.011);
+    box(g, w, 0.04, 0.022, trim, 0, y0 + 0.02, d / 2 - 0.011);
+    const gl = box(g, w - 0.06, H - 0.09, 0.006, glassMat, 0, yc, d / 2 - 0.008); gl.castShadow = false;
+    box(g, 0.016, 0.18, 0.018, chrome, w / 2 - 0.036, yc, d / 2 + 0.01);
+    // rackmount units (1U = 44.5 mm), recessed slightly behind front glass
+    const u = 0.0445, rw = 0.482, zF = d / 2 - 0.075;
+    const unit = (uBottom, uSize, depth = 0.56, mat = chassis) => {{
+      const uh = uSize * u - 0.004, uy = y0 + 0.06 + uBottom * u + uh / 2;
+      box(g, rw, uh, depth, mat, 0, uy, zF - depth / 2);
+      return uy;
+    }};
+    // bottom: 3U rackmount UPS with glowing blue LCD display
+    const upsY = unit(0, 3, 0.62, faceDark);
+    box(g, 0.072, 0.038, 0.004, ledB, -0.14, upsY + 0.01, zF + 0.002);
+    for (let i = 0; i < 4; i++) box(g, 0.007, 0.007, 0.004, ledG, 0.16 + i * 0.014, upsY + 0.01, zF + 0.002);
+    // 4U GPU / NAS storage server (hot-swap drive bays + status LEDs)
+    const nasY = unit(4, 4, 0.64, chassis);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {{
+      const bx = -0.17 + c * 0.112, by = nasY - 0.06 + r * 0.04;
+      box(g, 0.102, 0.031, 0.008, faceDark, bx, by, zF + 0.003);
+      box(g, 0.005, 0.005, 0.005, (r + c) % 5 === 0 ? ledB : ledG, bx + 0.042, by, zF + 0.008);
+    }}
+    // three 2U compute nodes
+    for (const ub of [9, 12, 15]) {{
+      const cy = unit(ub, 2, 0.60, chassis);
+      for (let c = 0; c < 8; c++) {{
+        const bx = -0.19 + c * 0.052;
+        box(g, 0.044, 0.062, 0.008, faceDark, bx, cy, zF + 0.003);
+        box(g, 0.004, 0.004, 0.004, c % 3 === 0 ? ledB : ledG, bx, cy + 0.022, zF + 0.008);
+      }}
+    }}
+    // 2U rack shelf + mini server / modem / router
+    const shY = unit(19, 1, 0.45, trim);
+    box(g, 0.22, 0.055, 0.18, faceDark, -0.08, shY + 0.045, zF - 0.12);
+    box(g, 0.16, 0.04, 0.14, std('#d8dce2', 0.4, 0.2), 0.12, shY + 0.038, zF - 0.10);
+    // 1U 24-port managed switch with glowing ethernet link LEDs (Ubiquiti-style silver face!)
+    const swY = unit(24, 1, 0.34, std('#b9bec6', 0.32, 0.72));
+    box(g, 0.036, 0.026, 0.005, ledB, -0.20, swY, zF + 0.003);
+    for (let i = 0; i < 16; i++) {{
+      const px = -0.13 + i * 0.021;
+      box(g, 0.014, 0.012, 0.006, faceDark, px, swY - 0.004, zF + 0.003);
+      box(g, 0.004, 0.004, 0.004, i % 4 === 0 ? ledA : ledG, px, swY + 0.011, zF + 0.004);
+    }}
+    // 1U patch panel + 1U router/gateway + 1U PDU
+    const ppY = unit(26, 1, 0.18, faceDark);
+    for (let i = 0; i < 16; i++) box(g, 0.013, 0.013, 0.012, i % 2 ? std('#2478d4', 0.5) : std('#d4a624', 0.5), -0.15 + i * 0.02, ppY, zF + 0.005);
+    const gwY = unit(28, 1, 0.32, std('#b9bec6', 0.32, 0.72));
+    box(g, 0.038, 0.026, 0.005, ledB, -0.20, gwY, zF + 0.003);
+    box(g, 0.18, 0.014, 0.004, faceDark, 0.04, gwY, zF + 0.003);
+    unit(31, 1, 0.20, faceDark);
+    // subtle interior cyan top strip light
+    box(g, rw - 0.06, 0.008, 0.012, ledB, 0, h - 0.048, zF + 0.01);
+    return g;
+  }},
+  'storage-unit'(p) {{                                // modern 165 cm architectural credenza + upper walnut open shelving
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
+    const body = std(p.colors?.body ?? '#24262a', 0.7, 0.08);
+    const wood = std(p.colors?.wood ?? '#8b694c', 0.58, 0.03);
+    const accent = std(p.colors?.accent ?? '#d8d1c7', 0.78, 0.02);
+    const metal = std('#16171a', 0.35, 0.75);
+    const led = new THREE.MeshBasicMaterial({{ color: 0xffd7a3, toneMapped: false }});
+    const baseH = 0.08, cabH = 0.74, cabTop = baseH + cabH;
+    // matte charcoal plinth + lower closed cabinet with 4 sleek doors
+    box(g, w - 0.04, baseH, d - 0.04, metal, 0, baseH / 2, 0);
+    box(g, w, cabH, d - 0.02, body, 0, baseH + cabH / 2, -0.01);
+    box(g, w + 0.008, 0.026, d + 0.006, wood, 0, cabTop + 0.013, 0);
+    const cols = 4, dw = (w - 0.024) / cols;
+    for (let i = 0; i < cols; i++) {{
+      const cx = -w / 2 + 0.012 + (i + 0.5) * dw;
+      box(g, dw - 0.006, cabH - 0.02, 0.018, std('#2a2d32', 0.65, 0.1), cx, baseH + cabH / 2, d / 2 - 0.009);
+      box(g, 0.012, 0.12, 0.01, wood, cx + (i % 2 === 0 ? dw * 0.38 : -dw * 0.38), baseH + cabH - 0.14, d / 2 + 0.004);
+    }}
+    // upper slim steel & warm walnut display shelving (cabTop -> h)
+    const shD = d - 0.06, shZ = -0.03;
+    const upH = h - cabTop - 0.026;
+    // back panel + side/divider uprights
+    box(g, w - 0.02, upH, 0.016, body, 0, cabTop + 0.026 + upH / 2, -d / 2 + 0.008);
+    for (const ux of [-w / 2 + 0.015, -w / 6, w / 6, w / 2 - 0.015])
+      box(g, 0.024, upH, shD, metal, ux, cabTop + 0.026 + upH / 2, shZ);
+    const levels = [cabTop + 0.36, cabTop + 0.72, h - 0.016];
+    for (const ly of levels) {{
+      box(g, w, 0.026, shD, wood, 0, ly, shZ);
+      if (ly < h - 0.05) box(g, w - 0.08, 0.006, 0.008, led, 0, ly - 0.016, shZ - shD / 2 + 0.04);
+    }}
+    // neat modern storage boxes & books on shelves
+    const bColors = ['#3b414a', '#c9bfb2', '#7d5b44', '#2d333b', '#9a8f82', '#4c5e56'];
+    const shelfYs = [cabTop + 0.026, levels[0] + 0.013, levels[1] + 0.013];
+    for (let s = 0; s < 3; s++) {{
+      const sy = shelfYs[s];
+      // fabric storage bins in left/right bays
+      const bx = s % 2 === 0 ? -w / 3 : w / 3;
+      add(g, new RoundedBoxGeometry(0.36, 0.24, shD - 0.06, 2, 0.01), accent, bx, sy + 0.12, shZ + 0.01);
+      box(g, 0.08, 0.016, 0.008, metal, bx, sy + 0.18, shZ + shD / 2 - 0.018);
+      // upright books / tech binders in center bay
+      let x = -w / 6 + 0.05;
+      for (let k = 0; k < 8; k++) {{
+        const bt = 0.026 + (k * 7 % 3) * 0.01, bh = 0.21 + (k * 11 % 5) * 0.016;
+        box(g, bt, bh, 0.20, std(bColors[(s * 3 + k) % bColors.length], 0.75), x + bt / 2, sy + bh / 2, shZ);
+        x += bt + 0.006;
+      }}
+    }}
+    return g;
+  }},
+  'ergonomic-chair'(p) {{                             // modern high-back ergonomic mesh office chair
+    const g = new THREE.Group();
+    const meshMat = std(p.colors?.mesh ?? '#222428', 0.85, 0.05);
+    const frame = std(p.colors?.frame ?? '#17181b', 0.45, 0.35);
+    const metal = std(p.colors?.metal ?? '#b8bcc2', 0.25, 0.85);
+    // 5-star caster base + gas lift cylinder
+    for (let i = 0; i < 5; i++) {{
+      const a = i / 5 * Math.PI * 2;
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.024, 0.32), metal);
+      leg.position.set(Math.sin(a) * 0.16, 0.065, Math.cos(a) * 0.16);
+      leg.rotation.y = a; g.add(leg);
+      add(g, new THREE.CylinderGeometry(0.024, 0.024, 0.036, 12).rotateZ(Math.PI / 2), frame, Math.sin(a) * 0.30, 0.024, Math.cos(a) * 0.30);
+    }}
+    add(g, new THREE.CylinderGeometry(0.028, 0.032, 0.36, 18), frame, 0, 0.25, 0);
+    // contoured seat cushion
+    add(g, new RoundedBoxGeometry(0.50, 0.075, 0.48, 4, 0.028), meshMat, 0, 0.46, 0.02);
+    // armrests
+    for (const s of [-1, 1]) {{
+      box(g, 0.026, 0.21, 0.032, frame, s * 0.27, 0.55, 0.02);
+      add(g, new RoundedBoxGeometry(0.075, 0.028, 0.26, 3, 0.012), frame, s * 0.28, 0.66, 0.04);
+    }}
+    // curved high backrest + lumbar support + headrest
+    const back = add(g, new RoundedBoxGeometry(0.47, 0.58, 0.042, 4, 0.02), meshMat, 0, 0.78, -0.22);
+    back.rotation.x = -0.10;
+    const spine = box(g, 0.065, 0.52, 0.036, frame, 0, 0.69, -0.245); spine.rotation.x = -0.10;
+    const head = add(g, new RoundedBoxGeometry(0.28, 0.14, 0.048, 4, 0.022), meshMat, 0, 1.12, -0.24);
+    head.rotation.x = 0.08;
+    return g;
+  }},
+  'modern-rug'(p) {{                                  // subtle woven textured modern area rug
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = (p.dims_mm.h || 12) / 1000, g = new THREE.Group();
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = p.colors?.base ?? '#cfc8be'; ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = p.colors?.stripe ?? '#ddd7ce'; ctx.lineWidth = 4;
+    for (let y = 0; y < 512; y += 10) {{ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }}
+    ctx.strokeStyle = p.colors?.border ?? '#a89f93'; ctx.lineWidth = 18; ctx.strokeRect(24, 24, 464, 464);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+    add(g, new RoundedBoxGeometry(w, h, d, 2, 0.005), new THREE.MeshStandardMaterial({{ map: tx, roughness: 0.96 }}), 0, h / 2, 0);
+    return g;
+  }},
 }};
+
 const furniture = new THREE.Group(); furniture.name = 'furniture-bedroom3';
 const byId = {{}};
 for (const p of PIECES) {{
@@ -112,19 +296,24 @@ for (const p of PIECES) {{
     model.scale.setScalar(p.scale);
   }}
   model.traverse(o => {{ if (o.isMesh) {{ o.castShadow = true; o.receiveShadow = true;
-    for (const m of [].concat(o.material)) {{ m.envMap = env; m.envMapIntensity = 0.3; m.needsUpdate = true; }} }} }});
-  if (!p.kind) {{                                      // parametric pieces are already built centred
-    const box = new THREE.Box3().setFromObject(model);
-    const c = box.getCenter(new THREE.Vector3());
-    model.position.set(-c.x, -box.min.y, -c.z);      // footprint centre at the pivot, bottom on the floor
+    for (const m of [].concat(o.material)) {{ if (m.isMeshStandardMaterial) {{ m.envMap = env; m.envMapIntensity = 0.35; m.needsUpdate = true; }} }} }} }});
+  if (!p.kind) {{
+    const box3 = new THREE.Box3().setFromObject(model);
+    const c = box3.getCenter(new THREE.Vector3());
+    model.position.set(-c.x, -box3.min.y, -c.z);
   }}
   const pivot = new THREE.Group(); pivot.name = p.id;
   pivot.add(model);
-  pivot.rotation.y = p.rot_deg * Math.PI / 180;      // world rotation.y = plan angle (CCW); relative if stacked
+  pivot.rotation.y = p.rot_deg * Math.PI / 180;
   if (p.parent) {{ pivot.position.fromArray(p.local); byId[p.parent].add(pivot); }}
   else {{ pivot.position.copy(W(p.x, p.y, 0)); furniture.add(pivot); }}
   byId[p.id] = pivot;
 }}
+const Hw = window.__app.DATA.H.wall, cutIn = document.getElementById('cut');
+const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), Hw + 0.01);
+const syncCut = () => {{ if (cutIn) cutPlane.constant = +cutIn.value >= Hw ? Hw + 0.01 : +cutIn.value; }};
+cutIn?.addEventListener('input', syncCut); syncCut();
+furniture.traverse(o => {{ if (o.isMesh) for (const m of [].concat(o.material)) {{ m.clippingPlanes = [cutPlane]; m.clipShadows = true; }} }});
 group.add(furniture);
 draco.dispose();
 window.__furnitureBedroom3 = furniture;

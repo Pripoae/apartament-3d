@@ -1,0 +1,94 @@
+{
+  "_note": "Central Hydronic Heating System: 1 modern radiator per room (Living, Master Bedroom, Office 3, Office 4, Kitchen, Hallway, Small Bath + connection to Large Bath towel warmer), all connected by hidden under-floor/in-wall supply (tur) & return (retur) piping back to the integrated central heating unit (centrală termică) in the NW corner of the Kitchen (x 4.10, y 8.94). Toggle '🔥 Țevi încălzire' in the UI to inspect the concealed pipe runs.",
+  "boiler": { "x": 4.10, "y": 8.94 },
+  "pieces": [
+    {
+      "id": "rad-living",
+      "product": "Calorifer vertical modern design cașmir/alb 52x180 cm, conectat ascuns la centrală (Living)",
+      "kind": "radiator-vertical",
+      "room": 1,
+      "x": 10.565,
+      "y": 10.22,
+      "rot_deg": 270,
+      "dims_mm": { "w": 520, "d": 95, "h": 1800 },
+      "route": [[4.10, 8.94], [4.10, 9.10], [7.80, 9.10], [7.80, 9.85], [10.45, 9.85], [10.45, 10.22]]
+    },
+    {
+      "id": "rad-bedroom2",
+      "product": "Calorifer modern panou plat sub fereastră 115x60 cm, robineți negri, conectat ascuns la centrală (Dormitor 2)",
+      "kind": "radiator-flat",
+      "room": 2,
+      "x": 5.40,
+      "y": 14.34,
+      "rot_deg": 90,
+      "dims_mm": { "w": 1150, "d": 100, "h": 600 },
+      "route": [[4.10, 8.94], [4.10, 9.10], [7.85, 9.10], [7.85, 13.55], [5.52, 13.55], [5.52, 14.34]]
+    },
+    {
+      "id": "rad-office3",
+      "product": "Calorifer modern panou plat 90x60 cm, robineți negri, conectat ascuns la centrală (Birou 3)",
+      "kind": "radiator-flat",
+      "room": 3,
+      "x": 3.635,
+      "y": 5.58,
+      "rot_deg": 90,
+      "dims_mm": { "w": 900, "d": 100, "h": 600 },
+      "route": [[4.10, 8.94], [4.10, 6.72], [3.76, 6.72], [3.76, 5.58]]
+    },
+    {
+      "id": "rad-office4",
+      "product": "Calorifer modern panou plat 90x60 cm, robineți negri, conectat ascuns la centrală (Birou 4)",
+      "kind": "radiator-flat",
+      "room": 4,
+      "x": 3.635,
+      "y": 1.48,
+      "rot_deg": 90,
+      "dims_mm": { "w": 900, "d": 100, "h": 600 },
+      "route": [[4.10, 8.94], [4.10, 6.72], [4.10, 3.55], [3.76, 3.55], [3.76, 1.48]]
+    },
+    {
+      "id": "rad-kitchen",
+      "product": "Calorifer modern panou plat 90x60 cm, robineți negri, conectat ascuns la centrală (Bucătărie)",
+      "kind": "radiator-flat",
+      "room": 5,
+      "x": 5.65,
+      "y": 6.90,
+      "rot_deg": 180,
+      "dims_mm": { "w": 900, "d": 100, "h": 600 },
+      "route": [[4.10, 8.94], [4.10, 7.02], [5.65, 7.02]]
+    },
+    {
+      "id": "rad-bath6-feed",
+      "product": "Racord ascuns încălzire portprosop Baia mare (conectat la centrală)",
+      "kind": "bath-connection",
+      "room": 6,
+      "x": 10.56,
+      "y": 14.62,
+      "rot_deg": 270,
+      "dims_mm": { "w": 520, "d": 70, "h": 900 },
+      "route": [[4.10, 8.94], [4.10, 9.10], [8.00, 9.10], [8.00, 13.85], [9.25, 13.85], [9.25, 14.62], [10.48, 14.62]]
+    },
+    {
+      "id": "rad-bath7",
+      "product": "Calorifer portprosop negru mat 38x110 cm relocat în nișa SE lângă WC, conectat ascuns la centrală (Baia mică)",
+      "kind": "towel-radiator",
+      "room": 7,
+      "x": 8.67,
+      "y": 0.60,
+      "rot_deg": 180,
+      "dims_mm": { "w": 380, "d": 85, "h": 1100 },
+      "route": [[4.10, 8.94], [4.10, 9.10], [7.80, 9.10], [7.80, 2.50], [8.67, 2.50], [8.67, 0.68]]
+    },
+    {
+      "id": "rad-hall",
+      "product": "Calorifer vertical slim design cașmir/alb 44x160 cm, conectat ascuns la centrală (Hol)",
+      "kind": "radiator-vertical",
+      "room": 11,
+      "x": 8.83,
+      "y": 7.45,
+      "rot_deg": 270,
+      "dims_mm": { "w": 440, "d": 95, "h": 1600 },
+      "route": [[4.10, 8.94], [4.10, 9.10], [8.15, 9.10], [8.15, 7.45], [8.74, 7.45]]
+    }
+  ]
+}

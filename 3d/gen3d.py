@@ -278,18 +278,32 @@ for gp in gaps:
 KIND = {5: 'tile', 6: 'tile', 7: 'tile', 13: 'stone', 14: 'stone'}
 yy, xx = np.mgrid[0:Hpx, 0:Wpx]
 rng = np.random.default_rng(7)
-# parquet: 12 cm planks along x, staggered 1.2 m boards, each board its own oak tone, thin dark joints
-pw, pl = 12, 120
-row = yy // pw
-board = (xx + (row * 37) % pl) // pl
-tone = rng.uniform(-18, 18, size=(row.max() + 2, board.max() + 2))[row, board]
-grain = (np.sin(xx * 0.9 + row * 1.7) * 3).astype(float)
-par = np.stack([196 + tone + grain, 160 + tone * 0.8 + grain, 118 + tone * 0.6 + grain], -1)
-joint = (yy % pw == 0) | ((xx + (row * 37) % pl) % pl == 0)
-par[joint] = (120, 92, 64)
-# tiles 30 cm (bathrooms, kitchen) and 40 cm stone slabs (balconies)
-tile = np.full((Hpx, Wpx, 3), (226, 224, 216), float); tile[(xx % 30 == 0) | (yy % 30 == 0)] = (170, 168, 160)
-stone = np.full((Hpx, Wpx, 3), (176, 172, 164), float); stone[(xx % 40 == 0) | (yy % 40 == 0)] = (130, 126, 120)
+# warm natural oak herringbone parquet (brăduț: 11x55 cm interlocking boards, warm #c8a180 natural oak tones, matching reference)
+hb_w, hb_l = 11, 55
+u_h = ((xx + yy) * 0.70710678).astype(int) + 20000
+v_h = ((xx - yy) * 0.70710678).astype(int) + 20000
+cu, cv = u_h // hb_w, v_h // hb_w
+phase = (cu + cv) % (2 * (hb_l // hb_w))
+horiz = phase < (hb_l // hb_w)
+plank_id_a = np.where(horiz, cv, cu)
+plank_id_b = np.where(horiz, (cu - phase) // hb_w, (cv - (phase - hb_l // hb_w)) // hb_w)
+board_hash = ((plank_id_a * 73856093) ^ (plank_id_b * 19349663)) & 255
+tone = (board_hash.astype(float) / 255.0 - 0.5) * 22.0
+grain = np.where(horiz, np.sin(u_h * 0.18 + board_hash) * 2.5, np.sin(v_h * 0.18 + board_hash) * 2.5)
+par = np.stack([198 + tone + grain, 170 + tone * 0.85 + grain * 0.8, 138 + tone * 0.7 + grain * 0.65], -1)
+joint = np.where(horiz, (v_h % hb_w == 0) | ((u_h % hb_w == 0) & (phase == 0)), (u_h % hb_w == 0) | ((v_h % hb_w == 0) & (phase == hb_l // hb_w)))
+par[joint] = (146, 121, 95)
+# large-format 60x60 cm warm cream-travertine marble tiles (bathrooms, kitchen — matches reference bath photo)
+tile_var = rng.uniform(-4, 4, size=(Hpx // 60 + 2, Wpx // 60 + 2))[yy // 60, xx // 60]
+vein = np.sin(xx * 0.05 + yy * 0.09 + np.sin(xx * 0.02) * 3.0) * 3.5
+tile = np.stack([230 + tile_var + vein, 222 + tile_var + vein * 0.9, 212 + tile_var + vein * 0.8], -1)
+tile[(xx % 60 == 0) | (yy % 60 == 0)] = (202, 194, 184)
+# warm wooden slatted balcony decking tiles (matches balcony reference photo)
+deck_tile = (xx // 30 + yy // 30) % 2 == 0
+d_slat = np.where(deck_tile, yy % 6 == 0, xx % 6 == 0)
+d_tone = rng.uniform(-8, 8, size=(Hpx // 30 + 2, Wpx // 30 + 2))[yy // 30, xx // 30]
+stone = np.stack([176 + d_tone, 128 + d_tone * 0.8, 84 + d_tone * 0.6], -1)
+stone[d_slat] = (92, 62, 38)
 rgb = par
 for k, kind in KIND.items():
     sel = ((room_map == k) | (nd.binary_dilation(room_map == k, iterations=16) & room_barrier))   # tiles run on under the door threshold
@@ -297,8 +311,8 @@ for k, kind in KIND.items():
 rgba = np.zeros((Hpx, Wpx, 4), np.uint8)
 rgba[..., :3] = np.clip(rgb, 0, 255).astype(np.uint8)
 rgba[..., 3] = np.where(inside, 255, 0)
-# ceiling: over the rooms only (not over the balconies)
-ceil = np.where(nd.binary_dilation(np.isin(room_map, list(range(1, 13))), iterations=30) & inside, 255, 0).astype(np.uint8)   # rooms + 30 cm into their walls
+# ceiling: over all indoor rooms AND enclosed termopan balconies (rooms 1..14)
+ceil = np.where(nd.binary_dilation(np.isin(room_map, list(range(1, 15))), iterations=30) & inside, 255, 0).astype(np.uint8)   # rooms + enclosed balconies + 30 cm into walls
 cbuf = io.BytesIO(); Image.fromarray(ceil, 'L').save(cbuf, 'PNG', optimize=True)
 ceil_png = base64.b64encode(cbuf.getvalue()).decode()
 
@@ -310,7 +324,7 @@ def to_plan(i, j):
 # a ceiling light in every room (at the room's most central point)
 lamps = []
 BATH = (6, 7)                                  # bathrooms get wall sconces instead of a pendant
-SCONCE_ROOMS = {6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 2, 12: 1}   # room -> how many of its longest walls get sconces (hall, closets too)
+SCONCE_ROOMS = {6: 1, 8: 1, 9: 1, 10: 1, 11: 2, 12: 1}   # room -> how many of its longest walls get sconces (bath 7 uses backlit mirror + flush ceiling LED)
 room_pts = {}                                  # the most central floor point of every room (walk-through / checks)
 for k in range(1, 15):
     reg = room_map == k
@@ -335,7 +349,7 @@ for k in (1, 2, 3, 4, 5, 6, 7, 11, 13, 14):
         seen.append(p); t = to_plan(ci, cj)
         views.append([k, round(p[0], 3), round(p[1], 3), round(t[0], 3), round(t[1], 3)])
 for k in range(1, 13):
-    if k in SCONCE_ROOMS: continue
+    if k in SCONCE_ROOMS or k == 7: continue
     reg = room_map == k
     if not reg.any(): continue
     dd = nd.distance_transform_edt(reg)
@@ -361,10 +375,10 @@ for e in arcs:
     tips = [min(np.hypot(*(np.array(l[1]) - p)) for l in leaves) for p in ends]
     tip, closed = (ends[0], ends[1]) if tips[0] < tips[1] else (ends[1], ends[0])
     mid = (c + closed) / 2; nn = np.array([-(closed - c)[1], (closed - c)[0]]); nn /= np.hypot(*nn)
-    # door kind: 1 = balcony door (PVC + glass), 2 = bathroom door (wood, small frosted light), 3 = entrance door (solid), 0 = wooden room door
+    # door kind: 1 = balcony door (PVC + glass), 2 = big bathroom door, 3 = entrance door (solid), 4 = kitchen sliding door, 5 = small bathroom sliding door, 0 = room door
     sides = [{room_at(*(mid + nn * sgn * dd)) for dd in (0.3, 0.45, 0.6)} - {0} for sgn in (1, -1)]
     both = sides[0] | sides[1]
-    glazed = 1 if both & {13, 14} else 2 if both & {6, 7} else 3 if (not sides[0] or not sides[1]) else 0
+    glazed = 1 if both & {13, 14} else 4 if 5 in both else 5 if 7 in both else 2 if 6 in both else 3 if (not sides[0] or not sides[1]) else 0
     door_leaves.append([round(c[0], 4), round(c[1], 4), round(float(e.dxf.radius), 4),
                         round(math.atan2(closed[1] - c[1], closed[0] - c[0]), 4), round(math.atan2(tip[1] - c[1], tip[0] - c[0]), 4), glazed, int(glazed == 3 or 8 in both)])
     u = (closed - c) / np.hypot(*(closed - c))
@@ -440,7 +454,7 @@ blocks = sorted(fdir.glob('*/furniture.html')) + ([fdir / 'furniture.html'] if (
 html = html.replace('<!--__FURNITURE__-->', '\n'.join(b.read_text() for b in blocks))
 # product list (top-right drop-down): every furnished piece that has a shop link, grouped by room
 import json as _json, html as _html
-ROOM_NAMES = {'.': 'Dormitor (camera 2)', 'living': 'Living (camera 1)', 'bedroom3': 'Dormitor (camera 3)', 'bedroom4': 'Dormitor (camera 4)', 'balconies': 'Balcoane', 'extras': 'Hol și oficiu', 'bedroom3-extras': 'Dormitor (camera 3): gaming și decor', 'decor': 'Decor', 'bath6': 'Baie (camera 6)'}
+ROOM_NAMES = {'.': 'Dormitor (camera 2)', 'living': 'Living (camera 1)', 'bedroom3': 'Birou (camera 3)', 'bedroom4': 'Birou (camera 4)', 'kitchen': 'Bucătărie (camera 5)', 'heating': 'Încălzire centrală & calorifere', 'balconies': 'Balcoane', 'extras': 'Hol și oficiu', 'bedroom3-extras': 'Birou (camera 3): setup & echipamente', 'decor': 'Decor', 'bath6': 'Baie mare (camera 6)', 'bath7': 'Baie mică (camera 7)'}
 plist, total, pmeta = '', 0, {}
 for jf in sorted(fdir.glob('furniture.json')) + sorted(fdir.glob('*/furniture.json')):
     key = '.' if jf.parent == fdir else jf.parent.name

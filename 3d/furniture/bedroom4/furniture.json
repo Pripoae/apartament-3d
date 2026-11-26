@@ -1,175 +1,137 @@
 {
-  "_note": "PRIVATE USE ONLY: IKEA 3D models from the ikea.com/ro product pages (rotera viewer, https://web-api.ikea.com/ro/ro/rotera/static/models/<item>-mini.glb). Never publish them or commit them to a public repo. Room 4 (third bedroom, child's/teen's room, 3.53 x 2.95 m inside: x 3.584..7.110, y 0.491..3.439; balcony door on the west wall y 2.11..3.00 hinged at its north end, small window y 1.73..2.23; hall door on the east wall y 2.57..3.44 hinged at the north end, swings in). x, y = footprint centre in plan metres (x right, y up); rot_deg = world rotation.y = plan angle CCW; the model's front (+z in the GLB) faces plan angle rot_deg - 90. dims_mm = from the product page (w x d x h). \"lift\" = metres above the floor. A piece with \"parent\" sits in that piece's local frame: \"local\" = [x, bottom height, z] in metres (glTF axes: x across, z = front direction = foot of the bed), rot_deg relative to the parent. \"kind\": \"bedding\" is drawn parametrically (duvet + pillow(s) sized from dims_mm, colours from \"colors\").",
+  "_note": "Room 4 (Fiancée's Open Modern Studio & Office, inside x 3.584..7.110, y 0.491..3.439). Desk + backlit slat/shelf feature wall + Vinsetto rolling cabinet + 3-globe lamp sit along the South outer wall; deep-blue tufted sofa + twin-sconce plaster art + round side table with mushroom lamp stay untouched on the North wall; bulky bookcase is replaced on the East wall by a super-slim floating cashmere console, full-height backlit arched mirror, slim oak art ledges & tall olive plant.",
   "room": 4,
   "pieces": [
     {
       "id": "b4-rug",
-      "product": "BUSENKEL Covor, model arlechin/multicolor, 130x160 cm",
-      "item_no": "605.204.27",
-      "url": "https://www.ikea.com/ro/ro/p/busenkel-covor-model-arlechin-multicolor-60520427/",
-      "price_lei": 299,
-      "model": "60520427-mini.glb",
-      "x": 5.35,
-      "y": 2.17,
+      "product": "Covor modern pufos crem-bej cu textură organică, 200x150 cm (desenat din cod)",
+      "kind": "modern-rug",
+      "x": 5.20,
+      "y": 1.95,
       "rot_deg": 0,
-      "lift": 0.003,
-      "placement": "middle of the free floor between the bed and the wardrobe/KALLAX, clear of both door swings",
-      "dims_mm": {
-        "w": 1600,
-        "d": 1300,
-        "h": 6
-      }
-    },
-    {
-      "id": "b4-bed",
-      "product": "NEIDEN Cadru pat, pin, 90x200 cm",
-      "item_no": "403.952.45",
-      "url": "https://www.ikea.com/ro/ro/p/neiden-cadru-pat-pin-40395245/",
-      "price_lei": 219,
-      "model": "40395245-mini.glb",
-      "x": 6.07,
-      "y": 0.985,
-      "rot_deg": 270,
-      "placement": "south-east corner: headboard against the east wall, long side against the south wall",
-      "dims_mm": {
-        "w": 970,
-        "d": 2060,
-        "h": 650
-      }
-    },
-    {
-      "id": "b4-slats",
-      "product": "LURÖY Somieră, 90x200 cm",
-      "item_no": "901.602.11",
-      "url": "https://www.ikea.com/ro/ro/p/luroey-somiera-90160211/",
-      "price_lei": 100,
-      "model": "90160211-mini.glb",
-      "parent": "b4-bed",
-      "local": [
-        0,
-        0.268,
-        0.01
-      ],
-      "rot_deg": 0,
-      "placement": "on the NEIDEN support ledges (ledge top 0.268 m, probed by raycast); NEIDEN is sold without slats; hidden by the mattress and its fitted sheet",
-      "dims_mm": {
-        "w": 900,
-        "d": 1930,
-        "h": 36
-      },
-      "dims_note": "h = model height (page gives no height)"
-    },
-    {
-      "id": "b4-mattress",
-      "product": "ÅBYGDA Saltea din spumă, fermă, alb, 90x200 cm",
-      "item_no": "504.814.88",
-      "url": "https://www.ikea.com/ro/ro/p/abygda-saltea-din-spuma-ferma-alb-50481488/",
-      "price_lei": 699,
-      "model": "50481488-mini.glb",
-      "parent": "b4-bed",
-      "local": [
-        0,
-        0.288,
-        0.01
-      ],
-      "rot_deg": 0,
-      "placement": "on the LURÖY slats, sunk 1.4 cm below the top of the NEIDEN side rails (rail top 0.302 m, inner frame z -0.99..1.01 probed by raycast)",
-      "dims_mm": {
-        "w": 900,
-        "d": 2000,
-        "h": 160
-      }
-    },
-    {
-      "id": "b4-bedding",
-      "product": "fitted sheet + duvet 150x200 + 1 pillow (parametric, not IKEA models), teal duvet, yellow pillow",
-      "kind": "bedding",
-      "parent": "b4-mattress",
-      "local": [
-        0,
-        0.161,
-        0
-      ],
-      "rot_deg": 0,
-      "dims_mm": {
-        "w": 900,
-        "d": 2000,
-        "h": 160
-      },
+      "lift": 0.002,
+      "placement": "centred in the wide open floor between the south desk wall and the north blue sofa",
+      "dims_mm": { "w": 2000, "d": 1500, "h": 16 },
       "colors": {
-        "duvet": "#2f8f83",
-        "fold": "#f3ecd9",
-        "pillow": "#f6c64a",
-        "sheet": "#d5e6e0"
+        "base": "#e8dfd6",
+        "border": "#a89585",
+        "stripe": "#f0e7de"
       }
     },
     {
-      "id": "b4-nightstand",
-      "product": "KRONÖREN Noptieră, pin, 39x32x55 cm",
-      "item_no": "006.108.07",
-      "url": "https://www.ikea.com/ro/ro/p/kronoeren-noptiera-pin-00610807/",
-      "price_lei": 79.9,
-      "model": "00610807-mini.glb",
-      "x": 6.94,
-      "y": 1.675,
+      "id": "b4-desk-wall",
+      "product": "Perete accent birou cu riflaje stejar afumat & 2 polițe plutitoare cu benzi LED calde (desenat din cod)",
+      "kind": "desk-feature-wall",
+      "x": 4.72,
+      "y": 0.505,
+      "rot_deg": 180,
+      "placement": "south outer wall feature backdrop directly behind her black JYSK STAUNING desk (x 3.88..5.56): vertical smoked-oak slats, vertical LED wash & twin glowing floating shelves",
+      "dims_mm": { "w": 1680, "d": 220, "h": 2680 }
+    },
+    {
+      "id": "b4-desk",
+      "product": "JYSK Birou STAUNING 80x160 cm, negru mat (cod 3601336, desenat din cod)",
+      "item_no": "3601336",
+      "url": "https://jysk.ro/birou/birouri/birou-stauning-80x160-negru?article=3601336#product-intro",
+      "kind": "standing-desk",
+      "x": 4.72,
+      "y": 0.91,
+      "rot_deg": 180,
+      "placement": "against the south outer wall (y 0.491, x 3.92..5.52), cleanly clear of the west radiator, facing north into the open room",
+      "dims_mm": { "w": 1600, "d": 800, "h": 750 },
+      "colors": {
+        "top": "#191a1d",
+        "frame": "#121316",
+        "led": "#ffe0b8"
+      }
+    },
+    {
+      "id": "b4-setup",
+      "product": "Setup office ultrawide 34\" curbat + Desktop PC alb cu sticlă + periferice (desenat din cod)",
+      "kind": "desk-setup",
+      "parent": "b4-desk",
+      "local": [0, 0.75, 0],
+      "rot_deg": 0,
+      "placement": "mounted cleanly on top of the 160 cm black JYSK STAUNING desk"
+    },
+    {
+      "id": "b4-vinsetto",
+      "product": "Vinsetto Dulap de Birou cu 2 Sertare pentru Dosare & 2 Rafturi Deschise, mânere oțel, roți blocabile, 80x40x66 cm, negru (924-056V80BK)",
+      "item_no": "924-056V80BK",
+      "kind": "vinsetto-cabinet",
+      "x": 6.02,
+      "y": 0.71,
+      "rot_deg": 180,
+      "placement": "along the south outer wall right beside her black JYSK STAUNING desk (x 5.62..6.42, y 0.51..0.91), facing north",
+      "dims_mm": { "w": 800, "d": 400, "h": 660 }
+    },
+    {
+      "id": "b4-lamp",
+      "product": "Lampadar modern negru mat cu 3 globuri calde (desenat din cod)",
+      "kind": "arc-lamp",
+      "x": 6.76,
+      "y": 0.72,
+      "rot_deg": 315,
+      "placement": "south-east corner beside the Vinsetto cabinet, casting a cozy warm glow over the corner",
+      "dims_mm": { "w": 360, "d": 550, "h": 1780 }
+    },
+    {
+      "id": "b4-gallery-wall",
+      "product": "Zonă accent perete est: oglindă înaltă arcuită cu LED perimetral, consolă plutitoare subțire cașmir & polițe stejar (desenată din cod)",
+      "kind": "mirror-console-wall",
+      "x": 7.095,
+      "y": 1.66,
       "rot_deg": 270,
-      "placement": "against the east wall, right next to the head of the bed; south of the light switch",
-      "dims_mm": {
-        "w": 390,
-        "d": 320,
-        "h": 550
-      }
+      "placement": "east wall (y 1.03..2.29), replacing the bulky bookcase with a super-slim 26 cm floating cashmere console, full-height backlit arched mirror, oak art ledges & potted plant",
+      "dims_mm": { "w": 1260, "d": 260, "h": 2680 }
     },
     {
-      "id": "b4-wardrobe",
-      "product": "SMÅGÖRA Dulap de haine, alb, 80x50x187 cm",
-      "item_no": "104.608.88",
-      "url": "https://www.ikea.com/ro/ro/p/smagoera-dulap-de-haine-alb-10460888/",
-      "price_lei": 699,
-      "model": "10460888-mini.glb",
-      "x": 5.7,
-      "y": 3.166,
+      "id": "b4-chair",
+      "product": "Scaun ergonomic de birou crem bouclé cu bază auriu satinat (desenat din cod)",
+      "kind": "cozy-chair",
+      "x": 4.76,
+      "y": 1.56,
       "rot_deg": 0,
-      "placement": "back against the north wall, between the KALLAX and the socket at x 6.20 / the swing of the hall door; doors face south",
-      "dims_mm": {
-        "w": 800,
-        "d": 500,
-        "h": 1870
+      "placement": "tucked naturally at the south-wall black STAUNING desk, facing south towards the 34-inch curved ultrawide with nearly 1 m of open floor behind it",
+      "dims_mm": { "w": 640, "d": 640, "h": 1020 },
+      "colors": {
+        "fabric": "#f0e8dd",
+        "metal": "#c9a875"
       }
     },
     {
-      "id": "b4-kallax",
-      "product": "KALLAX Etajeră, alb, 77x147 cm",
-      "item_no": "802.758.87",
-      "url": "https://www.ikea.com/ro/ro/p/kallax-etajera-alb-80275887/",
-      "price_lei": 259,
-      "model": "80275887-mini.glb",
-      "x": 4.86,
-      "y": 3.229,
+      "id": "b4-couch",
+      "product": "Canapea extensibilă textil albastru închis cu perne & pernă crem cu franjuri, 154x88 cm (desenată din cod)",
+      "kind": "blue-sofa",
+      "x": 5.28,
+      "y": 2.96,
       "rot_deg": 0,
-      "placement": "standing (2x4 cubes) against the north wall, west of the wardrobe; just past the fully open balcony door leaf",
-      "dims_mm": {
-        "w": 770,
-        "d": 390,
-        "h": 1470
+      "placement": "north wall cozy lounge anchor (x 4.51..6.05), cleanly clear of both balcony and hall door swings",
+      "dims_mm": { "w": 1540, "d": 880, "h": 860 },
+      "colors": {
+        "blue": "#2f4e70",
+        "blueDark": "#243d59",
+        "cream": "#f2ebe0"
       }
     },
     {
-      "id": "b4-chest",
-      "product": "RAST Comodă 3 sertare, pin, 60x35x59 cm",
-      "item_no": "206.098.60",
-      "url": "https://www.ikea.com/ro/ro/p/rast-comoda-3-sertare-pin-20609860/",
-      "price_lei": 249,
-      "model": "20609860-mini.glb",
-      "x": 3.781,
-      "y": 1.15,
-      "rot_deg": 90,
-      "placement": "against the west wall, south of the small window; drawers face east",
-      "dims_mm": {
-        "w": 600,
-        "d": 350,
-        "h": 590
-      }
+      "id": "b4-art",
+      "product": "Tablou minimalist alb texturat în relief 90x70 cm încadrat de 2 aplice moderne lineare LED auriu satinat (desenat din cod)",
+      "kind": "relief-art",
+      "x": 5.28,
+      "y": 3.42,
+      "rot_deg": 0,
+      "dims_mm": { "w": 900, "d": 32, "h": 700 }
+    },
+    {
+      "id": "b4-side-table",
+      "product": "Măsuță laterală rotundă cașmir-stejar cu veioză ciupercă LED caldă lângă canapea (desenată din cod)",
+      "kind": "side-table-lamp",
+      "x": 4.24,
+      "y": 3.16,
+      "rot_deg": 0,
+      "placement": "north-west corner right beside the blue sofa's west arm (north of balcony door swing), with warm frosted mushroom lamp",
+      "dims_mm": { "w": 380, "d": 380, "h": 760 }
     }
   ]
 }

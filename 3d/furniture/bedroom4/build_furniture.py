@@ -1,24 +1,17 @@
 #!/usr/bin/env python3
-"""Regenerate bedroom4/furniture.html (room 4, the third bedroom) (the <script type="module"> block that gen3d.py splices in at
-<!--__FURNITURE__-->) from furniture.json + the GLB files in models/.
+"""Regenerate bedroom4/furniture.html (room 4 — Fiancée's modern cozy office) from furniture.json + models/.
 
-Each GLB is embedded once as base64 (the page runs from file://, so fetch() is blocked) and
-parsed with GLTFLoader + DRACOLoader. Before embedding, the model's bounding box is read from
-the glTF accessors and compared with the product-page dimensions; the model is scaled only when
-it is off by more than TOL.
-
-Usage:  python3 build_furniture.py            (writes furniture.html next to this file)
+Usage:  python3 build_furniture.py
 """
 import base64, json, struct, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-TOL = 0.08                      # accept +-8 % (handles, mouldings, rounded cushions)
+TOL = 0.08
 DRACO = 'https://cdn.jsdelivr.net/npm/three@0.183.0/examples/jsm/libs/draco/gltf/'
 
 
 def glb_bbox(path):
-    """Axis-aligned bbox (x, y, z sizes, metres) from POSITION accessor min/max + node translations."""
     b = path.read_bytes()
     n = struct.unpack('<I', b[12:16])[0]
     j = json.loads(b[20:20 + n])
@@ -38,18 +31,17 @@ def main():
     spec = json.loads((HERE / 'furniture.json').read_text())
     pieces, models, ok = [], {}, True
     for p in spec['pieces']:
-        keep = {k: p[k] for k in ('id', 'product', 'rot_deg', 'x', 'y', 'lift', 'stretch', 'pillow_lean', 'parent', 'local', 'kind', 'dims_mm', 'colors') if k in p}
-        if 'model' not in p:                              # parametric (e.g. bedding): nothing to check
+        keep = {k: p[k] for k in ('id', 'product', 'rot_deg', 'x', 'y', 'lift', 'stretch', 'parent', 'local', 'kind', 'dims_mm', 'colors') if k in p}
+        if 'model' not in p:
             pieces.append(keep)
             continue
         path = HERE / 'models' / p['model']
-        sx, sy, sz = glb_bbox(path)                       # glTF: x = width, y = height, z = depth
+        sx, sy, sz = glb_bbox(path)
         d = p['dims_mm']
         ratios = [sx / (d['w'] / 1000), sz / (d['d'] / 1000), sy / (d['h'] / 1000)]
         bad = any(abs(r - 1) > TOL for r in ratios)
-        scale = 1.0
-        if bad:                                           # uniform scale by the median ratio
-            scale = 1 / sorted(ratios)[1]
+        scale = 1 / sorted(ratios)[1] if bad else 1.0
+        if bad:
             ok = False
         print(f"{p['id']:18s} model {sx:.3f} x {sz:.3f} x {sy:.3f} m  vs page "
               f"{d['w']/1000:.3f} x {d['d']/1000:.3f} x {d['h']/1000:.3f}  "
@@ -76,57 +68,449 @@ const buf = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
 const parsed = {{}};
 for (const [name, b64] of Object.entries(MODELS))
   parsed[name] = await new Promise((res, rej) => loader.parse(buf(b64), '', res, rej));
-// the IKEA materials are metallic where there is a mirror/chrome; with no environment map those
-// surfaces render black, so give the furniture (only) a plain room-coloured cube map to reflect
 const face = hex => {{ const c = document.createElement('canvas'); c.width = c.height = 16;
   const g = c.getContext('2d'); g.fillStyle = hex; g.fillRect(0, 0, 16, 16); return c; }};
-const env = new THREE.CubeTexture(['#e9e6dc', '#e9e6dc', '#ffffff', '#b8916a', '#e2e0d6', '#dcdad0'].map(face));
+const env = new THREE.CubeTexture(['#efe9e2', '#efe9e2', '#ffffff', '#c8b39a', '#e8dfd5', '#e4dcd2'].map(face));
 env.colorSpace = THREE.SRGBColorSpace; env.needsUpdate = true;
-// parametric pieces without an IKEA model; built in the parent's frame, bottom at y = 0, centred on x/z
-const fabric = c => new THREE.MeshStandardMaterial({{ color: c, roughness: 1 }});
+
+const std = (color, roughness = 0.65, metalness = 0.05) => new THREE.MeshStandardMaterial({{ color, roughness, metalness }});
+const add = (g, geo, mat, x = 0, y = 0, z = 0) => {{ const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; }};
+const box = (g, w, h, d, mat, x = 0, y = 0, z = 0) => add(g, new THREE.BoxGeometry(w, h, d), mat, x, y, z);
+
+function boucleMat(hex) {{
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = hex; ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4200; i++) {{
+    const x = (i * 73) % 256, y = (i * 137 + Math.floor(i / 40) * 19) % 256, r = 1 + (i % 3) * 0.7;
+    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.22)' : 'rgba(130,112,94,0.12)';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }}
+  const tx = new THREE.CanvasTexture(c);
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(3, 3); tx.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({{ map: tx, bumpMap: tx, bumpScale: 0.012, roughness: 0.95, metalness: 0 }});
+}}
+
+function bend(geo, R) {{
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {{ const a = p.getX(i) / R, r = R - p.getZ(i); p.setX(i, r * Math.sin(a)); p.setZ(i, R - r * Math.cos(a)); }}
+  p.needsUpdate = true; geo.computeVertexNormals(); return geo;
+}}
+
+const cozyScreenTex = (() => {{
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 428;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 1024, 428);
+  gr.addColorStop(0, '#f5d7c4'); gr.addColorStop(0.5, '#e8b9ab'); gr.addColorStop(1, '#c8b2c4');
+  g.fillStyle = gr; g.fillRect(0, 0, 1024, 428);
+  // soft abstract organic waves
+  g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.arc(240, 140, 180, 0, 7); g.fill();
+  g.fillStyle = 'rgba(220,165,145,0.35)'; g.beginPath(); g.arc(760, 290, 210, 0, 7); g.fill();
+  // sleek frosted floating workspace windows
+  g.fillStyle = 'rgba(255,255,255,0.86)'; g.fillRect(70, 52, 410, 290); g.fillRect(510, 72, 430, 270);
+  g.fillStyle = '#e7d6cc'; g.fillRect(70, 52, 410, 30); g.fillRect(510, 72, 430, 30);
+  g.fillStyle = '#d49a89'; g.fillRect(96, 108, 170, 18); g.fillRect(536, 124, 150, 18);
+  g.fillStyle = '#ddd6cf';
+  for (let i = 0; i < 6; i++) {{ g.fillRect(96, 142 + i * 28, 340 - (i % 3) * 50, 12); g.fillRect(536, 158 + i * 26, 360 - (i % 2) * 60, 12); }}
+  // dock bar
+  g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(312, 378, 400, 30);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; return tx;
+}})();
+
 const PARAMETRIC = {{
-  bedding(p) {{                                       // fitted sheet + duvet + pillow(s) on a mattress of dims_mm (w x d)
+  'standing-desk'(p) {{                               // JYSK STAUNING 80x160 cm matte-black desk with black steel legs & height keypad
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
+    const t = 0.028;
+    const topMat = std(p.colors?.top ?? '#191a1d', 0.46, 0.06);
+    const frameMat = std(p.colors?.frame ?? '#121316', 0.38, 0.72);
+    const padMat = std('#101114', 0.45, 0.4);
+    add(g, new RoundedBoxGeometry(w, t, d, 3, 0.005), topMat, 0, h - t / 2, 0);
+    box(g, w - 0.16, 0.04, 0.05, frameMat, 0, h - t - 0.02, -0.02);
+    box(g, w - 0.48, 0.065, 0.10, padMat, 0, h - t - 0.055, -d / 2 + 0.14);
+    const lx = w / 2 - 0.11, legH = h - t;
+    for (const s of [-1, 1]) {{
+      box(g, 0.068, legH * 0.44, 0.068, frameMat, s * lx, legH - legH * 0.22, -0.02);
+      box(g, 0.056, legH * 0.36, 0.056, frameMat, s * lx, legH * 0.42, -0.02);
+      box(g, 0.046, legH * 0.28, 0.046, frameMat, s * lx, legH * 0.14, -0.02);
+      box(g, 0.075, 0.024, d - 0.12, frameMat, s * lx, 0.018, 0);
+      for (const fz of [-(d - 0.16) / 2, (d - 0.16) / 2])
+        add(g, new THREE.CylinderGeometry(0.02, 0.022, 0.01, 14), padMat, s * lx, 0.005, fz);
+      box(g, 0.04, 0.02, d - 0.18, frameMat, s * lx, h - t - 0.012, 0);
+    }}
+    const padX = w / 2 - 0.20;
+    add(g, new RoundedBoxGeometry(0.12, 0.022, 0.055, 2, 0.005), padMat, padX, h - t - 0.012, d / 2 - 0.012);
+    box(g, 0.034, 0.01, 0.002, new THREE.MeshBasicMaterial({{ color: 0xffc68a, toneMapped: false }}), padX - 0.028, h - t - 0.012, d / 2 + 0.016);
+    if (p.colors?.led) box(g, w - 0.12, 0.008, 0.008, new THREE.MeshBasicMaterial({{ color: p.colors.led, toneMapped: false }}), 0, h - t / 2, -d / 2 - 0.004);
+    return g;
+  }},
+  'vinsetto-cabinet'(p) {{                            // Vinsetto 924-056V80BK: 80x40x66 cm black rolling office cabinet, 2 open shelves (left) + 2 locking file drawers with steel handles (right) + 4 locking casters
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
+    const blk = std('#1a1b1e', 0.48, 0.08), blkIn = std('#131417', 0.62, 0.05);
+    const steel = std('#cfd4dc', 0.25, 0.85), wheel = std('#24262b', 0.65, 0.15);
+    const cH = 0.052;                                 // 4 locking swivel casters
+    for (const sx of [-w / 2 + 0.06, w / 2 - 0.06]) for (const sz of [-d / 2 + 0.055, d / 2 - 0.055]) {{
+      box(g, 0.022, 0.02, 0.022, steel, sx, cH - 0.01, sz);
+      add(g, new THREE.CylinderGeometry(0.02, 0.02, 0.022, 14).rotateZ(Math.PI / 2), wheel, sx, 0.02, sz);
+    }}
+    const bodyH = h - cH, t = 0.018, cy = cH + bodyH / 2;
+    // top, bottom, back, left & right sides, and center vertical divider
+    box(g, w, t, d, blk, 0, h - t / 2, 0);
+    box(g, w, t, d, blk, 0, cH + t / 2, 0);
+    box(g, w - 0.004, bodyH - t * 2, 0.012, blkIn, 0, cy, -d / 2 + 0.006);
+    for (const sx of [-w / 2 + t / 2, 0, w / 2 - t / 2]) box(g, t, bodyH - t * 2, d - 0.006, blk, sx, cy, 0);
+    // LEFT BAY (x: -w/2 .. 0): 2 open storage shelves (~37.6 x 38 x 24.2 cm each) + neat binders/folders
+    const bayW = w / 2 - t * 1.5, leftX = -w / 4;
+    box(g, bayW, t, d - 0.018, blk, leftX, cy, 0.004);
+    const binderCols = ['#d8cfc5', '#8c7a6b', '#4d5d6e', '#c9b8a7', '#2b2d32'];
+    for (const sy of [cH + t, cy + t / 2]) {{
+      let bx = -w / 2 + t + 0.03;
+      for (let i = 0; i < 5; i++) {{
+        const bw = 0.044, bh = 0.21 + (i % 2) * 0.025;
+        box(g, bw, bh, 0.26, std(binderCols[(i + (sy > cy ? 2 : 0)) % binderCols.length], 0.78), bx + bw / 2, sy + bh / 2, 0.02);
+        bx += bw + 0.012;
+      }}
+    }}
+    // RIGHT BAY (x: 0 .. +w/2): 2 deep hanging-file drawers with brushed steel handles & silver key lock on top drawer!
+    const rightX = w / 4, drW = bayW - 0.008, drH = (bodyH - t * 2) / 2 - 0.006;
+    for (let r = 0; r < 2; r++) {{
+      const dy = cH + t + drH / 2 + 0.003 + r * (drH + 0.006);
+      box(g, drW, drH, 0.018, blk, rightX, dy, d / 2 - 0.009);
+      // brushed steel bar handle (2 standoffs + horizontal bar)
+      box(g, 0.13, 0.011, 0.01, steel, rightX, dy + drH * 0.24, d / 2 + 0.016);
+      for (const hx of [-0.055, 0.055]) box(g, 0.01, 0.01, 0.016, steel, rightX + hx, dy + drH * 0.24, d / 2 + 0.008);
+      if (r === 1) {{                                 // key lock cylinder in top-right corner of upper drawer
+        add(g, new THREE.CylinderGeometry(0.011, 0.011, 0.008, 14).rotateX(Math.PI / 2), steel, rightX + drW / 2 - 0.04, dy + drH / 2 - 0.035, d / 2 + 0.002);
+      }}
+    }}
+    // sleek compact wireless printer / paper tray & muted clay pen cup resting on top of the Vinsetto cabinet!
+    add(g, new RoundedBoxGeometry(0.40, 0.15, 0.30, 3, 0.012), std('#f0ece6', 0.42, 0.08), -0.10, h + 0.075, -0.01);
+    box(g, 0.26, 0.016, 0.06, blkIn, -0.10, h + 0.04, 0.13);
+    add(g, new THREE.CylinderGeometry(0.038, 0.034, 0.095, 16), std('#947460', 0.54), 0.26, h + 0.048, 0.02);
+    return g;
+  }},
+  'desk-setup'() {{                                   // 34" curved ultrawide + sleek white/glass PC + felt mat + peripherals
+    const g = new THREE.Group();
+    const white = std('#f3f1ed', 0.42, 0.12), silver = std('#cfd2d7', 0.3, 0.8), brass = std('#cba976', 0.3, 0.82);
+    const glass = new THREE.MeshPhysicalMaterial({{ color: 0xfff8f2, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }});
+    const warmLed = new THREE.MeshBasicMaterial({{ color: 0xffd1a8, toneMapped: false }});
+    // 34" 1000R curved ultrawide monitor (rear center-left at x = -0.10, z = -0.18)
+    const mon = new THREE.Group(); mon.position.set(-0.10, 0, -0.18);
+    const R = 1.0, sw = 0.797, sh = 0.334, cyS = 0.29;
+    const body = new THREE.BoxGeometry(sw + 0.012, sh + 0.022, 0.014, 56, 1, 1); body.translate(0, -0.005, -0.007);
+    add(mon, bend(body, R), white, 0, cyS, 0);
+    const scr = new THREE.PlaneGeometry(sw, sh, 56, 1); scr.translate(0, 0, 0.001);
+    const sm = add(mon, bend(scr, R), new THREE.MeshBasicMaterial({{ map: cozyScreenTex, toneMapped: false }}), 0, cyS, 0); sm.castShadow = false;
+    const rear = new THREE.BoxGeometry(0.48, 0.20, 0.026, 28, 1, 1); rear.translate(0, 0, -0.026);
+    add(mon, bend(rear, R), white, 0, cyS, 0);
+    box(mon, 0.052, 0.28, 0.02, silver, 0, 0.145, -0.08);
+    add(mon, new RoundedBoxGeometry(0.32, 0.014, 0.22, 2, 0.005), silver, 0, 0.007, -0.04);
+    g.add(mon);
+    // sleek white tempered-glass desktop PC tower on user's right (local x = +0.62, z = -0.02)
+    const pc = new THREE.Group(); pc.position.set(0.62, 0, -0.02);
+    const pw = 0.23, ph = 0.48, pd = 0.46, t = 0.008;
+    box(pc, pw, t, pd, white, 0, 0.016, 0);
+    box(pc, pw, t, pd, white, 0, ph - t / 2, 0);
+    box(pc, pw, ph - 0.016, t, white, 0, ph / 2 + 0.006, -pd / 2 + t / 2);
+    box(pc, t, ph - 0.016, pd, white, pw / 2 - t / 2, ph / 2 + 0.006, 0);
+    const gs1 = box(pc, 0.004, ph - 0.036, pd - 0.024, glass, -pw / 2 + 0.002, ph / 2 + 0.006, 0); gs1.castShadow = false;
+    const gs2 = box(pc, pw - 0.024, ph - 0.036, 0.004, glass, 0, ph / 2 + 0.006, pd / 2 - 0.002); gs2.castShadow = false;
+    box(pc, pw - 0.02, 0.09, pd - 0.05, std('#ece8e1', 0.6), 0, 0.065, -0.01);
+    box(pc, 0.12, 0.04, 0.26, white, 0.03, 0.19, -0.03);
+    for (let i = 0; i < 3; i++) {{
+      const ring = add(pc, new THREE.TorusGeometry(0.054, 0.005, 8, 32), warmLed, 0, 0.09 + i * 0.13, pd / 2 - 0.025); ring.castShadow = false;
+    }}
+    g.add(pc);
+    // cozy oatmeal felt desk mat (80x30 cm) + white/cream mechanical keyboard + ergonomic mouse
+    add(g, new RoundedBoxGeometry(0.80, 0.004, 0.30, 2, 0.002), std('#ddd4c8', 0.96), -0.10, 0.002, 0.20);
+    add(g, new RoundedBoxGeometry(0.35, 0.018, 0.13, 3, 0.005), white, -0.17, 0.013, 0.20);
+    add(g, new RoundedBoxGeometry(0.32, 0.007, 0.105, 2, 0.002), std('#e5cfc6', 0.65), -0.17, 0.024, 0.20);
+    const ms = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2); ms.scale(0.032, 0.035, 0.058);
+    add(g, ms, white, 0.15, 0.004, 0.20);
+    // ceramic mug + mini brass desk plant on user's left
+    add(g, new THREE.CylinderGeometry(0.042, 0.038, 0.095, 22), std('#e8cfc5', 0.35), -0.60, 0.048, 0.16);
+    add(g, new THREE.CylinderGeometry(0.058, 0.048, 0.10, 22), brass, -0.64, 0.05, -0.14);
+    add(g, new THREE.SphereGeometry(0.075, 16, 12), std('#6e8c68', 0.85), -0.64, 0.14, -0.14);
+    return g;
+  }},
+  'blue-sofa'(p) {{                                   // Photo 10: deep denim/navy-blue tufted convertible sofa on slim black legs + 2 square blue back pillows + 2 bolsters + cream lumbar pillow
     const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, g = new THREE.Group();
-    // fitted sheet: wraps the whole mattress, 8 mm proud on top and 1.5 cm below its bottom, so on a frame with side rails
-    // (NEIDEN) the gap between the mattress's rounded lower edge and the rail (where the slat ends show) is closed
-    const hm = p.dims_mm.h / 1000 + 0.003, sh = hm + 0.023;
-    const sheet = new THREE.Mesh(new RoundedBoxGeometry(w + 0.016, sh, d + 0.016, 4, 0.03), fabric(p.colors?.sheet ?? 0xf2efe8));
-    sheet.position.set(0, 0.008 - sh / 2, 0);
-    g.add(sheet);
-    const top = -d / 2 + 0.53;                                         // duvet: from the foot (+z) up to just below the pillow
-    const duvet = new THREE.Mesh(new RoundedBoxGeometry(w + 0.07, 0.046, d / 2 + 0.03 - top, 4, 0.022), fabric(p.colors?.duvet ?? 0xaebcc6));
-    duvet.position.set(0, 0.025, (d / 2 + 0.03 + top) / 2);
-    g.add(duvet);
-    const fold = new THREE.Mesh(new RoundedBoxGeometry(w + 0.078, 0.054, 0.21, 4, 0.025), fabric(p.colors?.fold ?? 0xf4f1ea));
-    fold.position.set(0, 0.025, top - 0.006 + 0.105);                  // turned-back top edge: wraps the duvet's end, 4 mm proud
-    g.add(fold);
-    // pillow: two bulged sheets meeting in a thin seam, puffy in the middle, sides slightly pulled in
-    const pillowGeo = (pw, pd, t) => {{
-      const n = 28, pos = [], idx = [];
-      for (const s of [1, -1]) for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {{
-        const u = i / n * 2 - 1, v = j / n * 2 - 1;
-        const h = Math.pow(Math.max(0, 1 - u * u), 0.32) * Math.pow(Math.max(0, 1 - v * v), 0.32);
-        pos.push(u * pw / 2 * (1 - 0.05 * v * v), s * t / 2 * h, v * pd / 2 * (1 - 0.05 * u * u));
-      }}
-      for (const k of [0, 1]) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {{
-        const a = k * (n + 1) * (n + 1) + j * (n + 1) + i, b = a + 1, c = a + n + 1, e = c + 1;
-        k ? idx.push(a, b, c, b, e, c) : idx.push(a, c, b, b, c, e);
-      }}
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-      return geo;
+    const blue = boucleMat(p.colors?.blue ?? '#2f4e70');
+    const seam = std(p.colors?.blueDark ?? '#20364e', 0.96);
+    const creamP = boucleMat(p.colors?.cream ?? '#f2ebe0');
+    const blackM = std('#191a1d', 0.35, 0.78);
+    const legH = 0.14;
+    // slim angled matte-black metal V-legs
+    for (const sx of [-w / 2 + 0.14, w / 2 - 0.14]) for (const sz of [-d / 2 + 0.14, d / 2 - 0.14]) {{
+      const leg = box(g, 0.022, legH + 0.02, 0.022, blackM, sx, legH / 2, sz);
+      leg.rotation.z = sx > 0 ? 0.18 : -0.18;
+      leg.rotation.x = sz > 0 ? -0.14 : 0.14;
+    }}
+    // lower & upper double-layered boxy tufted seat cushions (signature stacked convertible look from Photo 10!)
+    add(g, new RoundedBoxGeometry(w, 0.14, d - 0.06, 4, 0.04), blue, 0, legH + 0.07, 0.02);
+    add(g, new RoundedBoxGeometry(w + 0.01, 0.16, d - 0.04, 5, 0.055), blue, 0, legH + 0.22, 0.03);
+    // quilted grid tufting seams across the top seat surface
+    const cols = 6;
+    for (let i = 1; i < cols; i++) box(g, 0.008, 0.008, d - 0.12, seam, -w / 2 + (i / cols) * w, legH + 0.30, 0.03);
+    box(g, w - 0.08, 0.008, 0.008, seam, 0, legH + 0.30, 0.06);
+    box(g, w - 0.08, 0.008, 0.008, seam, 0, legH + 0.30, -0.16);
+    // structured low back panel
+    add(g, new RoundedBoxGeometry(w, 0.56, 0.11, 4, 0.03), blue, 0, legH + 0.28, -d / 2 + 0.055);
+    // 2 large plush square blue back cushions
+    for (const s of [-1, 1]) {{
+      const bp = add(g, new RoundedBoxGeometry(w * 0.43, 0.42, 0.16, 5, 0.06), blue, s * (w * 0.225), legH + 0.48, -d / 2 + 0.18);
+      bp.rotation.x = -0.16;
+      // 2 blue armrest bolster cushions on left/right sides
+      const arm = add(g, new RoundedBoxGeometry(0.24, 0.12, 0.42, 5, 0.05), blue, s * (w / 2 - 0.15), legH + 0.35, 0.02);
+      arm.rotation.z = s * 0.14;
+    }}
+    // cream fringed lumbar pillow + subtle muted dusty-clay accent pillow
+    const lp = add(g, new RoundedBoxGeometry(0.42, 0.24, 0.11, 5, 0.045), creamP, -0.14, legH + 0.42, -d / 2 + 0.30);
+    lp.rotation.x = -0.22;
+    const tp = add(g, new RoundedBoxGeometry(0.32, 0.28, 0.10, 5, 0.045), std('#947460', 0.92), 0.24, legH + 0.43, -d / 2 + 0.31);
+    tp.rotation.set(-0.22, -0.18, 0);
+    return g;
+  }},
+  'relief-art'(p) {{                                  // Minimalist white plaster relief artwork flanked by twin modern vertical satin-brass warm-LED wall sconces!
+    const w = p.dims_mm.w / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
+    const plaster = std('#f3eee7', 0.92), wave = std('#e6dfd5', 0.9);
+    const brass = std('#c9aa76', 0.28, 0.8), ledW = new THREE.MeshBasicMaterial({{ color: 0xffdca0, toneMapped: false }});
+    box(g, w + 0.028, h + 0.028, 0.018, std('#786455', 0.58), 0, 1.56, 0.009);
+    box(g, w, h, 0.022, plaster, 0, 1.56, 0.014);
+    const pts = [[-0.22, 1.34, 0.029], [-0.14, 1.66, 0.033], [0.06, 1.48, 0.031], [0.24, 1.72, 0.033]];
+    add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(...q))), 32, 0.024, 10), wave);
+    // Twin modern linear warm-LED wall sconces flanking left & right of the artwork!
+    for (const sx of [-w / 2 - 0.17, w / 2 + 0.17]) {{
+      box(g, 0.042, 0.09, 0.022, brass, sx, 1.56, 0.011);
+      const t1 = add(g, new THREE.CylinderGeometry(0.012, 0.012, 0.44, 14), ledW, sx, 1.56, 0.034); t1.castShadow = false;
+      box(g, 0.024, 0.045, 0.028, brass, sx, 1.56, 0.026);
+    }}
+    const pl = new THREE.PointLight(0xffd79a, 1.1, 3.0, 2); pl.position.set(0, 1.56, 0.24); g.add(pl);
+    return g;
+  }},
+  'desk-feature-wall'(p) {{                           // East studio feature wall: smoked-oak vertical slats + 2 warm-LED backlit floating shelves + glowing decorative wall accent!
+    const w = p.dims_mm.w / 1000, H = p.dims_mm.h / 1000, g = new THREE.Group();
+    const felt = std('#2b2522', 0.96), slatOak = std('#7a6555', 0.56, 0.03), cash = std('#e6dcd1', 0.72);
+    const ledW = new THREE.MeshBasicMaterial({{ color: 0xffda9e, toneMapped: false }});
+    const green = std('#4c6e46', 0.86), clay = std('#947664', 0.52);
+    // Left vertical smoked-oak slat accent band (44 cm wide, floor to ceiling) + vertical warm LED wash strip
+    const slatW = 0.44;
+    box(g, slatW, H, 0.012, felt, -w / 2 + slatW / 2, H / 2, 0.006);
+    const nS = 11, pitch = slatW / nS;
+    for (let i = 0; i < nS; i++) box(g, pitch * 0.56, H, 0.022, slatOak, -w / 2 + (i + 0.5) * pitch, H / 2, 0.019);
+    const vLed = box(g, 0.012, H - 0.12, 0.01, ledW, -w / 2 + slatW + 0.008, H / 2, 0.014); vLed.castShadow = false;
+    // Two sleek staggered floating display shelves above her 34" monitor with glowing warm under-shelf LED strips!
+    for (const [sy, sw, sx] of [[1.48, 1.16, 0.22], [1.92, 0.96, 0.14]]) {{
+      box(g, sw, 0.032, 0.19, slatOak, sx, sy, 0.10);
+      const sLed = box(g, sw - 0.06, 0.008, 0.012, ledW, sx, sy - 0.018, 0.03); sLed.castShadow = false;
+    }}
+    // Cozy styling on the glowing floating shelves: trailing plant, mini frames, ceramic vase & candle
+    add(g, new THREE.CylinderGeometry(0.055, 0.045, 0.10, 14), clay, 0.64, 1.545, 0.10);
+    add(g, new THREE.SphereGeometry(0.085, 12, 10), green, 0.64, 1.62, 0.11);
+    for (let v = 0; v < 3; v++) add(g, new THREE.CylinderGeometry(0.009, 0.006, 0.22 + v * 0.04, 6), green, 0.60 + v * 0.035, 1.42, 0.17);
+    box(g, 0.16, 0.21, 0.016, cash, 0.02, 1.60, 0.09);
+    box(g, 0.12, 0.17, 0.006, std('#8e7a6a', 0.8), 0.02, 1.60, 0.10);
+    add(g, new THREE.SphereGeometry(0.062, 14, 12), cash, -0.22, 1.555, 0.10);
+    // Upper shelf books + small green plant
+    add(g, new THREE.CylinderGeometry(0.045, 0.038, 0.085, 14), cash, -0.18, 1.98, 0.10);
+    add(g, new THREE.SphereGeometry(0.065, 12, 10), green, -0.18, 2.04, 0.10);
+    for (let k = 0; k < 5; k++) box(g, 0.026, 0.16 + (k % 2) * 0.03, 0.14, std(k % 2 ? '#d8cbc0' : '#8d7967', 0.78), 0.14 + k * 0.032, 2.015, 0.09);
+    const dl = new THREE.PointLight(0xffd9a0, 1.35, 3.2, 2); dl.position.set(0.15, 1.55, 0.32); g.add(dl);
+    return g;
+  }},
+  'side-table-lamp'() {{                              // Sculptural round cashmere/oak side table beside blue sofa + warm glowing frosted-glass mushroom dome lamp!
+    const g = new THREE.Group();
+    const cash = std('#e6dcd1', 0.68), oak = std('#85705f', 0.56);
+    const domeMat = new THREE.MeshStandardMaterial({{ color: 0xfff5e4, emissive: 0xffd592, emissiveIntensity: 0.95, roughness: 0.35 }});
+    // Fluted pedestal side table (38 cm dia x 50 cm tall)
+    add(g, new THREE.CylinderGeometry(0.09, 0.11, 0.47, 22), oak, 0, 0.235, 0);
+    add(g, new THREE.CylinderGeometry(0.19, 0.19, 0.028, 30), cash, 0, 0.484, 0);
+    // Warm glowing opal-glass mushroom table lamp + ceramic cup
+    add(g, new THREE.CylinderGeometry(0.042, 0.055, 0.16, 18), domeMat, -0.02, 0.578, -0.02);
+    const cap = add(g, new THREE.SphereGeometry(0.115, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2), domeMat, -0.02, 0.64, -0.02); cap.castShadow = false;
+    add(g, new THREE.CylinderGeometry(0.032, 0.028, 0.075, 14), std('#947664', 0.48), 0.10, 0.535, 0.07);
+    const pl = new THREE.PointLight(0xffd494, 1.0, 2.6, 2); pl.position.set(-0.02, 0.68, -0.02); g.add(pl);
+    return g;
+  }},
+  'mirror-console-wall'(p) {{                         // East wall replacement for bulky bookcase: full-height backlit arched dressing mirror + ultra-slim floating ribbed cashmere console + twin oak picture ledges!
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, g = new THREE.Group();
+    const cash = std('#e6dcd1', 0.7), cashFlute = std('#d5c7b9', 0.76), oak = std('#85705f', 0.56);
+    const brass = std('#c9aa76', 0.28, 0.8), green = std('#4c6e46', 0.86), clay = std('#947664', 0.52);
+    const ledW = new THREE.MeshBasicMaterial({{ color: 0xffda9e, toneMapped: false }});
+    const mirrorM = new THREE.MeshStandardMaterial({{ color: 0xf4f4f2, metalness: 1.0, roughness: 0.04, envMap: env, envMapIntensity: 1.0 }});
+    // 1. Tall backlit arched dressing mirror on the south/left half (x = -0.32, y = 0.20..2.02)
+    const mW = 0.54, mH = 1.80, mX = -0.32, mBase = 0.20;
+    const archShape = (rw, rh) => {{
+      const s = new THREE.Shape(), r = rw / 2, straight = rh - r;
+      s.moveTo(-r, 0); s.lineTo(r, 0); s.lineTo(r, straight);
+      s.absarc(0, straight, r, 0, Math.PI, false); s.lineTo(-r, 0); return s;
     }};
-    const lean = p.pillow_lean ?? 0.2, pd = 0.46, pt = 0.16;
-    const mat = fabric(p.colors?.pillow ?? 0xfbfaf7); mat.side = THREE.DoubleSide;
-    for (const s of w < 1.2 ? [0] : [-1, 1]) {{         // single bed: one pillow in the middle
-      const pil = new THREE.Mesh(pillowGeo(0.62, pd, pt), mat);
-      pil.rotation.x = -lean;                                          // head end up against the headboard, belly pressed into the mattress
-      pil.position.set(s * (w / 4 + 0.005), 0.012 + pd / 2 * Math.sin(lean) + 0.022, -d / 2 + 0.03 + pd / 2 * Math.cos(lean));
-      g.add(pil);
+    const halo = new THREE.Mesh(new THREE.ShapeGeometry(archShape(mW + 0.055, mH + 0.045), 32), ledW);
+    halo.position.set(mX, mBase - 0.015, 0.008); halo.castShadow = false; g.add(halo);
+    const rim = new THREE.Mesh(new THREE.ExtrudeGeometry(archShape(mW + 0.018, mH + 0.014), {{ depth: 0.018, bevelEnabled: false }}), brass);
+    rim.position.set(mX, mBase - 0.004, 0.009); g.add(rim);
+    const pane = new THREE.Mesh(new THREE.ShapeGeometry(archShape(mW, mH), 32), mirrorM);
+    pane.position.set(mX, mBase, 0.029); pane.castShadow = false; g.add(pane);
+    // 2. Slim floating ribbed cashmere console drawer on the north/right half (x = +0.30, floating at y = 0.74..0.90 — zero floor bulk!)
+    const cW = 0.60, cH = 0.16, cY = 0.74, cX = 0.30;
+    box(g, cW, cH, d - 0.01, cash, cX, cY + cH / 2, (d - 0.01) / 2);
+    box(g, cW + 0.008, 0.02, d + 0.006, oak, cX, cY + cH + 0.01, d / 2);
+    const slats = 14, sw = (cW - 0.03) / slats;
+    for (let i = 0; i < slats; i++) box(g, sw * 0.56, cH - 0.02, 0.008, cashFlute, cX - (cW - 0.03) / 2 + (i + 0.5) * sw, cY + cH / 2, d - 0.004);
+    const uLed = box(g, cW - 0.08, 0.008, 0.012, ledW, cX, cY - 0.004, 0.04); uLed.castShadow = false;
+    // Styled tabletop: ceramic catch-all tray, glowing candle & small vase with greenery
+    const topY = cY + cH + 0.02;
+    add(g, new THREE.CylinderGeometry(0.08, 0.075, 0.016, 20), brass, cX - 0.14, topY + 0.008, 0.13);
+    const cand = add(g, new THREE.CylinderGeometry(0.028, 0.028, 0.07, 14), ledW, cX - 0.14, topY + 0.045, 0.13); cand.castShadow = false;
+    add(g, new THREE.SphereGeometry(0.062, 16, 12), clay, cX + 0.16, topY + 0.06, 0.12);
+    add(g, new THREE.SphereGeometry(0.085, 12, 10), green, cX + 0.16, topY + 0.15, 0.12);
+    // Woven storage pouf/basket neatly tucked under the floating console on the floor!
+    add(g, new THREE.CylinderGeometry(0.145, 0.125, 0.28, 22), std('#cfc0b0', 0.94), cX, 0.14, 0.14);
+    // 3. Two ultra-slim oak & brass floating picture ledges above the console (y = 1.38 & 1.78) with warm LED strips & framed art!
+    for (const [ly, fw, fh, artCol] of [[1.38, 0.24, 0.30, '#8e7a6a'], [1.78, 0.20, 0.26, '#5b7288']]) {{
+      box(g, 0.58, 0.024, 0.11, oak, cX, ly, 0.055);
+      const sL = box(g, 0.52, 0.007, 0.01, ledW, cX, ly - 0.015, 0.022); sL.castShadow = false;
+      box(g, fw, fh, 0.016, std('#f3eee7', 0.7), cX - 0.10, ly + 0.012 + fh / 2, 0.05);
+      box(g, fw - 0.04, fh - 0.04, 0.005, std(artCol, 0.8), cX - 0.10, ly + 0.012 + fh / 2, 0.06);
+      add(g, new THREE.CylinderGeometry(0.036, 0.03, 0.09, 14), clay, cX + 0.16, ly + 0.057, 0.06);
+    }}
+    const pl = new THREE.PointLight(0xffd99e, 1.25, 3.0, 2); pl.position.set(0, 1.35, 0.32); g.add(pl);
+    return g;
+  }},
+  'bubbly-couch'(p) {{                                // sculptural designer Bouclé Bubble / Cloud loveseat sofa
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
+    const bouc = boucleMat(p.colors?.boucle ?? '#f4efe7');
+    const p1 = std(p.colors?.pillow1 ?? '#cf8e7d', 0.9, 0.02);
+    const p2 = std(p.colors?.pillow2 ?? '#d7c3aa', 0.9, 0.02);
+    const footMat = std('#2b2623', 0.7, 0.1);
+    // hidden recessed plinth so the cloud sofa floats softly above the rug
+    add(g, new RoundedBoxGeometry(w - 0.16, 0.045, d - 0.16, 3, 0.02), footMat, 0, 0.022, 0);
+    // lower bubbly base lobes (5 plump overlapping pillow-cells across the front + rear)
+    const cells = 5, cw = (w - 0.14) / cells;
+    for (let i = 0; i < cells; i++) {{
+      const cx = -(w - 0.14) / 2 + (i + 0.5) * cw;
+      // deep bubbly seat pouf
+      const sGeo = new THREE.SphereGeometry(1, 28, 20); sGeo.scale(cw * 0.62, 0.19, d * 0.44);
+      add(g, sGeo, bouc, cx, 0.21, 0.06);
+      // upper plump seat tuft bubble
+      const tGeo = new THREE.SphereGeometry(1, 28, 20); tGeo.scale(cw * 0.58, 0.12, d * 0.38);
+      add(g, tGeo, bouc, cx, 0.34, 0.08);
+    }}
+    // continuous soft core uniting seat cushions seamlessly
+    add(g, new RoundedBoxGeometry(w - 0.24, 0.26, d * 0.72, 6, 0.11), bouc, 0, 0.24, 0.04);
+    // puffy bubbly backrest lobes (4 lush rounded cloud mounds curving across the back)
+    const backN = 4, bw = (w - 0.22) / backN;
+    for (let i = 0; i < backN; i++) {{
+      const bx = -(w - 0.22) / 2 + (i + 0.5) * bw;
+      const midLift = (i === 1 || i === 2) ? 0.035 : 0;
+      const bGeo = new THREE.SphereGeometry(1, 30, 22); bGeo.scale(bw * 0.64, 0.25 + midLift, 0.22);
+      const bm = add(g, bGeo, bouc, bx, 0.48 + midLift * 0.6, -d / 2 + 0.20);
+      bm.rotation.x = -0.14;
+      // lower back lumbar bubble
+      const lGeo = new THREE.SphereGeometry(1, 24, 18); lGeo.scale(bw * 0.62, 0.16, 0.20);
+      add(g, lGeo, bouc, bx, 0.26, -d / 2 + 0.19);
+    }}
+    // plush curved bubble armrests wrapping left and right ends
+    for (const s of [-1, 1]) {{
+      const a1 = new THREE.SphereGeometry(1, 28, 20); a1.scale(0.17, 0.23, d * 0.42);
+      add(g, a1, bouc, s * (w / 2 - 0.16), 0.35, -0.02);
+      const a2 = new THREE.SphereGeometry(1, 24, 18); a2.scale(0.16, 0.19, 0.23);
+      add(g, a2, bouc, s * (w / 2 - 0.16), 0.34, d / 2 - 0.22);
+    }}
+    // two cozy plush accent pillows nestled in the corners
+    const pil = (mat, x, y, z, ry, rx) => {{
+      const geo = new THREE.SphereGeometry(1, 24, 18); geo.scale(0.19, 0.17, 0.075);
+      const m = add(g, geo, mat, x, y, z); m.rotation.set(rx, ry, 0);
+    }};
+    pil(p1, -w / 2 + 0.34, 0.50, -0.07, 0.42, -0.22);
+    pil(p2,  w / 2 - 0.34, 0.50, -0.07, -0.42, -0.22);
+    return g;
+  }},
+  'cozy-chair'(p) {{                                  // modern upholstered cream bouclé swivel chair with satin brass base
+    const g = new THREE.Group();
+    const fab = boucleMat(p.colors?.fabric ?? '#f0e8dd');
+    const metal = std(p.colors?.metal ?? '#c9a875', 0.28, 0.82);
+    const wheel = std('#2b2928', 0.6, 0.2);
+    for (let i = 0; i < 5; i++) {{
+      const a = i / 5 * Math.PI * 2;
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.022, 0.30), metal);
+      leg.position.set(Math.sin(a) * 0.15, 0.06, Math.cos(a) * 0.15); leg.rotation.y = a; g.add(leg);
+      add(g, new THREE.CylinderGeometry(0.022, 0.022, 0.032, 12).rotateZ(Math.PI / 2), wheel, Math.sin(a) * 0.28, 0.022, Math.cos(a) * 0.28);
+    }}
+    add(g, new THREE.CylinderGeometry(0.026, 0.028, 0.35, 18), metal, 0, 0.24, 0);
+    add(g, new RoundedBoxGeometry(0.50, 0.095, 0.48, 5, 0.042), fab, 0, 0.46, 0.02);
+    // curved wrap-around bouclé backrest + cozy armrests
+    const back = add(g, new RoundedBoxGeometry(0.50, 0.44, 0.09, 5, 0.042), fab, 0, 0.72, -0.20);
+    back.rotation.x = -0.08;
+    for (const s of [-1, 1]) {{
+      const arm = add(g, new RoundedBoxGeometry(0.085, 0.22, 0.38, 5, 0.038), fab, s * 0.25, 0.60, -0.02);
+      arm.rotation.x = 0.08;
     }}
     return g;
   }},
+  'cozy-storage'(p) {{                                // modern slim light-oak & cream storage bookcase/cabinet
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
+    const body = std(p.colors?.body ?? '#f3eee7', 0.72, 0.02);
+    const wood = std(p.colors?.wood ?? '#d5b895', 0.58, 0.02);
+    const brass = std(p.colors?.brass ?? '#c8a773', 0.28, 0.82);
+    const legH = 0.12, cabH = 0.64, cabTop = legH + cabH;
+    for (const sx of [-w / 2 + 0.08, w / 2 - 0.08]) for (const sz of [-d / 2 + 0.05, d / 2 - 0.05])
+      add(g, new THREE.CylinderGeometry(0.012, 0.009, legH, 12), brass, sx, legH / 2, sz);
+    box(g, w, cabH, d - 0.016, body, 0, legH + cabH / 2, -0.008);
+    box(g, w + 0.008, 0.024, d + 0.006, wood, 0, cabTop + 0.012, 0);
+    for (const s of [-1, 1]) {{
+      box(g, w / 2 - 0.01, cabH - 0.02, 0.016, std('#efe9e0', 0.68), s * w / 4, legH + cabH / 2, d / 2 - 0.008);
+      add(g, new THREE.SphereGeometry(0.012, 12, 10), brass, s * 0.04, legH + cabH - 0.10, d / 2 + 0.01);
+    }}
+    const upH = h - cabTop - 0.024;
+    box(g, w - 0.016, upH, 0.014, body, 0, cabTop + 0.024 + upH / 2, -d / 2 + 0.007);
+    for (const sx of [-w / 2 + 0.014, 0, w / 2 - 0.014])
+      box(g, 0.022, upH, d - 0.03, wood, sx, cabTop + 0.024 + upH / 2, -0.015);
+    const shelves = [cabTop + 0.33, cabTop + 0.66, h - 0.014];
+    const ledSh = new THREE.MeshBasicMaterial({{ color: 0xffda9e, toneMapped: false }});
+    for (const sy of shelves) {{
+      box(g, w, 0.022, d - 0.03, wood, 0, sy, -0.015);
+      const ls = box(g, w - 0.08, 0.007, 0.01, ledSh, 0, sy - 0.014, -d / 2 + 0.04); ls.castShadow = false;
+    }}
+    // cozy aesthetic decor: neutral books, ceramic vases, woven baskets
+    const cols = ['#d8b9ac', '#e6ded4', '#a9b5a6', '#c9a68b', '#efe8df'];
+    for (let s = 0; s < 3; s++) {{
+      const base = (s === 0 ? cabTop + 0.024 : shelves[s - 1] + 0.011);
+      add(g, new THREE.CylinderGeometry(0.045, 0.06, 0.17, 18), std(cols[s], 0.55), (s % 2 ? -0.32 : 0.32), base + 0.085, 0);
+      let x = (s % 2 ? 0.08 : -0.50);
+      for (let k = 0; k < 6; k++) {{
+        const bt = 0.028, bh = 0.19 + (k % 3) * 0.024;
+        box(g, bt, bh, 0.18, std(cols[(s + k) % cols.length], 0.8), x + bt / 2, base + bh / 2, -0.01);
+        x += bt + 0.007;
+      }}
+    }}
+    return g;
+  }},
+  'arc-lamp'() {{                                     // Photo 10: sleek matte-black 3-globe modern standing floor lamp
+    const g = new THREE.Group();
+    const blackM = std('#191a1d', 0.35, 0.78);
+    const globe = new THREE.MeshStandardMaterial({{ color: 0xfff6e6, emissive: 0xffd99e, emissiveIntensity: 0.95, roughness: 0.35 }});
+    add(g, new THREE.CylinderGeometry(0.14, 0.15, 0.025, 28), blackM, 0, 0.012, 0);
+    add(g, new THREE.CylinderGeometry(0.011, 0.011, 1.66, 14), blackM, 0, 0.84, 0);
+    for (const [gy, gx, gz] of [[1.62, 0.08, 0.0], [1.38, -0.08, 0.04], [1.14, 0.08, -0.04]]) {{
+      box(g, 0.08, 0.014, 0.014, blackM, gx / 2, gy, gz / 2);
+      const gl = add(g, new THREE.SphereGeometry(0.085, 22, 16), globe, gx, gy, gz); gl.castShadow = false;
+    }}
+    return g;
+  }},
+  'modern-rug'(p) {{
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = (p.dims_mm.h || 14) / 1000, g = new THREE.Group();
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = p.colors?.base ?? '#f1eae1'; ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = p.colors?.stripe ?? '#faf6f0'; ctx.lineWidth = 6;
+    for (let y = 0; y < 512; y += 14) {{ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }}
+    ctx.strokeStyle = p.colors?.border ?? '#dfd3c5'; ctx.lineWidth = 14; ctx.strokeRect(22, 22, 468, 468);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+    add(g, new RoundedBoxGeometry(w, h, d, 2, 0.006), new THREE.MeshStandardMaterial({{ map: tx, roughness: 0.98 }}), 0, h / 2, 0);
+    return g;
+  }},
 }};
+
 const furniture = new THREE.Group(); furniture.name = 'furniture-bedroom4';
 const byId = {{}};
 for (const p of PIECES) {{
@@ -135,22 +519,27 @@ for (const p of PIECES) {{
   else {{
     model = parsed[p.model].scene.clone(true);
     model.scale.setScalar(p.scale);
-    if (p.stretch) model.scale.multiply(new THREE.Vector3(...p.stretch));   // per-axis tweak (x, y, z), e.g. a slat base narrowed to hide inside the frame
+    if (p.stretch) model.scale.multiply(new THREE.Vector3(...p.stretch));
   }}
   model.traverse(o => {{ if (o.isMesh) {{ o.castShadow = true; o.receiveShadow = true;
-    for (const m of [].concat(o.material)) {{ m.envMap = env; m.envMapIntensity = 0.3; m.needsUpdate = true; }} }} }});
-  if (!p.kind) {{                                      // parametric pieces are already built centred
-    const box = new THREE.Box3().setFromObject(model);
-    const c = box.getCenter(new THREE.Vector3());
-    model.position.set(-c.x, -box.min.y, -c.z);      // footprint centre at the pivot, bottom on the floor
+    for (const m of [].concat(o.material)) {{ if (m.isMeshStandardMaterial) {{ m.envMap = env; m.envMapIntensity = 0.35; m.needsUpdate = true; }} }} }} }});
+  if (!p.kind) {{
+    const box3 = new THREE.Box3().setFromObject(model);
+    const c = box3.getCenter(new THREE.Vector3());
+    model.position.set(-c.x, -box3.min.y, -c.z);
   }}
   const pivot = new THREE.Group(); pivot.name = p.id;
   pivot.add(model);
-  pivot.rotation.y = p.rot_deg * Math.PI / 180;      // world rotation.y = plan angle (CCW); relative if stacked
+  pivot.rotation.y = p.rot_deg * Math.PI / 180;
   if (p.parent) {{ pivot.position.fromArray(p.local); byId[p.parent].add(pivot); }}
-  else {{ pivot.position.copy(W(p.x, p.y, p.lift ?? 0)); furniture.add(pivot); }}   // lift: metres above the floor (rug: avoids z-fighting)
+  else {{ pivot.position.copy(W(p.x, p.y, p.lift ?? 0)); furniture.add(pivot); }}
   byId[p.id] = pivot;
 }}
+const Hw = window.__app.DATA.H.wall, cutIn = document.getElementById('cut');
+const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), Hw + 0.01);
+const syncCut = () => {{ if (cutIn) cutPlane.constant = +cutIn.value >= Hw ? Hw + 0.01 : +cutIn.value; }};
+cutIn?.addEventListener('input', syncCut); syncCut();
+furniture.traverse(o => {{ if (o.isMesh) for (const m of [].concat(o.material)) {{ m.clippingPlanes = [cutPlane]; m.clipShadows = true; }} }});
 group.add(furniture);
 draco.dispose();
 window.__furnitureBedroom4 = furniture;
