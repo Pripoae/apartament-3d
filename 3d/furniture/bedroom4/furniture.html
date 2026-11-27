@@ -8,7 +8,9 @@ const MODELS = {
 
 };
 while (!window.__ready) await new Promise(r => setTimeout(r, 50));
-const { THREE, W, group } = window.__app;
+const { THREE, W, group, registerInteractable } = window.__app;
+const reg = cfg => registerInteractable?.(cfg);
+const drInMat = new THREE.MeshStandardMaterial({ color: '#2b2d32', roughness: 0.72, metalness: 0.05 });
 const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.183.0/examples/jsm/libs/draco/gltf/');
 const loader = new GLTFLoader().setDRACOLoader(draco);
 const buf = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
@@ -117,17 +119,41 @@ const PARAMETRIC = {
         bx += bw + 0.012;
       }
     }
-    // RIGHT BAY (x: 0 .. +w/2): 2 deep hanging-file drawers with brushed steel handles & silver key lock on top drawer!
+    // RIGHT BAY (x: 0 .. +w/2): 2 deep hanging-file drawers — EACH glides out smoothly!
     const rightX = w / 4, drW = bayW - 0.008, drH = (bodyH - t * 2) / 2 - 0.006;
     for (let r = 0; r < 2; r++) {
       const dy = cH + t + drH / 2 + 0.003 + r * (drH + 0.006);
-      box(g, drW, drH, 0.018, blk, rightX, dy, d / 2 - 0.009);
-      // brushed steel bar handle (2 standoffs + horizontal bar)
-      box(g, 0.13, 0.011, 0.01, steel, rightX, dy + drH * 0.24, d / 2 + 0.016);
-      for (const hx of [-0.055, 0.055]) box(g, 0.01, 0.01, 0.016, steel, rightX + hx, dy + drH * 0.24, d / 2 + 0.008);
-      if (r === 1) {                                 // key lock cylinder in top-right corner of upper drawer
-        add(g, new THREE.CylinderGeometry(0.011, 0.011, 0.008, 14).rotateX(Math.PI / 2), steel, rightX + drW / 2 - 0.04, dy + drH / 2 - 0.035, d / 2 + 0.002);
+      const dr = new THREE.Group(); dr.position.set(rightX, dy, d / 2 - 0.009);
+      box(dr, drW, drH, 0.018, blk, 0, 0, 0);
+      box(dr, 0.13, 0.011, 0.01, steel, 0, drH * 0.24, 0.025);
+      for (const hx of [-0.055, 0.055]) box(dr, 0.01, 0.01, 0.016, steel, hx, drH * 0.24, 0.017);
+      if (r === 1) {
+        add(dr, new THREE.CylinderGeometry(0.011, 0.011, 0.008, 14).rotateX(Math.PI / 2), steel, drW / 2 - 0.04, drH / 2 - 0.035, 0.011);
       }
+      const bd = d - 0.07;
+      box(dr, drW - 0.03, 0.012, bd, drInMat, 0, -drH / 2 + 0.014, -bd / 2 - 0.009);
+      box(dr, 0.012, drH * 0.65, bd, drInMat, -drW / 2 + 0.02, -0.02, -bd / 2 - 0.009);
+      box(dr, 0.012, drH * 0.65, bd, drInMat, drW / 2 - 0.02, -0.02, -bd / 2 - 0.009);
+      box(dr, drW - 0.03, drH * 0.65, 0.012, drInMat, 0, -0.02, -bd - 0.003);
+      const y0 = -drH / 2 + 0.020, zM = -bd / 2 - 0.009;
+      if (r === 1) {
+        // Top Drawer: colorful hanging file folders with staggered index tabs + notebook & gold pen
+        const fCols = ['#8ca296', '#d8b4a6', '#e8dfd5', '#7b8fa1', '#cbb7a4', '#9e8877', '#e6dcd1', '#6e8074'];
+        for (let f = 0; f < 8; f++) {
+          const fz = -0.045 - f * 0.034;
+          box(dr, drW - 0.07, 0.165, 0.010, std(fCols[f], 0.8), 0, y0 + 0.084, fz);
+          box(dr, 0.055, 0.016, 0.010, std('#f7f3ed', 0.7), -0.09 + (f % 3) * 0.09, y0 + 0.172, fz);
+        }
+      } else {
+        // Bottom Drawer: printer paper ream, hardcover sketchbook, binders & pastel sticky-note cubes
+        box(dr, 0.22, 0.048, 0.28, std('#f7f5f0', 0.82), -0.05, y0 + 0.024, zM);
+        box(dr, 0.20, 0.024, 0.25, std('#d8b9ac', 0.78), -0.05, y0 + 0.062, zM);
+        box(dr, 0.18, 0.022, 0.22, std('#5b7288', 0.78), -0.05, y0 + 0.087, zM);
+        box(dr, 0.065, 0.042, 0.065, std('#f2d68a', 0.75), 0.105, y0 + 0.021, zM + 0.06);
+        box(dr, 0.065, 0.036, 0.065, std('#e6b6b0', 0.75), 0.105, y0 + 0.018, zM - 0.03);
+      }
+      g.add(dr);
+      reg({ mesh: dr, pivot: dr, label: r === 1 ? 'File Cabinet Top Drawer' : 'File Cabinet Bottom Drawer', kind: 'slideZ', openVal: d / 2 - 0.009 + 0.28, speed: 1.6 });
     }
     // sleek compact wireless printer / paper tray & muted clay pen cup resting on top of the Vinsetto cabinet!
     add(g, new RoundedBoxGeometry(0.40, 0.15, 0.30, 3, 0.012), std('#f0ece6', 0.42, 0.08), -0.10, h + 0.075, -0.01);
@@ -305,12 +331,36 @@ const PARAMETRIC = {
     rim.position.set(mX, mBase - 0.004, 0.009); g.add(rim);
     const pane = new THREE.Mesh(new THREE.ShapeGeometry(archShape(mW, mH), 32), mirrorM);
     pane.position.set(mX, mBase, 0.029); pane.castShadow = false; g.add(pane);
-    // 2. Slim floating ribbed cashmere console drawer on the north/right half (x = +0.30, floating at y = 0.74..0.90 — zero floor bulk!)
-    const cW = 0.60, cH = 0.16, cY = 0.74, cX = 0.30;
-    box(g, cW, cH, d - 0.01, cash, cX, cY + cH / 2, (d - 0.01) / 2);
+    // 2. HOLLOW slim floating ribbed cashmere console drawer (stocked with jewelry tray, perfumes, hairbrush & cosmetics!)
+    const cW = 0.60, cH = 0.16, cY = 0.74, cX = 0.30, cT = 0.014, mbd = d - 0.06;
+    box(g, cW, cH, 0.014, cash, cX, cY + cH / 2, 0.007);                                       // back
+    box(g, cW, cT, d - 0.022, cash, cX, cY + cT / 2, (d - 0.022) / 2);                          // bottom
+    for (const sx of [cX - cW / 2 + cT / 2, cX + cW / 2 - cT / 2])
+      box(g, cT, cH, d - 0.022, cash, sx, cY + cH / 2, (d - 0.022) / 2);                        // sides
     box(g, cW + 0.008, 0.02, d + 0.006, oak, cX, cY + cH + 0.01, d / 2);
+    const mDr = new THREE.Group(); mDr.position.set(cX, cY + cH / 2, d - 0.010);
+    const drIn = std('#d8cec1', 0.72);
+    box(mDr, cW - 0.006, cH - 0.008, 0.014, cash, 0, 0, 0);
     const slats = 14, sw = (cW - 0.03) / slats;
-    for (let i = 0; i < slats; i++) box(g, sw * 0.56, cH - 0.02, 0.008, cashFlute, cX - (cW - 0.03) / 2 + (i + 0.5) * sw, cY + cH / 2, d - 0.004);
+    for (let i = 0; i < slats; i++) box(mDr, sw * 0.56, cH - 0.02, 0.008, cashFlute, -(cW - 0.03) / 2 + (i + 0.5) * sw, 0, 0.007);
+    box(mDr, cW - 0.04, 0.012, mbd, drIn, 0, -cH / 2 + 0.016, -mbd / 2 - 0.007);
+    for (const sx of [-(cW - 0.04) / 2 + 0.006, (cW - 0.04) / 2 - 0.006])
+      box(mDr, 0.012, cH * 0.65, mbd, drIn, sx, -0.012, -mbd / 2 - 0.007);
+    box(mDr, cW - 0.04, cH * 0.65, 0.012, drIn, 0, -0.012, -mbd - 0.001);
+    // Stocked vanity drawer: velvet jewelry tray, 2 glass perfume bottles, wooden hairbrush & cosmetics
+    const my0 = -cH / 2 + 0.022, mzM = -mbd / 2 - 0.007;
+    box(mDr, 0.18, 0.022, 0.14, std('#c8a79c', 0.92), -0.16, my0 + 0.011, mzM);
+    for (const rx of [-0.20, -0.16, -0.12]) add(mDr, new THREE.TorusGeometry(0.012, 0.003, 8, 14).rotateX(Math.PI / 2), brass, rx, my0 + 0.026, mzM - 0.02);
+    add(mDr, new THREE.CylinderGeometry(0.022, 0.022, 0.068, 14), new THREE.MeshPhysicalMaterial({ color: 0xf0c2b8, roughness: 0.12, transparent: true, opacity: 0.72 }), 0.01, my0 + 0.034, mzM - 0.02);
+    add(mDr, new THREE.CylinderGeometry(0.010, 0.010, 0.018, 12), brass, 0.01, my0 + 0.077, mzM - 0.02);
+    box(mDr, 0.042, 0.064, 0.028, new THREE.MeshPhysicalMaterial({ color: 0xd9a86c, roughness: 0.12, transparent: true, opacity: 0.72 }), 0.08, my0 + 0.032, mzM - 0.02);
+    box(mDr, 0.018, 0.016, 0.018, brass, 0.08, my0 + 0.072, mzM - 0.02);
+    // wooden hairbrush + compact mirror + lipsticks
+    add(mDr, new THREE.CylinderGeometry(0.028, 0.022, 0.018, 14), oak, 0.18, my0 + 0.010, mzM - 0.03);
+    box(mDr, 0.018, 0.012, 0.10, oak, 0.18, my0 + 0.008, mzM + 0.03);
+    add(mDr, new THREE.CylinderGeometry(0.030, 0.030, 0.012, 16), brass, 0.04, my0 + 0.006, mzM + 0.045);
+    g.add(mDr);
+    reg({ mesh: mDr, pivot: mDr, label: 'Mirror Console Drawer', kind: 'slideZ', openVal: d - 0.010 + 0.18, speed: 1.5 });
     const uLed = box(g, cW - 0.08, 0.008, 0.012, ledW, cX, cY - 0.004, 0.04); uLed.castShadow = false;
     // Styled tabletop: ceramic catch-all tray, glowing candle & small vase with greenery
     const topY = cY + cH + 0.02;

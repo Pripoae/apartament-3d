@@ -8,7 +8,9 @@ const MODELS = {
 
 };
 while (!window.__ready) await new Promise(r => setTimeout(r, 50));
-const { THREE, W, group } = window.__app;
+const { THREE, W, group, registerInteractable } = window.__app;
+const reg = cfg => registerInteractable?.(cfg);
+const drInMat = new THREE.MeshStandardMaterial({ color: 0xd5c8ba, roughness: 0.74, metalness: 0.02 });
 const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.183.0/examples/jsm/libs/draco/gltf/');
 const loader = new GLTFLoader().setDRACOLoader(draco);
 const buf = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
@@ -62,9 +64,38 @@ const PARAMETRIC = {
     frame.position.set(mX, mCy, 0.038); g.add(frame);
     const pane = new THREE.Mesh(new THREE.ShapeGeometry(cap(mW, mH), 36), mirrorM);
     pane.position.set(mX, mCy, 0.061); pane.userData.noShadow = true; g.add(pane);
-    // floating rounded-corner walnut console drawer cutting cleanly across the mirror at waist height!
-    const cW = 1.06, cH = 0.135, cY = 0.84, cX = 0.04;
-    g.add(box(cW, cH, d, walnutLight, cX, cY, d / 2 + 0.03, 0.035));
+    // HOLLOW floating rounded-corner walnut console + stocked sliding drawer (keys, wallet, sunglasses, mail & umbrella)!
+    const cW = 1.06, cH = 0.135, cY = 0.84, cX = 0.04, cT = 0.016, cbd = d - 0.055;
+    g.add(box(cW, cT, d - 0.018, walnutLight, cX, cY + cH / 2 - cT / 2, (d - 0.018) / 2 + 0.03));    // top
+    g.add(box(cW, cT, d - 0.018, walnutLight, cX, cY - cH / 2 + cT / 2, (d - 0.018) / 2 + 0.03));    // bottom
+    g.add(box(cW, cH, 0.014, walnutLight, cX, cY, 0.037));                                            // back
+    for (const sx of [cX - cW / 2 + cT / 2, cX + cW / 2 - cT / 2])
+      g.add(box(cT, cH, d - 0.018, walnutLight, sx, cY, (d - 0.018) / 2 + 0.03));                     // sides
+    const cDr = new THREE.Group(); cDr.position.set(cX, cY, d + 0.020);
+    cDr.add(box(cW - 0.02, cH - 0.016, 0.018, walnutLight, 0, 0, 0, 0.008));
+    cDr.add(box(cW - 0.06, 0.012, cbd, drInMat, 0, -cH / 2 + 0.022, -cbd / 2 - 0.009));
+    for (const sx of [-(cW - 0.06) / 2 + 0.006, (cW - 0.06) / 2 - 0.006])
+      cDr.add(box(0.012, cH * 0.56, cbd, drInMat, sx, -0.010, -cbd / 2 - 0.009));
+    cDr.add(box(cW - 0.06, cH * 0.56, 0.012, drInMat, 0, -0.010, -cbd - 0.003));
+    // Entryway everyday-carry items inside drawer
+    const ey0 = -cH / 2 + 0.028, ezM = -cbd / 2 - 0.009;
+    const blkE = std({ color: 0x191b1f, roughness: 0.32, metalness: 0.5 });
+    const leather = std({ color: 0x5c3c28, roughness: 0.72 });
+    // Car key fob + keyring & keys (left)
+    cDr.add(box(0.038, 0.014, 0.068, blkE, -0.34, ey0 + 0.007, ezM + 0.01, 0.004));
+    const kr = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0025, 8, 16).rotateX(Math.PI / 2), chrome);
+    kr.position.set(-0.34, ey0 + 0.005, ezM - 0.035); cDr.add(kr);
+    cDr.add(box(0.012, 0.003, 0.048, brass, -0.32, ey0 + 0.003, ezM - 0.055));
+    // Folded leather wallet + matte-black sunglasses (center-left)
+    cDr.add(box(0.11, 0.018, 0.088, leather, -0.17, ey0 + 0.009, ezM, 0.004));
+    for (const gx of [-0.025, 0.025]) cDr.add(box(0.042, 0.016, 0.034, blkE, gx, ey0 + 0.010, ezM + 0.01, 0.006));
+    cDr.add(box(0.018, 0.006, 0.008, brass, 0, ey0 + 0.012, ezM + 0.01));
+    // Cream mail envelopes + compact folding umbrella (right)
+    for (let m = 0; m < 3; m++) cDr.add(box(0.21, 0.005, 0.11, std({ color: m === 1 ? 0xe8dfd3 : 0xf5f2ec, roughness: 0.82 }), 0.21, ey0 + 0.003 + m * 0.006, ezM));
+    const umb = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.24, 14).rotateZ(Math.PI / 2), std({ color: 0x2c3c4f, roughness: 0.85 }));
+    umb.position.set(0.32, ey0 + 0.024, ezM - 0.05); cDr.add(umb);
+    g.add(cDr);
+    reg({ mesh: cDr, pivot: cDr, label: 'Entryway Console Drawer', kind: 'slideZ', openVal: d + 0.020 + 0.18, speed: 1.5 });
     // styled decor on the floating walnut console: cream vase with branches, stacked books, glowing candle
     const topY = cY + cH / 2;
     g.add(box(0.24, 0.032, 0.17, std({ color: 0xe4d3c6, roughness: 0.8 }), cX - 0.28, topY + 0.016, 0.14));
@@ -107,39 +138,66 @@ const PARAMETRIC = {
     const plinthH = 0.065, crownH = 0.035;
     g.add(box(w - 0.01, plinthH, d - 0.05, oak, 0, plinthH / 2, -0.025));
 
-    // 2. Main closed wardrobe carcass (0.065 .. H - crownH)
+    // 2. Main closed wardrobe carcass (hollow with stocked winter coats, jackets, shoes & seasonal storage bins!)
     const bodyH = H - plinthH - crownH;
-    g.add(box(w, bodyH, d - 0.024, cashSide, 0, plinthH + bodyH / 2, -0.012));
+    g.add(box(w, bodyH, 0.018, oak, 0, plinthH + bodyH / 2, -d / 2 + 0.009));
+    for (const sx of [-w / 2 + 0.011, w / 2 - 0.011]) g.add(box(0.022, bodyH, d - 0.024, cashSide, sx, plinthH + bodyH / 2, -0.012));
+    for (const sy of [0.34, 0.62, 2.08]) g.add(box(w - 0.04, 0.020, d - 0.05, oak, 0, sy, -0.02));
+    const coatRod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, w - 0.06, 12).rotateZ(Math.PI / 2), blk);
+    coatRod.position.set(0, 1.94, 0); g.add(coatRod);
+    // 7 hanging winter coats & trench jackets on rod (y = 0.96 .. 1.94, clear of doors at z = +0.215!)
+    const coatCols = [0x26292f, 0xb89674, 0x4b5748, 0xe8ded3, 0x2a3b4f, 0x7d4c3b, 0x3b3532];
+    for (let i = 0; i < 7; i++) {
+      const cx = -0.36 + i * 0.12, cLen = 0.78 + (i % 3) * 0.10;
+      g.add(box(0.012, 0.06, 0.30, blk, cx, 1.90, -0.01));                                       // coat hanger
+      g.add(box(0.072, cLen, 0.32, std({ color: coatCols[i], roughness: 0.92 }), cx, 1.88 - cLen / 2, -0.01, 0.022));
+    }
+    // 3 oak lower shoe tiers stocked with boots, sneakers & leather loafers (floor 0.065, 0.35, 0.63)
+    const shCols = [0xf2eee8, 0x5c3e2a, 0x1d1f24, 0xc4a482, 0x3b4858, 0x785b48];
+    for (const [ti, sy] of [[0, plinthH], [1, 0.35], [2, 0.63]]) {
+      for (let pIdx = 0; pIdx < 3; pIdx++) {
+        const px = -0.29 + pIdx * 0.29, shH = ti === 0 ? 0.16 : 0.095;
+        const shM = std({ color: shCols[(ti * 3 + pIdx) % shCols.length], roughness: 0.68 });
+        for (const f of [-0.044, 0.044]) {
+          g.add(box(0.074, shH, 0.26, shM, px + f, sy + shH / 2, -0.01, 0.016));
+          g.add(box(0.076, 0.020, 0.266, std({ color: 0xeee9e2, roughness: 0.7 }), px + f, sy + 0.010, -0.01));
+        }
+      }
+    }
+    // Upper seasonal transom bay (y = 2.09 .. 2.64): woven storage bins + hard-shell travel suitcase!
+    g.add(box(0.40, 0.34, 0.32, std({ color: 0xc2aa8e, roughness: 0.94 }), -0.23, 2.26, -0.02, 0.014));
+    g.add(box(0.10, 0.020, 0.010, blk, -0.23, 2.29, 0.145));
+    g.add(box(0.42, 0.44, 0.28, std({ color: 0x3a4640, roughness: 0.45, metalness: 0.15 }), 0.23, 2.31, -0.02, 0.028));
+    g.add(box(0.12, 0.026, 0.026, blk, 0.23, 2.54, -0.02));
     // crisp top ceiling infill cornice closing neatly toward 2.70 m ceiling
     g.add(box(w, crownH, d - 0.018, cash, 0, H - crownH / 2, -0.009));
 
-    // 3. Lower main full-length twin closed coat doors (0.068 .. 2.08 m) — completely conceals all coats & shoes
+    // 3. Hinged twin full-length fluted coat doors + twin upper seasonal transom doors!
     const doorW = (w - 0.012) / 2;
     const lowY0 = plinthH + 0.004, lowY1 = 2.08, lowH = lowY1 - lowY0, lowCy = (lowY0 + lowY1) / 2;
     const upY0 = lowY1 + 0.006, upY1 = H - crownH - 0.004, upH = upY1 - upY0, upCy = (upY0 + upY1) / 2;
 
-    // Subtle dark shadow reveal lines between doors & upper transom
-    g.add(box(0.004, bodyH - 0.01, 0.006, seam, 0, plinthH + bodyH / 2, d / 2 - 0.018));
-    g.add(box(w - 0.008, 0.004, 0.006, seam, 0, lowY1 + 0.003, d / 2 - 0.018));
-
     for (const s of [-1, 1]) {
-      const dx = s * (doorW / 2 + 0.002);
-      // Main tall coat door panel with crisp slim perimeter frame + modern vertical micro-fluting
-      g.add(box(doorW - 0.004, lowH, 0.020, cash, dx, lowCy, d / 2 - 0.010, 0.003));
+      // Lower fluted coat door hinged on outer stile (s * w/2)
+      const lpiv = new THREE.Group(); lpiv.position.set(s * (w / 2 - 0.004), lowCy, d / 2 - 0.010);
+      const lcx = -s * (doorW / 2);
+      lpiv.add(box(doorW - 0.004, lowH, 0.020, cash, lcx, 0, 0, 0.003));
       const flutes = 10, fw = (doorW - 0.056) / flutes;
       for (let f = 0; f < flutes; f++) {
-        g.add(box(fw * 0.54, lowH - 0.068, 0.006, cashFlute, dx - (doorW - 0.056) / 2 + (f + 0.5) * fw, lowCy, d / 2 + 0.002));
+        lpiv.add(box(fw * 0.54, lowH - 0.068, 0.006, cashFlute, lcx - (doorW - 0.056) / 2 + (f + 0.5) * fw, 0, 0.012));
       }
-      // Tall slim matte-black vertical architectural pull handle (matching the armored entrance door!)
-      const hx = dx - s * (doorW / 2 - 0.036);
-      const hY = 1.24, hLen = 0.64;
-      g.add(box(0.014, hLen, 0.014, blk, hx, hY, d / 2 + 0.024, 0.004));
-      for (const sy of [-hLen / 2 + 0.06, hLen / 2 - 0.06]) {
-        g.add(box(0.012, 0.014, 0.024, blk, hx, hY + sy, d / 2 + 0.012));
-      }
+      const hx = lcx - s * (doorW / 2 - 0.036);
+      const hY = 1.24 - lowCy, hLen = 0.64;
+      lpiv.add(box(0.014, hLen, 0.014, blk, hx, hY, 0.034, 0.004));
+      for (const sy of [-hLen / 2 + 0.06, hLen / 2 - 0.06]) lpiv.add(box(0.012, 0.014, 0.024, blk, hx, hY + sy, 0.022));
+      g.add(lpiv);
+      reg({ mesh: lpiv, pivot: lpiv, label: s < 0 ? 'Coat Closet Left Door' : 'Coat Closet Right Door', kind: 'hingeY', openVal: s * Math.PI * 0.54, speed: 4.0 });
 
-      // Upper push-to-open seasonal storage transom door (2.086 .. 2.64 m) — clean smooth matte-cashmere finish
-      g.add(box(doorW - 0.004, upH, 0.020, cash, dx, upCy, d / 2 - 0.010, 0.003));
+      // Upper push-to-open seasonal storage transom door hinged on outer stile
+      const upiv = new THREE.Group(); upiv.position.set(s * (w / 2 - 0.004), upCy, d / 2 - 0.010);
+      upiv.add(box(doorW - 0.004, upH, 0.020, cash, -s * (doorW / 2), 0, 0, 0.003));
+      g.add(upiv);
+      reg({ mesh: upiv, pivot: upiv, label: s < 0 ? 'Coat Closet Upper Left Door' : 'Coat Closet Upper Right Door', kind: 'hingeY', openVal: s * Math.PI * 0.54, speed: 4.2 });
     }
 
     // Warm subtle architectural side reveal trim on exposed south side facing the robot vacuum corner
@@ -350,10 +408,22 @@ const PARAMETRIC = {
     const matDark = std({ color: 0x3b3d42, roughness: 0.92, metalness: 0.02 });
     const ledCyan = new THREE.MeshBasicMaterial({ color: 0x5ad2ff, toneMapped: false });
 
-    // 1. Sleek rounded waste drawer base pedestal (0 .. 0.18 m)
-    g.add(box(w * 0.86, 0.18, d * 0.88, shell, 0, 0.09, -0.02, 0.028));
-    // pull-out waste drawer front + grip recess
-    g.add(box(w * 0.56, 0.12, 0.018, accent, 0, 0.085, d * 0.43, 0.006));
+    // 1. HOLLOW sleek rounded waste drawer base pedestal (0 .. 0.18 m) with recessed cavity for pull-out waste bin!
+    g.add(box(w * 0.86, 0.024, d * 0.88, shell, 0, 0.168, -0.02, 0.008));                                // top deck under drum
+    g.add(box(w * 0.86, 0.016, d * 0.88, shell, 0, 0.008, -0.02));                                       // bottom baseplate
+    g.add(box(w * 0.86, 0.18, 0.04, shell, 0, 0.09, -d * 0.44, 0.010));                                  // back
+    for (const sx of [-w * 0.36, w * 0.36]) g.add(box(w * 0.14, 0.18, d * 0.88, shell, sx, 0.09, -0.02, 0.018)); // side cheeks
+    // pull-out waste drawer front + lined bin & clumping litter bag inside (slides out smoothly!)
+    const catDr = new THREE.Group(); catDr.position.set(0, 0.085, d * 0.43);
+    catDr.add(box(w * 0.56, 0.12, 0.018, accent, 0, 0, 0, 0.006));
+    catDr.add(box(w * 0.50, 0.012, 0.28, darkIn, 0, -0.052, -0.15));
+    for (const sx of [-w * 0.245, w * 0.245]) catDr.add(box(0.012, 0.085, 0.28, darkIn, sx, -0.012, -0.15));
+    catDr.add(box(w * 0.50, 0.085, 0.012, darkIn, 0, -0.012, -0.29));
+    // Translucent grey waste-liner bag + carbon odor filter pad inside the bin
+    catDr.add(box(w * 0.44, 0.042, 0.23, std({ color: 0x8f969e, roughness: 0.55 }), 0, -0.024, -0.15, 0.012));
+    catDr.add(box(0.08, 0.010, 0.06, std({ color: 0x26282b, roughness: 0.92 }), 0, 0.002, -0.04));
+    g.add(catDr);
+    reg({ mesh: catDr, pivot: catDr, label: 'Cat Litter Waste Drawer', kind: 'slideZ', openVal: d * 0.43 + 0.22, speed: 1.5 });
     // integrated textured front cat step
     g.add(box(w * 0.50, 0.055, 0.12, matDark, 0, 0.028, d * 0.48, 0.012));
 
@@ -394,41 +464,94 @@ const PARAMETRIC = {
     const alcLed = box(w - 0.14, 0.008, 0.012, ledWarm, 0, alcH - 0.004, d / 2 - 0.07);
     alcLed.userData.noShadow = true; g.add(alcLed);
 
-    // 2. MIDDLE BUILT-IN SHOE CABINET / PANTOFAR (0.768 .. 1.660 m): 3 sleek fluted tilt-out shoe compartments!
-    const shoeY0 = alcH + topT, shoeY1 = 1.66, shoeH = shoeY1 - shoeY0;
-    g.add(box(w, shoeH, d - 0.022, cash, 0, shoeY0 + shoeH / 2, -0.011));
+    // 2. HOLLOW MIDDLE BUILT-IN SHOE CABINET / PANTOFAR (0.768 .. 1.660 m): 3 tilt-out fluted compartments stocked with shoes!
+    const shoeY0 = alcH + topT, shoeY1 = 1.66, shoeH = shoeY1 - shoeY0, pT = 0.018;
+    g.add(box(w, shoeH, 0.016, cash, 0, shoeY0 + shoeH / 2, -d / 2 + 0.008));                         // back
+    for (const sx of [-w / 2 + pT / 2, w / 2 - pT / 2])
+      g.add(box(pT, shoeH, d - 0.024, cash, sx, shoeY0 + shoeH / 2, -0.012));                         // sides
     const nTiers = 3, tierH = (shoeH - 0.024) / nTiers;
+    for (let t = 1; t < nTiers; t++)
+      g.add(box(w - pT * 2, 0.012, d - 0.04, drInMat, 0, shoeY0 + 0.005 + t * (tierH + 0.006), -0.016)); // tier dividers
+    const shoeNames = ['Shoe Cabinet Bottom Tier', 'Shoe Cabinet Middle Tier', 'Shoe Cabinet Top Tier'];
+    const pShoeCols = [0xf2eee8, 0x26292f, 0xb89674, 0x3b526b, 0x7c4836, 0x5c6654, 0xd8cec2, 0x2c2826, 0x947664];
     for (let t = 0; t < nTiers; t++) {
       const ty = shoeY0 + 0.008 + tierH / 2 + t * (tierH + 0.006);
-      // clean tilt-out drawer door + fine modern vertical fluting + matte-black slim bar pull
-      g.add(box(w - 0.016, tierH - 0.006, 0.018, cash, 0, ty, d / 2 - 0.009, 0.003));
+      // Hinged at bottom edge so each shoe drawer tilts outward smoothly like a real pantofar!
+      const sPiv = new THREE.Group(); sPiv.position.set(0, ty - tierH / 2, d / 2 - 0.009);
+      const cyL = tierH / 2;
+      sPiv.add(box(w - 0.016, tierH - 0.006, 0.018, cash, 0, cyL, 0, 0.003));
       const flutes = 16, fw = (w - 0.06) / flutes;
       for (let f = 0; f < flutes; f++)
-        g.add(box(fw * 0.52, tierH - 0.044, 0.006, cashFlute, -(w - 0.06) / 2 + (f + 0.5) * fw, ty - 0.008, d / 2 + 0.002));
-      // horizontal matte-black bar pull near top of each tilt-out shoe bin
-      g.add(box(0.18, 0.011, 0.012, blk, 0, ty + tierH * 0.34, d / 2 + 0.016));
-      for (const hx of [-0.075, 0.075]) g.add(box(0.010, 0.010, 0.016, blk, hx, ty + tierH * 0.34, d / 2 + 0.008));
+        sPiv.add(box(fw * 0.52, tierH - 0.044, 0.006, cashFlute, -(w - 0.06) / 2 + (f + 0.5) * fw, cyL - 0.008, 0.011));
+      sPiv.add(box(0.18, 0.011, 0.012, blk, 0, cyL + tierH * 0.34, 0.025));
+      for (const hx of [-0.075, 0.075]) sPiv.add(box(0.010, 0.010, 0.016, blk, hx, cyL + tierH * 0.34, 0.017));
+      // Inner tilting shoe rack cradle + 3 pairs of shoes nestled inside!
+      sPiv.add(box(w - 0.06, 0.012, 0.24, oak, 0, 0.032, -0.125));
+      for (const sx of [-(w - 0.06) / 2 + 0.006, (w - 0.06) / 2 - 0.006])
+        sPiv.add(box(0.012, tierH * 0.65, 0.24, drInMat, sx, tierH * 0.34, -0.125));
+      for (let pIdx = 0; pIdx < 3; pIdx++) {
+        const px = -0.25 + pIdx * 0.25;
+        const sm = std({ color: pShoeCols[(t * 3 + pIdx) % pShoeCols.length], roughness: 0.72 });
+        const sole = std({ color: 0xf0ece6, roughness: 0.65 });
+        for (const f of [-0.042, 0.042]) {
+          const sh = box(0.072, 0.20, 0.075, sm, px + f, 0.135, -0.11, 0.016); sh.rotation.x = -0.35; sPiv.add(sh);
+          const sl = box(0.074, 0.205, 0.018, sole, px + f, 0.130, -0.145); sl.rotation.x = -0.35; sPiv.add(sl);
+        }
+      }
+      g.add(sPiv);
+      reg({ mesh: sPiv, pivot: sPiv, label: shoeNames[t], kind: 'hingeX', openVal: Math.PI * 0.22, speed: 3.6 });
     }
     // warm smoked-oak separator trim between pantofar & upper closed chemical cabinet
     g.add(box(w + 0.004, 0.026, d + 0.004, oak, 0, shoeY1 + 0.013, 0.002, 0.003));
 
-    // 3. UPPER CLOSED CHEMICAL & WASHING-SUPPLY CABINET (1.686 .. 2.660 m): twin closed doors + top safety lock + ceiling trim!
+    // 3. HOLLOW UPPER CLOSED CHEMICAL & WASHING-SUPPLY CABINET (1.686 .. 2.660 m): stocked with detergents, sprays & cleaning gear!
     const upY0 = shoeY1 + 0.026, crownH = 0.04, upH = H - upY0 - crownH, upCy = upY0 + upH / 2;
-    g.add(box(w, upH, d - 0.022, cash, 0, upCy, -0.011));
+    g.add(box(w, upH, 0.016, cash, 0, upCy, -d / 2 + 0.008));                                         // back
+    for (const sx of [-w / 2 + pT / 2, w / 2 - pT / 2])
+      g.add(box(pT, upH, d - 0.024, cash, sx, upCy, -0.012));                                         // sides
+    g.add(box(w - pT * 2, 0.018, d - 0.05, oak, 0, upCy, -0.016));                                    // interior mid-shelf
+    // Stocked lower chemical shelf (y = upY0): large detergent jugs, bleach, trigger sprays & sponge pack
+    const cL1 = upY0, cL2 = upCy + 0.009;
+    const jWhite = std({ color: 0xf4f2ee, roughness: 0.30 }), jBlue = std({ color: 0x2b6cb0, roughness: 0.34 });
+    const jYel = std({ color: 0xe6b83a, roughness: 0.38 }), jGrn = std({ color: 0x3b8c5c, roughness: 0.38 });
+    const jRed = std({ color: 0xc94238, roughness: 0.36 }), jMint = std({ color: 0x6cb3a4, roughness: 0.36 });
+    // Big white laundry detergent jug + blue softener jug + yellow floor cleaner + 2 trigger spray bottles
+    g.add(box(0.16, 0.28, 0.12, jWhite, -0.29, cL1 + 0.14, -0.02, 0.022));
+    const cap1 = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.042, 12), jBlue);
+    cap1.position.set(-0.29, cL1 + 0.30, -0.02); g.add(cap1);
+    g.add(box(0.14, 0.25, 0.11, jBlue, -0.11, cL1 + 0.125, -0.02, 0.020));
+    const cap2 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.036, 12), jWhite);
+    cap2.position.set(-0.11, cL1 + 0.265, -0.02); g.add(cap2);
+    g.add(box(0.11, 0.26, 0.09, jYel, 0.04, cL1 + 0.13, -0.02, 0.018));
+    for (const [sx, sMat] of [[0.18, jGrn], [0.29, jRed]]) {
+      const sb = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.18, 12), sMat);
+      sb.position.set(sx, cL1 + 0.09, 0.02); g.add(sb);
+      g.add(box(0.030, 0.042, 0.072, jWhite, sx, cL1 + 0.20, 0.035));                                 // trigger nozzle
+    }
+    // Stocked upper chemical shelf (y = cL2): bulk paper towel rolls, dishwasher tablets box, disinfectant wipes & microfiber bin
+    for (let r = 0; r < 3; r++) {
+      const pt = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.23, 14), jWhite);
+      pt.position.set(-0.28 + r * 0.135, cL2 + 0.115, -0.02); g.add(pt);
+    }
+    g.add(box(0.22, 0.18, 0.26, jMint, 0.22, cL2 + 0.09, -0.01, 0.014));
+    g.add(box(0.14, 0.055, 0.10, jYel, 0.22, cL2 + 0.208, 0.02, 0.008));                              // sponge pack on top!
     const doorW = (w - 0.018) / 2;
     for (const s of [-1, 1]) {
-      const dx = s * (doorW / 2 + 0.003);
-      // flush framed closed cabinet door
-      g.add(box(doorW - 0.004, upH - 0.006, 0.018, cash, dx, upCy, d / 2 - 0.009, 0.003));
-      g.add(box(doorW - 0.068, upH - 0.076, 0.005, cashRecess, dx, upCy, d / 2 + 0.001));
-      // sleek vertical matte-black pull handle positioned at reachable lower-mid height
-      const hx = dx - s * (doorW / 2 - 0.036);
-      g.add(box(0.012, 0.16, 0.012, blk, hx, upY0 + 0.24, d / 2 + 0.016));
-      for (const hy of [-0.065, 0.065]) g.add(box(0.010, 0.010, 0.016, blk, hx, upY0 + 0.24 + hy, d / 2 + 0.008));
+      const piv = new THREE.Group(); piv.position.set(s * (w / 2 - 0.006), upCy, d / 2 - 0.009);
+      const cxD = -s * (doorW / 2);
+      piv.add(box(doorW - 0.004, upH - 0.006, 0.018, cash, cxD, 0, 0, 0.003));
+      piv.add(box(doorW - 0.068, upH - 0.076, 0.005, cashRecess, cxD, 0, 0.010));
+      const hx = cxD - s * (doorW / 2 - 0.036);
+      const hyC = (upY0 + 0.24) - upCy;
+      piv.add(box(0.012, 0.16, 0.012, blk, hx, hyC, 0.025));
+      for (const hy of [-0.065, 0.065]) piv.add(box(0.010, 0.010, 0.016, blk, hx, hyC + hy, 0.017));
+      if (s === 1) {
+        const lockCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 16), chrome);
+        lockCyl.rotation.x = Math.PI / 2; lockCyl.position.set(hx, (upY0 + 0.42) - upCy, 0.011); piv.add(lockCyl);
+      }
+      g.add(piv);
+      reg({ mesh: piv, pivot: piv, label: s < 0 ? 'Hallway Upper Cabinet (Left)' : 'Hallway Upper Cabinet (Right)', kind: 'hingeY', openVal: s * Math.PI * 0.54, speed: 4.2 });
     }
-    // subtle brushed chrome safety key-lock cylinder at door meeting seam (signals locked dangerous/cleaning goods!)
-    const lockCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 16), chrome);
-    lockCyl.rotation.x = Math.PI / 2; lockCyl.position.set(0.026, upY0 + 0.42, d / 2 + 0.002); g.add(lockCyl);
     // crisp top ceiling infill cornice closing flush to the 2.70 m ceiling
     g.add(box(w, crownH, d, cash, 0, H - crownH / 2, 0));
 
@@ -501,10 +624,28 @@ const PARAMETRIC = {
     const panelBlack = std({ color: 0x15171b, roughness: 0.16, metalness: 0.22 });
     const glassDoor = new THREE.MeshStandardMaterial({ color: 0x0b0e14, metalness: 0.45, roughness: 0.06, envMap: env, envMapIntensity: 0.55 });
     const drumDark = std({ color: 0x262a31, roughness: 0.4, metalness: 0.65 });
-    // monolithic single-piece rounded unibody tower (bottom leveling feet + seamless vertical casing)
+    // HOLLOW monolithic single-piece unibody tower with REAL recessed stainless drums behind BOTH glass portholes!
     for (const sx of [-w / 2 + 0.05, w / 2 - 0.05]) for (const sz of [-d / 2 + 0.06, d / 2 - 0.06])
       g.add(box(0.04, 0.022, 0.04, panelBlack, sx, 0.011, sz));
-    g.add(box(w, h - 0.022, d - 0.024, bodyMat, 0, 0.022 + (h - 0.022) / 2, -0.012, 0.014));
+    const bH = h - 0.022, bCy = 0.022 + bH / 2;
+    // Solid rear chassis housing (behind drums) + full-depth side, top, bottom panels
+    const rearD = d - 0.34;
+    g.add(box(w, bH, rearD, bodyMat, 0, bCy, -d / 2 + rearD / 2));
+    for (const sx of [-w / 2 + 0.016, w / 2 - 0.016]) g.add(box(0.032, bH, d - 0.024, bodyMat, sx, bCy, -0.012));
+    g.add(box(w, 0.032, d - 0.024, bodyMat, 0, h - 0.016, -0.012));
+    g.add(box(w, 0.032, d - 0.024, bodyMat, 0, 0.038, -0.012));
+    // Front unibody facade plate with TWO real circular drum cutouts + rectangular detergent-bay cutout!
+    const fShape = new THREE.Shape();
+    fShape.moveTo(-w / 2, 0.022); fShape.lineTo(w / 2, 0.022); fShape.lineTo(w / 2, h); fShape.lineTo(-w / 2, h); fShape.closePath();
+    for (const cy of [0.45, 1.325]) {
+      const hole = new THREE.Path(); hole.absarc(0, cy, 0.192, 0, Math.PI * 2, true); fShape.holes.push(hole);
+    }
+    const dHole = new THREE.Path();
+    dHole.moveTo(-w / 2 + 0.025, 0.820); dHole.lineTo(-w / 2 + 0.205, 0.820);
+    dHole.lineTo(-w / 2 + 0.205, 0.864); dHole.lineTo(-w / 2 + 0.025, 0.864); dHole.closePath();
+    fShape.holes.push(dHole);
+    const frontFace = new THREE.Mesh(new THREE.ExtrudeGeometry(fShape, { depth: 0.024, bevelEnabled: false, curveSegments: 36 }), bodyMat);
+    frontFace.position.z = zf - 0.036; g.add(frontFace);
     // sleek subtle top recess lip & lower service kick plate seam
     g.add(box(w - 0.016, 0.004, 0.004, seamMat, 0, 0.095, zf - 0.010));
     g.add(box(0.11, 0.046, 0.005, bodyMat, -w / 2 + 0.09, 0.056, zf - 0.009, 0.003));
@@ -531,23 +672,61 @@ const PARAMETRIC = {
       new THREE.MeshStandardMaterial({ map: uiTex, emissive: 0xffffff, emissiveMap: uiTex, emissiveIntensity: 0.72, roughness: 0.18 })
     );
     uiDisp.position.set(0, ctrlY, zf + 0.0005); g.add(uiDisp);
-    // recessed detergent dispenser drawer just below center panel (left side)
-    g.add(box(0.18, 0.044, 0.010, bodyMat, -w / 2 + 0.115, 0.842, zf - 0.008, 0.003));
-    g.add(box(0.085, 0.008, 0.008, seamMat, -w / 2 + 0.115, 0.830, zf - 0.002));
-    // TWIN FLUSH TEMPERED DARK-GLASS PORTHOLE DOORS (lower washer drum at y=0.45, upper heat-pump dryer drum at y=1.32)
-    for (const cy of [0.45, 1.325]) {
-      const R = 0.228;
-      // outer brushed chrome bezel ring
+    // HOLLOW recessed detergent dispenser drawer filled with liquid detergent & mint fabric softener!
+    g.add(box(0.18, 0.046, 0.22, drumDark, -w / 2 + 0.115, 0.842, zf - 0.146));
+    const detDr = new THREE.Group(); detDr.position.set(-w / 2 + 0.115, 0.842, zf - 0.008);
+    detDr.add(box(0.18, 0.044, 0.010, bodyMat, 0, 0, 0, 0.003));
+    detDr.add(box(0.085, 0.008, 0.008, seamMat, 0, -0.012, 0.006));
+    detDr.add(box(0.16, 0.008, 0.20, seamMat, 0, -0.016, -0.105));
+    for (const sx of [-0.075, 0.00, 0.075]) detDr.add(box(0.008, 0.032, 0.20, seamMat, sx, -0.002, -0.105));
+    detDr.add(box(0.16, 0.032, 0.008, seamMat, 0, -0.002, -0.205));
+    detDr.add(box(0.064, 0.014, 0.17, std({ color: 0x3b8ed6, roughness: 0.15, metalness: 0.05 }), -0.038, -0.006, -0.105)); // blue detergent
+    detDr.add(box(0.064, 0.012, 0.17, std({ color: 0x76c2b0, roughness: 0.15, metalness: 0.05 }), 0.038, -0.007, -0.105));  // mint softener
+    g.add(detDr);
+    reg({ mesh: detDr, pivot: detDr, label: 'WashTower Detergent Drawer', kind: 'slideZ', openVal: zf - 0.008 + 0.18, speed: 1.5 });
+    // TWIN REAL RECESSED STAINLESS DRUMS + FLUSH TEMPERED DARK-GLASS PORTHOLE DOORS!
+    const drumSteel = new THREE.MeshStandardMaterial({ color: 0xc2c7ce, metalness: 0.85, roughness: 0.28, side: THREE.BackSide, envMap: env, envMapIntensity: 0.7 });
+    const drumBackM = std({ color: 0xadb3bc, metalness: 0.82, roughness: 0.30 });
+    const bootGasket = std({ color: 0x454950, roughness: 0.78 });
+    const drumLed = new THREE.MeshBasicMaterial({ color: 0xebf6ff, toneMapped: false });
+    const laundryCols = [
+      [0x2b3f5c, 0xf0eae1, 0x556352, 0x785b48],   // washer: casual darks/denim/tees
+      [0xf2ebe1, 0xd8c8b8, 0xb8866e, 0x8ea292],   // dryer: warm fluffy towels
+    ];
+    for (const [idx, [cy, dLbl]] of [[0, [0.45, 'WashTower Washer Door']], [1, [1.325, 'WashTower Dryer Door']]]) {
+      const R = 0.228, dR = 0.205, dLen = 0.30;
+      // Grey rubber door boot gasket + hollow cylindrical stainless steel drum + back plate + 3 lifter baffles
+      const gasket = new THREE.Mesh(new THREE.TorusGeometry(0.192, 0.018, 12, 36), bootGasket);
+      gasket.position.set(0, cy, zf - 0.032); g.add(gasket);
+      const drumWall = new THREE.Mesh(new THREE.CylinderGeometry(dR, dR, dLen, 32, 1, true), drumSteel);
+      drumWall.rotation.x = Math.PI / 2; drumWall.position.set(0, cy, zf - 0.04 - dLen / 2); g.add(drumWall);
+      const drumBack = new THREE.Mesh(new THREE.CircleGeometry(dR, 32), drumBackM);
+      drumBack.position.set(0, cy, zf - 0.04 - dLen); g.add(drumBack);
+      for (let b = 0; b < 3; b++) {
+        const a = b * (Math.PI * 2 / 3) + 0.4;
+        const baf = box(0.028, 0.022, dLen - 0.04, chrome, Math.cos(a) * (dR - 0.014), cy + Math.sin(a) * (dR - 0.014), zf - 0.04 - dLen / 2);
+        baf.rotation.z = a + Math.PI / 2; g.add(baf);
+      }
+      // Subtle cool interior drum LED at top rim + tumbled laundry/towels resting inside drum!
+      const dLight = box(0.055, 0.008, 0.012, drumLed, 0, cy + 0.178, zf - 0.06); dLight.userData.noShadow = true; g.add(dLight);
+      const cols = laundryCols[idx];
+      for (let l = 0; l < 4; l++) {
+        const lM = std({ color: cols[l], roughness: 0.94 });
+        const blob = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), lM);
+        blob.scale.set(1.25, 0.62, 1.05);
+        blob.position.set(-0.075 + (l % 2) * 0.14 + (l > 1 ? -0.03 : 0), cy - 0.135 + (l > 1 ? 0.045 : 0), zf - 0.13 - (l % 2) * 0.09);
+        g.add(blob);
+      }
+      const dPiv = new THREE.Group(); dPiv.position.set(-R, cy, zf - 0.002);
       const chromeRim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.009, 14, 64), chrome);
-      chromeRim.position.set(0, cy, zf - 0.004); g.add(chromeRim);
-      // flat-flush smoked tempered glass outer door disc (signature WashTower look!)
+      chromeRim.position.set(R, 0, -0.002); dPiv.add(chromeRim);
       const outerDoor = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.004, R - 0.002, 0.020, 64), glassDoor);
-      outerDoor.rotation.x = Math.PI / 2; outerDoor.position.set(0, cy, zf - 0.002); g.add(outerDoor);
-      // subtle inner drum ring depth visible through glass
+      outerDoor.rotation.x = Math.PI / 2; outerDoor.position.set(R, 0, 0); dPiv.add(outerDoor);
       const innerRim = new THREE.Mesh(new THREE.TorusGeometry(R - 0.055, 0.006, 10, 48), drumDark);
-      innerRim.position.set(0, cy, zf + 0.007); g.add(innerRim);
-      // sleek hidden side grip recess on right rim
-      g.add(box(0.014, 0.11, 0.014, chrome, R - 0.012, cy, zf + 0.002, 0.004));
+      innerRim.position.set(R, 0, 0.009); dPiv.add(innerRim);
+      dPiv.add(box(0.014, 0.11, 0.014, chrome, R * 2 - 0.012, 0, 0.004, 0.004));
+      g.add(dPiv);
+      reg({ mesh: dPiv, pivot: dPiv, label: dLbl, kind: 'hingeY', openVal: -Math.PI * 0.58, speed: 4.0 });
     }
     return g;
   },

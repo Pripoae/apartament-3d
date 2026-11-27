@@ -3,7 +3,9 @@
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const PIECES = [{"id": "b2-rug", "product": "Covor dormitor țesut cald cașmir-camel, 240x220 cm (desenat din cod)", "kind": "bed-rug", "room": 2, "x": 6.77, "y": 14.95, "rot_deg": 0, "dims_mm": {"w": 2400, "d": 2200, "h": 14}}, {"id": "b2-feature-wall", "product": "Perete accent dormitor: panou verde-măsliniu / cacao, riflaje verticale nuc închis (#582818) & tablouri (desenat din cod)", "kind": "bedroom-wall", "room": 2, "x": 6.77, "y": 16.632, "rot_deg": 0, "dims_mm": {"w": 2600, "d": 40, "h": 2680}}, {"id": "bed", "product": "Pat tapițat bouclé cașmir 160x200 cm cu tăblie înaltă, lenjerie crem & pled/perne teracotă (#7d4125) și espresso (#582818) (desenat din cod)", "kind": "luxury-bed", "room": 2, "x": 6.77, "y": 15.56, "rot_deg": 0, "dims_mm": {"w": 1680, "d": 2080, "h": 1120}}, {"id": "b2-tv-console", "product": "Comodă media mare cu 4 sertare și 2 nișe deschise pentru încărcătoare, 165×44×72 cm, cașmir mat cu blat stejar afumat, în fața patului (desenată din cod)", "kind": "bedroom-console", "room": 2, "x": 6.72, "y": 13.29, "rot_deg": 180, "placement": "against the south wall directly in front of the bed, larger practical storage dresser/console (165x44x72 cm) with open charger cubbies and 4 deep drawers, clear of the bedroom door swing", "dims_mm": {"w": 1650, "d": 440, "h": 720}}, {"id": "b2-tv", "product": "Televizor OLED 55\" montat mai sus pe perete în fața patului (centru 148 cm), 124×71 cm (desenat din cod)", "kind": "bedroom-tv", "room": 2, "x": 6.72, "y": 13.08, "rot_deg": 180, "dims_mm": {"w": 1240, "d": 30, "h": 710}}, {"id": "nightstand-left", "product": "Noptieră modernă suspendată riflată cașmir mat cu blat stejar afumat, LED ambiental & veioză sculpturală tip dom alabastru/bronz (desenată din cod)", "kind": "nightstand-lamp", "room": 2, "x": 5.68, "y": 16.43, "rot_deg": 0, "dims_mm": {"w": 460, "d": 360, "h": 480}}, {"id": "wardrobe", "product": "Dulap mare pe comandă până în tavan 200x60x268 cm cu 3 uși glisante cu oglinzi și profil espresso (#582818) (desenat din cod)", "kind": "sliding-wardrobe", "room": 2, "x": 8.39, "y": 15.63, "rot_deg": 270, "dims_mm": {"w": 2000, "d": 600, "h": 2680}}, {"id": "b2-curtains", "product": "Perdele și draperii din in cașmir până în tavan la fereastră (desenate din cod)", "kind": "curtains", "room": 2, "x": 5.4, "y": 14.33, "rot_deg": 90, "dims_mm": {"w": 1700, "d": 120, "h": 2660}}];
 while (!window.__ready) await new Promise(r => setTimeout(r, 50));
-const { THREE, W, group } = window.__app;
+const { THREE, W, group, registerInteractable } = window.__app;
+const reg = cfg => registerInteractable?.(cfg);
+const drInMat = new THREE.MeshStandardMaterial({ color: '#d5c8ba', roughness: 0.74, metalness: 0.02 });
 
 const std = (color, roughness = 0.72, metalness = 0.03) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 const add = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
@@ -97,17 +99,58 @@ const PARAMETRIC = {
       if (sx === 0 && sz > 0) continue;
       add(g, new THREE.CylinderGeometry(0.015, 0.011, legH, 12), bronze, sx, legH / 2, sz);
     }
-    // lower 4-drawer storage carcass (2 columns x 2 deep drawers)
-    const dCy = legH + drawH / 2;
-    box(g, w, drawH, d - 0.01, cash, 0, dCy, -0.005);
-    // 4 spacious matte cashmere drawer fronts with slim bronze bar pulls
+    // HOLLOW lower 4-drawer storage carcass (2 columns x 2 deep stocked drawers)
+    const dCy = legH + drawH / 2, cT = 0.018;
+    box(g, w, drawH, 0.016, cash, 0, dCy, -d / 2 + 0.008);                              // back panel
+    box(g, w, cT, d - 0.016, cash, 0, legH + cT / 2, -0.008);                           // bottom deck
+    box(g, w, cT, d - 0.016, cash, 0, legH + drawH - cT / 2, -0.008);                   // top deck under cubbies
+    for (const sx of [-w / 2 + cT / 2, 0, w / 2 - cT / 2])
+      box(g, cT, drawH, d - 0.016, cash, sx, dCy, -0.008);                              // outer & center dividers
+    // 4 spacious matte cashmere drawer fronts with slim bronze bar pulls — EACH slides out stocked with folded clothes & linens!
     const colW = (w - 0.024) / 2, rowH = (drawH - 0.018) / 2;
+    const dLabels = [['Dresser Bottom-Left Drawer', 'Dresser Top-Left Drawer'], ['Dresser Bottom-Right Drawer', 'Dresser Top-Right Drawer']];
+    const navyF = std('#2c3a4f', 0.92), slateF = std('#5c636e', 0.92), oatF = std('#dfd3c3', 0.94), charcF = std('#2b2c30', 0.90);
     for (let c = 0; c < 2; c++) for (let r = 0; r < 2; r++) {
       const dx = (c === 0 ? -1 : 1) * (colW / 2 + 0.004);
       const dy = legH + 0.006 + rowH / 2 + r * (rowH + 0.006);
-      box(g, colW - 0.006, rowH - 0.006, 0.016, cash, dx, dy, d / 2 - 0.004);
-      box(g, colW - 0.002, 0.004, 0.006, groove, dx, dy - rowH / 2, d / 2 + 0.002);
-      box(g, 0.14, 0.010, 0.014, bronze, dx, dy + rowH * 0.24, d / 2 + 0.012);
+      const dr = new THREE.Group(); dr.position.set(dx, dy, d / 2 - 0.004);
+      box(dr, colW - 0.006, rowH - 0.006, 0.016, cash, 0, 0, 0);
+      box(dr, colW - 0.002, 0.004, 0.006, groove, 0, -rowH / 2, 0.006);
+      box(dr, 0.14, 0.010, 0.014, bronze, 0, rowH * 0.24, 0.016);
+      const bd = d - 0.08;
+      box(dr, colW - 0.04, 0.012, bd, drInMat, 0, -rowH / 2 + 0.016, -bd / 2 - 0.008);
+      box(dr, 0.012, rowH * 0.65, bd, drInMat, -colW / 2 + 0.026, -0.015, -bd / 2 - 0.008);
+      box(dr, 0.012, rowH * 0.65, bd, drInMat, colW / 2 - 0.026, -0.015, -bd / 2 - 0.008);
+      box(dr, colW - 0.04, rowH * 0.65, 0.012, drInMat, 0, -0.015, -bd - 0.002);
+      const y0 = -rowH / 2 + 0.022, zM = -bd / 2 - 0.008;
+      if (c === 0 && r === 1) {
+        // Top-Left: sock & tee organizers (rolled socks + folded white/cream tees)
+        box(dr, 0.30, 0.008, bd - 0.04, felt, -0.19, y0 + 0.004, zM);
+        for (let sx = 0; sx < 4; sx++) for (let sz = 0; sz < 3; sz++)
+          add(dr, new THREE.CylinderGeometry(0.024, 0.024, 0.075, 10), sx % 2 === 0 ? charcF : cream, -0.29 + sx * 0.068, y0 + 0.042, zM - 0.08 + sz * 0.08);
+        for (let k = 0; k < 3; k++)
+          add(dr, new RoundedBoxGeometry(0.24, 0.028, 0.22, 2, 0.010), k === 1 ? oatF : cream, 0.16, y0 + 0.016 + k * 0.030, zM);
+      } else if (c === 0 && r === 0) {
+        // Bottom-Left: chunky folded knitwear (olive, camel, terracotta, cream)
+        const knits = [olive, camel, terra, cream];
+        for (let col = 0; col < 2; col++) for (let k = 0; k < 3; k++)
+          add(dr, new RoundedBoxGeometry(0.31, 0.034, 0.26, 3, 0.014), knits[(col * 2 + k) % 4], col === 0 ? -0.18 : 0.18, y0 + 0.018 + k * 0.036, zM);
+      } else if (c === 1 && r === 1) {
+        // Top-Right: folded loungewear + watch/accessory tray
+        for (let k = 0; k < 3; k++)
+          add(dr, new RoundedBoxGeometry(0.28, 0.030, 0.24, 3, 0.012), k === 0 ? navyF : (k === 1 ? slateF : oatF), -0.18, y0 + 0.016 + k * 0.032, zM);
+        box(dr, 0.24, 0.036, 0.18, walnut, 0.18, y0 + 0.018, zM);
+        for (let wI = 0; wI < 3; wI++)
+          add(dr, new THREE.CylinderGeometry(0.022, 0.022, 0.016, 14), wI === 1 ? bronze : std('#cfd4dc', 0.22, 0.85), 0.11 + wI * 0.07, y0 + 0.042, zM);
+      } else {
+        // Bottom-Right: crisp folded bedsheets & spare pillowcases
+        for (let k = 0; k < 3; k++)
+          add(dr, new RoundedBoxGeometry(0.34, 0.036, 0.27, 3, 0.014), k === 1 ? cash : cream, -0.17, y0 + 0.019 + k * 0.038, zM);
+        for (let k = 0; k < 2; k++)
+          add(dr, new RoundedBoxGeometry(0.28, 0.042, 0.24, 3, 0.015), k === 0 ? camel : terra, 0.19, y0 + 0.022 + k * 0.044, zM);
+      }
+      g.add(dr);
+      reg({ mesh: dr, pivot: dr, label: dLabels[c][r], kind: 'slideZ', openVal: d / 2 - 0.004 + 0.28, speed: 1.7 });
     }
     // upper twin open charger / media storage cubbies (y = legH + drawH .. h - topT)
     const cY0 = legH + drawH, cCy = cY0 + cubbyH / 2;
@@ -146,13 +189,34 @@ const PARAMETRIC = {
     const floatH = 0.24, bodyH = h - floatH, cy = floatH + bodyH / 2;
     const cashFlute = std('#d5c4b6', 0.70, 0.02), brass = std('#c6a477', 0.26, 0.84), blk = std('#1a1b1e', 0.35, 0.65);
     const opalGlow = new THREE.MeshStandardMaterial({ color: 0xfff8ee, emissive: 0xffd598, emissiveIntensity: 0.92, roughness: 0.35, metalness: 0.02 });
-    // sleek floating matte-cashmere drawer box with rounded modern corners & micro-fluted push-to-open front
-    add(g, new RoundedBoxGeometry(w, bodyH - 0.022, d - 0.012, 3, 0.012), cash, 0, cy - 0.011, -0.006);
+    // HOLLOW floating matte-cashmere drawer carcass + stocked micro-fluted push-to-open drawer!
+    const nBodyH = bodyH - 0.022, nCy = cy - 0.011;
+    box(g, w, nBodyH, 0.016, cash, 0, nCy, -d / 2 + 0.008);
+    box(g, w, 0.016, d - 0.024, cash, 0, floatH + 0.008, -0.012);
+    for (const sx of [-w / 2 + 0.008, w / 2 - 0.008]) box(g, 0.016, nBodyH, d - 0.024, cash, sx, nCy, -0.012);
+    const nsDr = new THREE.Group(); nsDr.position.set(0, cy - 0.012, d / 2 - 0.010);
+    const nsH = bodyH - 0.036, nsD = d - 0.07;
+    box(nsDr, w - 0.012, nsH, 0.014, cash, 0, 0, 0);
     const flutes = 14, fw = (w - 0.04) / flutes;
     for (let i = 0; i < flutes; i++)
-      box(g, fw * 0.54, bodyH - 0.048, 0.008, cashFlute, -(w - 0.04) / 2 + (i + 0.5) * fw, cy - 0.012, d / 2 - 0.003);
-    // razor-thin dark-bronze shadow finger-pull reveal along top of drawer + smoked-oak top slab
-    box(g, w - 0.02, 0.009, 0.012, bronze, 0, h - 0.028, d / 2 - 0.004);
+      box(nsDr, fw * 0.54, bodyH - 0.048, 0.008, cashFlute, -(w - 0.04) / 2 + (i + 0.5) * fw, 0, 0.007);
+    box(nsDr, w - 0.02, 0.009, 0.012, bronze, 0, (bodyH - 0.024) / 2 - 0.008, 0.006);
+    box(nsDr, w - 0.04, 0.012, nsD, drInMat, 0, -nsH / 2 + 0.014, -nsD / 2 - 0.007);
+    for (const sx of [-(w - 0.04) / 2 + 0.006, (w - 0.04) / 2 - 0.006])
+      box(nsDr, 0.012, nsH * 0.66, nsD, drInMat, sx, -0.014, -nsD / 2 - 0.007);
+    box(nsDr, w - 0.04, nsH * 0.66, 0.012, drInMat, 0, -0.014, -nsD - 0.001);
+    // Stocked nightstand items: paperback book, reading glasses, leather valet tray with watch, hand cream & USB-C cable
+    const ny0 = -nsH / 2 + 0.020, nzM = -nsD / 2 - 0.007;
+    box(nsDr, 0.135, 0.024, 0.195, olive, -0.095, ny0 + 0.012, nzM);
+    box(nsDr, 0.128, 0.019, 0.188, cream, -0.092, ny0 + 0.012, nzM);
+    for (const lx of [-0.115, -0.065]) add(nsDr, new THREE.TorusGeometry(0.019, 0.003, 8, 16).rotateX(Math.PI / 2), espresso, lx, ny0 + 0.028, nzM + 0.02);
+    box(nsDr, 0.018, 0.004, 0.004, espresso, -0.09, ny0 + 0.028, nzM + 0.02);
+    box(nsDr, 0.14, 0.018, 0.11, espressoFab, 0.095, ny0 + 0.009, nzM - 0.04);
+    add(nsDr, new THREE.CylinderGeometry(0.020, 0.020, 0.012, 14), brass, 0.095, ny0 + 0.022, nzM - 0.04);
+    add(nsDr, new THREE.CylinderGeometry(0.016, 0.022, 0.11, 12).rotateZ(Math.PI / 2), cream, 0.095, ny0 + 0.018, nzM + 0.055);
+    add(nsDr, new THREE.TorusGeometry(0.032, 0.004, 8, 18).rotateX(Math.PI / 2), blk, 0.095, ny0 + 0.006, nzM + 0.105);
+    g.add(nsDr);
+    reg({ mesh: nsDr, pivot: nsDr, label: 'Nightstand Drawer', kind: 'slideZ', openVal: d / 2 - 0.010 + 0.22, speed: 1.6 });
     add(g, new RoundedBoxGeometry(w + 0.008, 0.022, d + 0.008, 3, 0.006), walnut, 0, h - 0.011, 0);
     // soft warm recessed LED underglow strip underneath the floating nightstand
     const ul = box(g, w - 0.08, 0.007, 0.012, ledWarm, 0, floatH - 0.004, -d / 2 + 0.04); ul.castShadow = false;
@@ -173,21 +237,77 @@ const PARAMETRIC = {
   },
   'sliding-wardrobe'(p) {                            // HUGE floor-to-ceiling (268 cm!) mirrored sliding-door wardrobe on bathroom wall
     const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, H = p.dims_mm.h / 1000, g = new THREE.Group();
-    // full floor-to-ceiling matte cashmere carcass + sleek top cornice & bottom sliding track
-    box(g, w, H, d - 0.04, cash, 0, H / 2, -0.02);
+    // full floor-to-ceiling matte cashmere carcass with stocked hanging clothes, folded sweaters, shoes, luggage & storage bins!
+    box(g, w, H, 0.020, std('#453d37', 0.8), 0, H / 2, -d / 2 + 0.01);
+    for (const sx of [-w / 2 + 0.012, -w / 6, w / 6, w / 2 - 0.012]) box(g, 0.024, H - 0.09, d - 0.06, cash, sx, H / 2, -0.03);
+    for (const sy of [0.42, 0.84, 1.88, 2.28]) box(g, w - 0.04, 0.022, d - 0.09, walnut, 0, sy, -0.04);
+    add(g, new THREE.CylinderGeometry(0.014, 0.014, w - 0.08, 12).rotateZ(Math.PI / 2), bronze, 0, 1.76, -0.02);
+    // Hanging shirts, blazers & knit cardigans across all 3 bays (clear of dividers and sliding doors!)
+    const gCols = [cream, cash, olive, std('#2c3a4f', 0.9), std('#2c2d31', 0.88), camel, terra, std('#8d99a6', 0.9), espressoFab];
+    const bayCenters = [-w / 3, 0, w / 3];
+    for (let b = 0; b < 3; b++) {
+      const bx0 = bayCenters[b];
+      for (let k = 0; k < 6; k++) {
+        const gx = bx0 - 0.23 + k * 0.092;
+        const gLen = 0.62 + ((b * 5 + k) % 3) * 0.09;
+        const gMat = gCols[(b * 4 + k) % gCols.length];
+        box(g, 0.010, 0.06, 0.34, bronze, gx, 1.72, -0.02);                                    // slim hanger shoulder bar
+        add(g, new RoundedBoxGeometry(0.052, gLen, 0.38, 2, 0.014), gMat, gx, 1.70 - gLen / 2, -0.02);
+      }
+      // Mid-lower shelf (y = 0.431..0.83): folded sweater & denim stacks + woven linen storage boxes
+      if (b !== 1) {
+        for (const ox of [-0.15, 0.15]) {
+          for (let s = 0; s < 4; s++)
+            add(g, new RoundedBoxGeometry(0.25, 0.056, 0.34, 2, 0.016), gCols[(b + s + (ox > 0 ? 3 : 0)) % gCols.length], bx0 + ox, 0.46 + s * 0.060, -0.04);
+        }
+      } else {
+        for (const ox of [-0.15, 0.15]) {
+          add(g, new RoundedBoxGeometry(0.26, 0.22, 0.38, 2, 0.014), camel, bx0 + ox, 0.54, -0.04);
+          box(g, 0.08, 0.018, 0.010, bronze, bx0 + ox, 0.57, 0.152);
+        }
+      }
+      // Floor deck (y = 0.045..0.41): pairs of sneakers, boots & stacked shoeboxes
+      const shoeM = b === 0 ? cream : (b === 1 ? espresso : std('#24262b', 0.65));
+      for (let pIdx = 0; pIdx < 2; pIdx++) {
+        const px = bx0 - 0.16 + pIdx * 0.22;
+        for (const f of [-0.042, 0.042]) {
+          add(g, new RoundedBoxGeometry(0.072, b === 1 ? 0.14 : 0.085, 0.25, 2, 0.016), shoeM, px + f, 0.045 + (b === 1 ? 0.07 : 0.042), -0.02);
+          box(g, 0.074, 0.020, 0.256, cream, px + f, 0.055, -0.02);
+        }
+      }
+      box(g, 0.18, 0.12, 0.30, std('#e9e0d4', 0.8), bx0 + 0.19, 0.105, -0.05);
+      box(g, 0.18, 0.12, 0.30, std('#d8cab8', 0.8), bx0 + 0.19, 0.227, -0.05);
+      // Upper shelf 1 (y = 1.89..2.27): woven storage bins & folded guest blankets
+      if (b === 0) {
+        add(g, new RoundedBoxGeometry(0.48, 0.24, 0.38, 3, 0.03), cream, bx0, 2.02, -0.04);
+        add(g, new RoundedBoxGeometry(0.44, 0.10, 0.35, 3, 0.025), terra, bx0, 2.18, -0.04);
+      } else {
+        for (const ox of [-0.15, 0.15]) {
+          add(g, new RoundedBoxGeometry(0.26, 0.25, 0.38, 2, 0.014), std('#cbb7a4', 0.9), bx0 + ox, 2.02, -0.04);
+          box(g, 0.07, 0.016, 0.010, espresso, bx0 + ox, 2.04, 0.152);
+        }
+      }
+      // Top shelf (y = 2.29..2.63): hard-shell carry-on suitcase, weekend duffle & seasonal boxes
+      if (b === 0) add(g, new RoundedBoxGeometry(0.50, 0.26, 0.36, 3, 0.03), olive, bx0, 2.43, -0.04);
+      else if (b === 1) add(g, new RoundedBoxGeometry(0.52, 0.24, 0.34, 4, 0.05), espressoFab, bx0, 2.42, -0.04);
+      else for (const ox of [-0.14, 0.14]) box(g, 0.24, 0.22, 0.36, cash, bx0 + ox, 2.41, -0.04);
+    }
     box(g, w + 0.01, 0.045, d + 0.01, bronze, 0, H - 0.022, 0);
     box(g, w + 0.01, 0.045, d + 0.01, bronze, 0, 0.022, 0);
-    // 3 huge full-height mirrored sliding doors slightly staggered in Z on dual tracks!
+    // 3 huge full-height mirrored sliding doors on dual tracks — EACH slides smoothly left/right!
     const nDoors = 3, dw = w / nDoors, dh = H - 0.095;
+    const wNames = ['Wardrobe Left Sliding Door', 'Wardrobe Center Sliding Door', 'Wardrobe Right Sliding Door'];
+    const wSlides = [dw * 0.92, -dw * 0.92, -dw * 0.92];
     for (let i = 0; i < nDoors; i++) {
       const dx = -w / 2 + (i + 0.5) * dw;
-      const dz = d / 2 - (i % 2 === 0 ? 0.014 : 0.032);
-      // slim bronze aluminum perimeter frame
-      box(g, dw + 0.012, dh, 0.016, bronze, dx, H / 2, dz);
-      // huge reflective mirror panel covering the entire door!
-      const mp = box(g, dw - 0.036, dh - 0.04, 0.004, mirrorMat, dx, H / 2, dz + 0.009); mp.castShadow = false;
-      // subtle slim vertical dark-bronze handle profile on door edge
-      box(g, 0.018, dh, 0.022, bronze, dx - dw / 2 + 0.012, H / 2, dz + 0.004);
+      const dz = d / 2 - (i % 2 === 0 ? 0.014 : 0.034);
+      const dGrp = new THREE.Group(); dGrp.position.set(dx, H / 2, dz);
+      box(dGrp, dw + 0.012, dh, 0.016, bronze, 0, 0, 0);
+      const mp = box(dGrp, dw - 0.036, dh - 0.04, 0.004, mirrorMat, 0, 0, 0.009);
+      mp.castShadow = false; mp.userData.noReflector = true;
+      box(dGrp, 0.018, dh, 0.022, bronze, -dw / 2 + 0.012, 0, 0.004);
+      g.add(dGrp);
+      reg({ mesh: dGrp, pivot: dGrp, label: wNames[i], kind: 'slideX', openVal: dx + wSlides[i], speed: 1.8 });
     }
     return g;
   },

@@ -3,7 +3,9 @@
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const PIECES = [{"id": "k5-l-kitchen", "product": "Bucătărie custom în L integrată Shaker crem-alb, decupată la milimetru după stâlpii și peretele ferestrei: turn centrală termică închis până în blat (țevi ascunse complet), frigider, cuptor/plită/hotă, mașină de spălat vase integrată & chiuvetă sub fereastră (desenată din cod)", "kind": "kitchen-L", "x": 3.7572, "y": 9.2486, "rot_deg": 0, "placement": "origin at exact Room 5 NW wall-plane intersection (x 3.7572, y 9.2486): main 3.120 m run goes east along Living Room wall flush to NE pillar (x 6.8772); custom-scribed 2.398 m west return conforms flush to the west window wall and wraps seamlessly around both NW and SW structural pillars all the way to the south wall (y 6.8506); full countertop-to-crown NW boiler cabinet conceals boiler and all pipes", "dims_mm": {"w": 3120, "d": 2398, "h": 2520}}, {"id": "k5-fold-table", "product": "Masă pliabilă de perete (120×60 cm extinsă / 7 cm pliată) cu console metalice negre rabatabile, blat efect marmură asortat, poliță decorativă & 2 scaune pliabile moderne pe peretele spre birou", "kind": "fold-table", "x": 5.95, "y": 6.852, "rot_deg": 180, "placement": "mounted flush on south kitchen wall (shared with My Office, y 6.85), centered at x 5.95 (x 5.35..6.55), extends 60 cm north when unfolded (clears kitchen doorway at y 7.54 and relocated vertical radiator at x 4.72) and folds flat against the wall with 2 folding chairs", "dims_mm": {"w": 1200, "d": 600, "h": 750}}];
 while (!window.__ready) await new Promise(r => setTimeout(r, 50));
-const { THREE, W, group } = window.__app;
+const { THREE, W, group, registerInteractable } = window.__app;
+const reg = cfg => registerInteractable?.(cfg);
+const drawerInMat = new THREE.MeshStandardMaterial({ color: '#d8cec1', roughness: 0.72, metalness: 0.02 });
 
 const std = (color, roughness = 0.62, metalness = 0.05) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 const add = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
@@ -48,32 +50,75 @@ const subwayMat = (() => {
   return new THREE.MeshStandardMaterial({ map: tx, roughness: 0.35 });
 })();
 
-// Shaker front facing +z (for north wall run)
-function shakerZ(g, x, y, z, w, h, horizPull = false, pullSide = 1) {
-  box(g, w - 0.006, h - 0.006, 0.018, cream, x, y, z);
-  box(g, w - 0.08, h - 0.08, 0.006, creamRecess, x, y, z + 0.008);
-  if (horizPull) {
-    box(g, 0.14, 0.012, 0.012, black, x, y + h * 0.26, z + 0.024);
-    for (const s of [-0.055, 0.055]) box(g, 0.01, 0.01, 0.018, black, x + s, y + h * 0.26, z + 0.014);
+// Interactive Shaker front facing +z (for north wall run): supports hinged doors, tilt-down/up flaps & sliding drawers!
+function shakerZ(g, x, y, z, w, h, horizPull = false, pullSide = 1, act = null) {
+  const piv = new THREE.Group();
+  let ox = 0, oy = 0;
+  if (act?.kind === 'hingeY') {
+    const hSide = act.hingeSide ?? -pullSide; // hinge opposite the handle
+    piv.position.set(x + hSide * (w / 2), y, z);
+    ox = -hSide * (w / 2);
+  } else if (act?.kind === 'hingeX') {
+    const hY = act.hingeTop ? h / 2 : -h / 2;
+    piv.position.set(x, y + hY, z);
+    oy = -hY;
   } else {
-    const hx = x + pullSide * (w / 2 - 0.045);
-    box(g, 0.012, 0.14, 0.012, black, hx, y, z + 0.024);
-    for (const s of [-0.055, 0.055]) box(g, 0.01, 0.01, 0.018, black, hx, y + s, z + 0.014);
+    piv.position.set(x, y, z);
   }
+  box(piv, w - 0.006, h - 0.006, 0.018, cream, ox, oy, 0);
+  box(piv, w - 0.08, h - 0.08, 0.006, creamRecess, ox, oy, 0.008);
+  if (act?.kind === 'slideZ') {
+    // Realistic inner drawer box that glides out with the front!
+    const bd = act.depth || 0.42;
+    box(piv, w - 0.05, 0.014, bd, drawerInMat, ox, oy - h / 2 + 0.022, -bd / 2 - 0.009);
+    box(piv, 0.014, h * 0.65, bd, drawerInMat, ox - w / 2 + 0.032, oy - h * 0.12, -bd / 2 - 0.009);
+    box(piv, 0.014, h * 0.65, bd, drawerInMat, ox + w / 2 - 0.032, oy - h * 0.12, -bd / 2 - 0.009);
+    box(piv, w - 0.05, h * 0.65, 0.014, drawerInMat, ox, oy - h * 0.12, -bd - 0.002);
+  }
+  if (horizPull) {
+    box(piv, 0.14, 0.012, 0.012, black, ox, oy + h * 0.26, 0.024);
+    for (const s of [-0.055, 0.055]) box(piv, 0.01, 0.01, 0.018, black, ox + s, oy + h * 0.26, 0.014);
+  } else {
+    const hx = ox + pullSide * (w / 2 - 0.045);
+    box(piv, 0.012, 0.14, 0.012, black, hx, oy, 0.024);
+    for (const s of [-0.055, 0.055]) box(piv, 0.01, 0.01, 0.018, black, hx, oy + s, 0.014);
+  }
+  g.add(piv);
+  if (act) reg({ mesh: piv, pivot: piv, label: act.label, kind: act.kind, openVal: act.openVal, speed: act.speed ?? 4.6 });
+  return piv;
 }
 
-// Shaker front facing +x (for west window leg, facing east into the kitchen)
-function shakerX(g, x, y, z, d, h, horizPull = false, pullSide = 1) {
-  box(g, 0.018, h - 0.006, d - 0.006, cream, x, y, z);
-  box(g, 0.006, h - 0.08, d - 0.08, creamRecess, x + 0.008, y, z);
-  if (horizPull) {
-    box(g, 0.012, 0.012, 0.14, black, x + 0.024, y + h * 0.26, z);
-    for (const s of [-0.055, 0.055]) box(g, 0.018, 0.01, 0.01, black, x + 0.014, y + h * 0.26, z + s);
+// Interactive Shaker front facing +x (for west window leg, facing east into the kitchen)
+function shakerX(g, x, y, z, d, h, horizPull = false, pullSide = 1, act = null) {
+  const piv = new THREE.Group();
+  let oz = 0;
+  if (act?.kind === 'hingeY') {
+    const hSide = act.hingeSide ?? -pullSide;
+    piv.position.set(x, y, z + hSide * (d / 2));
+    oz = -hSide * (d / 2);
   } else {
-    const hz = z + pullSide * (d / 2 - 0.045);
-    box(g, 0.012, 0.14, 0.012, black, x + 0.024, y, hz);
-    for (const s of [-0.055, 0.055]) box(g, 0.018, 0.01, 0.01, black, x + 0.014, y + s, hz);
+    piv.position.set(x, y, z);
   }
+  box(piv, 0.018, h - 0.006, d - 0.006, cream, 0, 0, oz);
+  box(piv, 0.006, h - 0.08, d - 0.08, creamRecess, 0.008, 0, oz);
+  if (act?.kind === 'slideX') {
+    const bd = act.depth || 0.42;
+    box(piv, bd, 0.014, d - 0.05, drawerInMat, -bd / 2 - 0.009, -h / 2 + 0.022, oz);
+    box(piv, bd, h * 0.65, 0.014, drawerInMat, -bd / 2 - 0.009, -h * 0.12, oz - d / 2 + 0.032);
+    box(piv, bd, h * 0.65, 0.014, drawerInMat, -bd / 2 - 0.009, -h * 0.12, oz + d / 2 - 0.032);
+    box(piv, 0.014, h * 0.65, d - 0.05, drawerInMat, -bd - 0.002, -h * 0.12, oz);
+  }
+  if (horizPull) {
+    box(piv, 0.012, 0.012, 0.14, black, 0.024, h * 0.26, oz);
+    for (const s of [-0.055, 0.055]) box(piv, 0.018, 0.01, 0.01, black, 0.014, h * 0.26, oz + s);
+  } else {
+    const hz = oz + pullSide * (d / 2 - 0.045);
+    box(piv, 0.012, 0.14, 0.012, black, 0.024, 0, hz);
+    for (const s of [-0.055, 0.055]) box(piv, 0.018, 0.01, 0.01, black, 0.014, s, hz);
+  }
+  g.add(piv);
+  if (act) reg({ mesh: piv, pivot: piv, label: act.label, kind: act.kind, openVal: act.openVal, speed: act.speed ?? 4.6 });
+  return piv;
 }
 
 const PARAMETRIC = {
@@ -99,10 +144,25 @@ const PARAMETRIC = {
     const frW = 0.64, frX = northLen - frW / 2;   // Integrated built-in tall fridge/freezer tower at east end (x: 2.48 .. 3.12)
     const workLen = northLen - frW;               // 2.48 m worktop along north wall (x: 0 .. 2.48)
 
-    // Plinth & base carcass notched cleanly around NW pillar (lx: 0..0.118, lz: 0..0.320)
+    // Plinth & HOLLOW base carcass along north wall (back panel, bottom deck, bay dividers — zero solid walls blocking doors/drawers!)
+    const cabIn = std('#e3dcd2', 0.68, 0.02);
+    const inox = std('#aeb5be', 0.28, 0.85);
+    const ovenDark = std('#1c1e22', 0.55, 0.35);
+    const fridgeWhite = std('#f3f7fa', 0.24, 0.05);
+    const fridgeLed = new THREE.MeshBasicMaterial({ color: 0xe6f4ff, toneMapped: false });
+    const glassShelf = new THREE.MeshPhysicalMaterial({ color: 0xdff2fa, roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.42 });
+    const woodTray = std('#b08d67', 0.56, 0.03);
+    const dishWhite = std('#f8f6f2', 0.22, 0.04);
+    const panBlack = std('#23252a', 0.38, 0.65);
+
     box(g, workLen - nwX, toe, D - 0.06, std('#202124', 0.7), nwX + (workLen - nwX) / 2, toe / 2, D / 2 - 0.03);
-    box(g, workLen - nwX, baseH, nwZ - 0.002, cream, nwX + (workLen - nwX) / 2, toe + baseH / 2, (nwZ - 0.002) / 2 + 0.001);
-    box(g, workLen - 0.002, baseH, D - 0.02 - nwZ, cream, 0.002 + (workLen - 0.002) / 2, toe + baseH / 2, nwZ + (D - 0.02 - nwZ) / 2);
+    // hollow north base shell: bottom floor deck + rear backing + vertical bay dividers
+    box(g, workLen - nwX, 0.018, D - 0.03, cabIn, nwX + (workLen - nwX) / 2, toe + 0.009, (D - 0.03) / 2);
+    box(g, workLen - nwX, baseH, 0.016, cabIn, nwX + (workLen - nwX) / 2, toe + baseH / 2, 0.008);
+    for (const dx of [0.66, 1.26, 1.88, workLen - 0.009]) box(g, 0.018, baseH, D - 0.03, cabIn, dx, toe + baseH / 2, (D - 0.03) / 2);
+    // NW dead-corner filler side box (x: 0..0.64, z: 0..0.60)
+    box(g, 0.64 - nwX, baseH, nwZ - 0.002, cream, nwX + (0.64 - nwX) / 2, toe + baseH / 2, (nwZ - 0.002) / 2 + 0.001);
+    box(g, 0.64, baseH, D - 0.02 - nwZ, cream, 0.32, toe + baseH / 2, nwZ + (D - 0.02 - nwZ) / 2);
 
     // Continuous marble countertop along north wall, precision-notched around NW pillar (zero clipping!)
     box(g, workLen - nwX + 0.008, cntT, nwZ - 0.002, marbleMat, nwX + (workLen - nwX + 0.008) / 2, cntY + cntT / 2, (nwZ - 0.002) / 2 + 0.001);
@@ -113,107 +173,232 @@ const PARAMETRIC = {
     box(g, bsLen, upY0 - topY + 0.02, 0.014, subwayMat, Dw + bsLen / 2, (topY + upY0) / 2, 0.007);
     box(g, bsLen - 0.04, 0.008, 0.014, ledWarm, Dw + bsLen / 2, upY0 - 0.004, 0.08);
 
-    // A) NW CORNER FULL-HEIGHT INTEGRATED BOILER TOWER (x: 0 .. 0.62, z: 0 .. 0.36, y: topY .. upY0 + upH):
-    // Connects seamlessly from the marble countertop all the way to the crown moulding, flush with the upper cabinets (upD = 0.36 m)
-    // and flush with the west wall & NW pillar — completely enclosing the boiler and hiding ALL pipes!
+    // A) NW CORNER HOLLOW INTEGRATED BOILER TOWER (x: 0 .. 0.62, z: 0 .. 0.36):
+    // Hollow back/side walls so swinging open the upper & lower doors reveals the real boiler, flue & copper pipes!
     const bW = Dw, bD = upD;
-    const bLowerH = upY0 - topY;                  // 0.594 m enclosed pipe-service lower box (0.886 .. 1.480 m)
-    const bTotalH = (upY0 + upH) - topY;          // 1.554 m full countertop-to-crown tower height
+    const bLowerH = upY0 - topY;
+    const bTotalH = (upY0 + upH) - topY;
     const bCyFull = topY + bTotalH / 2;
     const bCyLow = topY + bLowerH / 2;
     const uCy = upY0 + upH / 2;
-
-    // Carcass notched cleanly around NW pillar (lx: 0..0.118, lz: 0..0.320) so it wraps flush to west & north walls
-    box(g, bW - nwX, bTotalH, nwZ - 0.002, cream, nwX + (bW - nwX) / 2, bCyFull, (nwZ - 0.002) / 2 + 0.001);
-    box(g, bW - 0.002, bTotalH, bD - nwZ - 0.014, cream, 0.002 + (bW - 0.002) / 2, bCyFull, nwZ + (bD - nwZ - 0.014) / 2);
-    // Clean east side closing panel from countertop to top of upper cabinets (flush at x = Dw = 0.62)
+    box(g, bW - nwX, bTotalH, 0.016, cabIn, nwX + (bW - nwX) / 2, bCyFull, 0.008);
     box(g, 0.02, bTotalH, bD, cream, bW - 0.01, bCyFull, bD / 2);
-    // Scribed west front-edge filler strip bridging cleanly to the west wall right past the NW pillar
     box(g, 0.02, bTotalH, bD - nwZ, cream, 0.012, bCyFull, nwZ + (bD - nwZ) / 2);
+    box(g, bW - 0.04, 0.016, bD - 0.04, cabIn, bW / 2, upY0, (bD - 0.04) / 2);
 
-    // Concealed internal boiler & pipes tucked safely INSIDE the closed enclosure (not visible from the room)
+    // Detailed internal condensing boiler, glowing display, brass valves & copper/gas pipes inside hollow enclosure!
     add(g, new RoundedBoxGeometry(0.38, 0.68, 0.24, 2, 0.012), whiteGloss, 0.36, upY0 + 0.50, 0.15);
-    add(g, new THREE.CylinderGeometry(0.048, 0.048, 0.20, 14), whiteGloss, 0.36, upY0 + 0.90, 0.15);
-    for (const [px, mat] of [[0.26, copper], [0.31, steel], [0.36, std('#e0b330', 0.4, 0.6)], [0.41, copper], [0.46, steel]])
+    box(g, 0.11, 0.055, 0.006, ledBlue, 0.36, upY0 + 0.34, 0.272);
+    add(g, new THREE.CylinderGeometry(0.048, 0.048, 0.22, 14), whiteGloss, 0.36, upY0 + 0.90, 0.15);
+    for (const [px, mat] of [[0.26, copper], [0.31, steel], [0.36, std('#e0b330', 0.4, 0.6)], [0.41, copper], [0.46, steel]]) {
       add(g, new THREE.CylinderGeometry(0.010, 0.010, bLowerH + 0.16, 10), mat, px, topY + (bLowerH + 0.16) / 2, 0.14);
+      add(g, new THREE.CylinderGeometry(0.016, 0.016, 0.024, 10), std('#c9a24b', 0.3, 0.8), px, topY + 0.32, 0.14);
+    }
 
-    // Upper boiler Shaker door (y: 1.48 .. 2.44, flush at z = upD = 0.36 m with adjacent upper cabinets!)
-    shakerZ(g, bW / 2, uCy, bD, bW - 0.004, upH, false, 1);
-    // Subtle slim recessed ventilation grille slots at very top of boiler cabinet face for realistic condensing-boiler airflow
-    for (let v = 0; v < 3; v++) box(g, 0.34, 0.006, 0.022, std('#4a4845', 0.8), bW / 2, upY0 + upH - 0.022 - v * 0.012, bD + 0.002);
-    // Lower pipe-enclosure removable Shaker service door resting flush on the marble countertop (y: 0.886 .. 1.480 m) — ZERO pipes visible!
-    shakerZ(g, bW / 2, bCyLow, bD, bW - 0.004, bLowerH, false, 1);
+    // Upper boiler Shaker door & Lower pipe service door
+    const boilUpDoor = shakerZ(g, bW / 2, uCy, bD, bW - 0.004, upH, false, 1, { label: 'Boiler Upper Cabinet', kind: 'hingeY', hingeSide: -1, openVal: -Math.PI * 0.56 });
+    for (let v = 0; v < 3; v++) box(boilUpDoor, 0.34, 0.006, 0.022, std('#4a4845', 0.8), (bW - 0.004) / 2, upH / 2 - 0.022 - v * 0.012, 0.002);
+    shakerZ(g, bW / 2, bCyLow, bD, bW - 0.004, bLowerH, false, 1, { label: 'Boiler Pipe Service Door', kind: 'hingeY', hingeSide: -1, openVal: -Math.PI * 0.56 });
 
-    // Small 4 cm L-corner filler stile on north base (x: 0.62 .. 0.66) so dishwasher door clears west-run handles
+    // Small 4 cm L-corner filler stile on north base
     box(g, 0.04, baseH, 0.02, cream, Dw + 0.02, toe + baseH / 2, D - 0.008);
 
-    // B) INTEGRATED DISHWASHER (x: 0.66 .. 1.26 — right next to the under-window sink!)
+    // B) INTEGRATED DISHWASHER (x: 0.66 .. 1.26) — HOLLOW stainless tub + lower & upper racks loaded with plates & glasses!
     const dwX = 0.96;
-    shakerZ(g, dwX, toe + baseH / 2, D - 0.008, 0.596, baseH, true);
-    box(g, 0.56, 0.012, 0.006, chrome, dwX, toe + baseH - 0.006, D + 0.002);
+    box(g, 0.56, 0.016, D - 0.08, inox, dwX, toe + 0.02, D / 2 - 0.02);
+    box(g, 0.56, baseH - 0.04, 0.014, inox, dwX, toe + baseH / 2, 0.04);
+    for (const sx of [-0.275, 0.275]) box(g, 0.012, baseH - 0.04, D - 0.08, inox, dwX + sx, toe + baseH / 2, D / 2 - 0.02);
+    // Lower plate rack + 7 standing ceramic dinner plates
+    box(g, 0.50, 0.012, 0.44, std('#6c7480', 0.4, 0.6), dwX, toe + 0.14, 0.30);
+    for (let i = 0; i < 7; i++) add(g, new THREE.CylinderGeometry(0.11, 0.11, 0.010, 18).rotateZ(Math.PI / 2), dishWhite, dwX - 0.18 + i * 0.06, toe + 0.26, 0.30);
+    // Upper rack + drinking glasses & bowls
+    box(g, 0.50, 0.012, 0.42, std('#6c7480', 0.4, 0.6), dwX, toe + 0.46, 0.29);
+    for (let i = 0; i < 4; i++) add(g, new THREE.CylinderGeometry(0.036, 0.032, 0.10, 14), glassShelf, dwX - 0.16 + i * 0.10, toe + 0.52, 0.24);
+    for (let i = 0; i < 3; i++) add(g, new THREE.CylinderGeometry(0.065, 0.045, 0.06, 16), dishWhite, dwX - 0.14 + i * 0.14, toe + 0.50, 0.39);
+    const dwPiv = shakerZ(g, dwX, toe + baseH / 2, D - 0.008, 0.596, baseH, true, 1, { label: 'Dishwasher Door', kind: 'hingeX', hingeTop: false, openVal: Math.PI * 0.42, speed: 3.4 });
+    box(dwPiv, 0.56, 0.012, 0.006, chrome, 0, baseH - 0.006, 0.010);
     const dwDot = add(g, new THREE.CircleGeometry(0.018, 16).rotateX(-Math.PI / 2), ledRed, dwX + 0.18, 0.004, D + 0.06);
     dwDot.castShadow = false;
 
-    // C) SHAKER 3-DRAWER BANK (x: 1.26 .. 1.88)
+    // C) SHAKER 3-DRAWER BANK (x: 1.26 .. 1.88 — STOCKED with pots/pans, bowls/mugs & oak cutlery organizer!)
     const drX = 1.57;
-    for (let r = 0; r < 3; r++) shakerZ(g, drX, toe + 0.125 + r * 0.25, D - 0.008, 0.614, 0.244, true);
+    const drNames = ['Kitchen Bottom Drawer (Pots & Pans)', 'Kitchen Middle Drawer (Bowls & Towels)', 'Kitchen Top Drawer (Cutlery)'];
+    for (let r = 0; r < 3; r++) {
+      const dr = shakerZ(g, drX, toe + 0.125 + r * 0.25, D - 0.008, 0.614, 0.244, true, 1, { label: drNames[r], kind: 'slideZ', openVal: D - 0.008 + 0.36, depth: 0.44, speed: 1.8 });
+      if (r === 2) {
+        // Top drawer: wooden cutlery organizer + metallic forks/knives/spoons + chef knife
+        box(dr, 0.52, 0.045, 0.38, woodTray, 0, -0.075, -0.22);
+        for (const sx of [-0.17, -0.05, 0.07, 0.19]) box(dr, 0.010, 0.048, 0.36, std('#8d6c4d', 0.6), sx, -0.072, -0.22);
+        for (let k = 0; k < 4; k++) {
+          const kx = -0.21 + k * 0.12;
+          for (let j = 0; j < 3; j++) box(dr, 0.012, 0.006, 0.19, chrome, kx + (j - 1) * 0.022, -0.046, -0.22);
+        }
+        box(dr, 0.028, 0.012, 0.11, black, 0.21, -0.045, -0.14);
+        box(dr, 0.032, 0.004, 0.18, chrome, 0.21, -0.045, -0.28);
+      } else if (r === 1) {
+        // Middle drawer: ceramic bowls, mugs & folded linen towels
+        for (const bx of [-0.16, 0.02]) for (let s = 0; s < 3; s++)
+          add(dr, new THREE.CylinderGeometry(0.075, 0.052, 0.042, 16), s === 1 ? std('#d4c2b2', 0.35) : dishWhite, bx, -0.08 + s * 0.028, -0.22);
+        for (let t = 0; t < 2; t++) add(dr, new RoundedBoxGeometry(0.18, 0.036, 0.28, 2, 0.01), t === 0 ? std('#e8dfd5', 0.9) : std('#c7b39e', 0.9), 0.18, -0.08 + t * 0.038, -0.22);
+      } else {
+        // Bottom drawer: cast-iron skillet + brushed stainless stockpot with lid!
+        add(dr, new THREE.CylinderGeometry(0.125, 0.11, 0.046, 22), panBlack, -0.13, -0.075, -0.23);
+        box(dr, 0.026, 0.014, 0.16, panBlack, -0.13, -0.06, -0.07);
+        add(dr, new THREE.CylinderGeometry(0.115, 0.11, 0.125, 22), inox, 0.13, -0.038, -0.23);
+        add(dr, new THREE.CylinderGeometry(0.118, 0.118, 0.010, 22), chrome, 0.13, 0.028, -0.23);
+        add(dr, new THREE.TorusGeometry(0.022, 0.005, 8, 16), chrome, 0.13, 0.042, -0.23);
+      }
+    }
 
-    // D) BUILT-IN OVEN & INDUCTION HOB (x: 1.88 .. 2.48)
+    // D) BUILT-IN OVEN & INDUCTION HOB (x: 1.88 .. 2.48 — HOLLOW illuminated oven cavity + wire rack + roasting pan!)
     const ovX = 2.18;
-    box(g, 0.595, 0.59, 0.024, black, ovX, toe + 0.44, D - 0.008);
-    box(g, 0.50, 0.36, 0.008, glassDark, ovX, toe + 0.39, D + 0.005);
-    box(g, 0.48, 0.018, 0.026, chrome, ovX, toe + 0.60, D + 0.018);
-    shakerZ(g, ovX, toe + 0.072, D - 0.008, 0.595, 0.138, true);
+    // Recessed hollow oven cavity
+    box(g, 0.56, 0.54, 0.016, ovenDark, ovX, toe + 0.44, 0.05);
+    box(g, 0.56, 0.016, D - 0.08, ovenDark, ovX, toe + 0.17, D / 2 - 0.02);
+    box(g, 0.56, 0.016, D - 0.08, ovenDark, ovX, toe + 0.70, D / 2 - 0.02);
+    for (const sx of [-0.272, 0.272]) box(g, 0.014, 0.54, D - 0.08, ovenDark, ovX + sx, toe + 0.44, D / 2 - 0.02);
+    // Warm oven light + chrome grill rack + roasting sheet inside!
+    const ovBulb = box(g, 0.07, 0.012, 0.05, ledWarm, ovX, toe + 0.688, 0.28); ovBulb.castShadow = false;
+    for (let i = -5; i <= 5; i++) box(g, 0.006, 0.006, 0.40, chrome, ovX + i * 0.046, toe + 0.36, 0.29);
+    box(g, 0.44, 0.024, 0.34, panBlack, ovX, toe + 0.375, 0.29);
+    const ovPiv = new THREE.Group(); ovPiv.position.set(ovX, toe + 0.145, D - 0.008);
+    box(ovPiv, 0.595, 0.59, 0.024, black, 0, 0.295, 0);
+    box(ovPiv, 0.50, 0.36, 0.008, glassDark, 0, 0.245, 0.013);
+    box(ovPiv, 0.48, 0.018, 0.026, chrome, 0, 0.455, 0.026);
+    g.add(ovPiv);
+    reg({ mesh: ovPiv, pivot: ovPiv, label: 'Oven Door', kind: 'hingeX', openVal: Math.PI * 0.44, speed: 3.4 });
+    const trayDr = shakerZ(g, ovX, toe + 0.072, D - 0.008, 0.595, 0.138, true, 1, { label: 'Under-Oven Baking Trays', kind: 'slideZ', openVal: D - 0.008 + 0.34, depth: 0.42, speed: 1.8 });
+    box(trayDr, 0.44, 0.012, 0.34, panBlack, 0, -0.042, -0.22);
+    box(trayDr, 0.42, 0.010, 0.32, inox, 0, -0.028, -0.22);
     // black glass induction hob on counter
     box(g, 0.58, 0.012, 0.52, black, ovX, topY + 0.006, D / 2);
     for (const [bx, bz] of [[-0.14, -0.11], [0.14, -0.11], [-0.14, 0.11], [0.14, 0.11]])
       add(g, new THREE.TorusGeometry(0.072, 0.005, 6, 20).rotateX(Math.PI / 2), std('#3b3f47', 0.4, 0.6), ovX + bx, topY + 0.014, D / 2 + bz);
 
-    // E) UPPER CABINETS ALONG NORTH WALL (x: 0.62 .. 2.48): Shaker + Black-Framed Smoked Glass Vitrine + Black Angled Hood!
-    // Shaker upper cabinet over dishwasher (x: 0.62 .. 1.26 — abuts flush against NW boiler tower!)
-    box(g, 0.64, upH, upD, cream, 0.94, uCy, upD / 2);
-    shakerZ(g, 0.94, uCy, upD, 0.634, upH, false, 1);
-    // signature BLACK-FRAMED SMOKED GLASS VITRINE (x: 1.26 .. 1.86) with warm interior LED
-    const vitX = 1.56, vitW = 0.60;
-    box(g, vitW, upH, upD - 0.02, std('#1d1e22', 0.6), vitX, uCy, (upD - 0.02) / 2);
-    for (const sy of [upY0 + 0.28, upY0 + 0.56, upY0 + 0.80]) box(g, vitW - 0.04, 0.012, upD - 0.06, glassDark, vitX, sy, upD / 2);
+    // E) UPPER CABINETS ALONG NORTH WALL (HOLLOW interiors with shelves, plates, glasses, mugs & ducting!)
+    // E1: Shaker upper dish cabinet (x: 0.62 .. 1.26)
+    const u1X = 0.94, u1W = 0.64;
+    box(g, u1W, upH, 0.016, cabIn, u1X, uCy, 0.008);
+    box(g, u1W, 0.018, upD, cream, u1X, upY0 + 0.009, upD / 2);
+    box(g, u1W, 0.018, upD, cream, u1X, upY0 + upH - 0.009, upD / 2);
+    for (const sx of [u1X - u1W / 2 + 0.009, u1X + u1W / 2 - 0.009]) box(g, 0.018, upH, upD, cream, sx, uCy, upD / 2);
+    for (const sy of [upY0 + 0.32, upY0 + 0.64]) box(g, u1W - 0.03, 0.018, upD - 0.03, cabIn, u1X, sy, (upD - 0.02) / 2);
+    // Stacked plates on bottom shelf + bowls & mugs on middle + glasses on top!
+    for (let s = 0; s < 5; s++) add(g, new THREE.CylinderGeometry(0.12, 0.10, 0.016, 18), dishWhite, u1X - 0.14, upY0 + 0.026 + s * 0.018, 0.18);
+    for (let s = 0; s < 4; s++) add(g, new THREE.CylinderGeometry(0.09, 0.075, 0.014, 16), std('#eae2d8', 0.25), u1X + 0.14, upY0 + 0.025 + s * 0.016, 0.18);
+    for (let m = 0; m < 4; m++) add(g, new THREE.CylinderGeometry(0.040, 0.036, 0.09, 14), m % 2 ? dishWhite : std('#947460', 0.45), u1X - 0.20 + m * 0.13, upY0 + 0.375, 0.18);
+    for (let m = 0; m < 5; m++) add(g, new THREE.CylinderGeometry(0.035, 0.030, 0.11, 14), glassShelf, u1X - 0.22 + m * 0.11, upY0 + 0.705, 0.18);
+    shakerZ(g, u1X, uCy, upD, 0.634, upH, false, 1, { label: 'Kitchen Upper Dish Cabinet', kind: 'hingeY', hingeSide: -1, openVal: -Math.PI * 0.56 });
+
+    // E2: HOLLOW BLACK-FRAMED SMOKED GLASS VITRINE (x: 1.26 .. 1.86) stocked with wine glasses, carafe & ceramics!
+    const vitX = 1.56, vitW = 0.60, vitDark = std('#1d1e22', 0.6);
+    box(g, vitW, upH, 0.016, vitDark, vitX, uCy, 0.008);
+    box(g, vitW, 0.018, upD - 0.02, vitDark, vitX, upY0 + 0.009, (upD - 0.02) / 2);
+    box(g, vitW, 0.018, upD - 0.02, vitDark, vitX, upY0 + upH - 0.009, (upD - 0.02) / 2);
+    for (const sx of [vitX - vitW / 2 + 0.009, vitX + vitW / 2 - 0.009]) box(g, 0.018, upH, upD - 0.02, vitDark, sx, uCy, (upD - 0.02) / 2);
+    for (const sy of [upY0 + 0.28, upY0 + 0.56, upY0 + 0.80]) box(g, vitW - 0.04, 0.012, upD - 0.06, glassShelf, vitX, sy, upD / 2);
     box(g, vitW - 0.06, 0.008, 0.012, ledWarm, vitX, upY0 + upH - 0.03, upD / 2);
-    for (const sx of [-vitW / 2 + 0.016, vitW / 2 - 0.016]) box(g, 0.032, upH, 0.022, black, vitX + sx, uCy, upD);
-    for (const sy of [upY0 + 0.016, upY0 + upH - 0.016]) box(g, vitW, 0.032, 0.022, black, vitX, sy, upD);
-    box(g, vitW - 0.06, upH - 0.06, 0.006, glassDark, vitX, uCy, upD);
-    // angled black glass range hood over hob (x: 1.86 .. 2.48)
-    box(g, 0.62, 0.36, upD, cream, ovX, upY0 + upH - 0.18, upD / 2);
-    shakerZ(g, ovX, upY0 + upH - 0.18, upD, 0.614, 0.35, true);
+    // Wine glasses & carafe inside vitrine
+    for (let i = 0; i < 4; i++) {
+      const gx = vitX - 0.18 + i * 0.12;
+      add(g, new THREE.CylinderGeometry(0.028, 0.028, 0.006, 12), glassShelf, gx, upY0 + 0.292, 0.17);
+      add(g, new THREE.CylinderGeometry(0.004, 0.004, 0.085, 8), glassShelf, gx, upY0 + 0.335, 0.17);
+      add(g, new THREE.CylinderGeometry(0.036, 0.018, 0.085, 14), glassShelf, gx, upY0 + 0.415, 0.17);
+    }
+    add(g, new THREE.CylinderGeometry(0.042, 0.065, 0.18, 16), glassShelf, vitX - 0.12, upY0 + 0.11, 0.17);
+    for (let i = 0; i < 3; i++) add(g, new THREE.CylinderGeometry(0.048, 0.038, 0.075, 14), i === 1 ? std('#b8926e', 0.4) : dishWhite, vitX + 0.04 + i * 0.09, upY0 + 0.605, 0.17);
+    const vitPiv = new THREE.Group(); vitPiv.position.set(vitX - vitW / 2, uCy, upD);
+    for (const sx of [0.016, vitW - 0.016]) box(vitPiv, 0.032, upH, 0.022, black, sx, 0, 0);
+    for (const sy of [-upH / 2 + 0.016, upH / 2 - 0.016]) box(vitPiv, vitW, 0.032, 0.022, black, vitW / 2, sy, 0);
+    box(vitPiv, vitW - 0.06, upH - 0.06, 0.006, glassDark, vitW / 2, 0, 0);
+    g.add(vitPiv);
+    reg({ mesh: vitPiv, pivot: vitPiv, label: 'Glass Vitrine Door', kind: 'hingeY', openVal: -Math.PI * 0.56, speed: 4.2 });
+
+    // E3: HOLLOW Range Hood Upper Cabinet (exhaust duct + spare filter & spice canisters)
+    const rhY0 = upY0 + upH - 0.36, rhH = 0.36;
+    box(g, 0.62, rhH, 0.016, cabIn, ovX, rhY0 + rhH / 2, 0.008);
+    box(g, 0.62, 0.016, upD, cream, ovX, rhY0 + 0.008, upD / 2);
+    box(g, 0.62, 0.016, upD, cream, ovX, upY0 + upH - 0.008, upD / 2);
+    for (const sx of [ovX - 0.30, ovX + 0.30]) box(g, 0.018, rhH, upD, cream, sx, rhY0 + rhH / 2, upD / 2);
+    add(g, new THREE.CylinderGeometry(0.068, 0.068, rhH - 0.03, 16), inox, ovX, rhY0 + rhH / 2, 0.14);
+    for (const sx of [-0.18, 0.18]) add(g, new THREE.CylinderGeometry(0.045, 0.045, 0.14, 14), std(sx < 0 ? '#c96f4b' : '#5f7d58', 0.45), ovX + sx, rhY0 + 0.088, 0.22);
+    shakerZ(g, ovX, upY0 + upH - 0.18, upD, 0.614, 0.35, true, 1, { label: 'Range Hood Upper Cabinet', kind: 'hingeX', hingeTop: true, openVal: -Math.PI * 0.44, speed: 3.8 });
     const hood = box(g, 0.60, 0.44, 0.06, black, ovX, upY0 + 0.24, upD / 2 + 0.08); hood.rotation.x = -0.34;
 
-    // F) INTEGRATED BUILT-IN TALL FRIDGE/FREEZER TOWER (east end: x: 2.48 .. 3.12, flush to NE pillar!)
+    // F) HOLLOW INTEGRATED BUILT-IN TALL FRIDGE/FREEZER TOWER (bright LED fridge + groceries + frosty freezer bins!)
     const frH = 2.34;
     box(g, frW, toe, D - 0.06, std('#202124', 0.7), frX, toe / 2, D / 2 - 0.03);
-    box(g, frW, frH, D - 0.02, cream, frX, toe + frH / 2, (D - 0.02) / 2);
-    shakerZ(g, frX, toe + 0.42, D - 0.008, frW - 0.01, 0.82, false, -1);
-    shakerZ(g, frX, toe + 1.50, D - 0.008, frW - 0.01, 1.32, false, -1);
-    shakerZ(g, frX, toe + 2.25, D - 0.008, frW - 0.01, 0.17, true);
+    // Outer shell (back, left/right sides, top & shelves separating freezer / fridge / top cab)
+    box(g, frW, frH, 0.024, fridgeWhite, frX, toe + frH / 2, 0.012);
+    for (const sx of [frX - frW / 2 + 0.014, frX + frW / 2 - 0.014]) box(g, 0.028, frH, D - 0.02, cream, sx, toe + frH / 2, (D - 0.02) / 2);
+    box(g, frW, 0.024, D - 0.02, cream, frX, toe + 0.012, (D - 0.02) / 2);
+    box(g, frW, 0.028, D - 0.02, fridgeWhite, frX, toe + 0.84, (D - 0.02) / 2);
+    box(g, frW, 0.024, D - 0.02, cream, frX, toe + 2.16, (D - 0.02) / 2);
+    box(g, frW, 0.020, D - 0.02, cream, frX, toe + frH - 0.01, (D - 0.02) / 2);
+    // FREEZER BINS (3 frosty translucent drawers inside lower compartment!)
+    const frostMat = new THREE.MeshPhysicalMaterial({ color: 0xdff2ff, roughness: 0.25, transparent: true, opacity: 0.68 });
+    for (let f = 0; f < 3; f++) {
+      const fy = toe + 0.14 + f * 0.26;
+      box(g, frW - 0.08, 0.20, 0.44, frostMat, frX, fy, 0.29);
+      box(g, 0.20, 0.08, 0.22, std(f === 0 ? '#3a6b9e' : f === 1 ? '#c85a3a' : '#588c5c', 0.6), frX - 0.08 + f * 0.06, fy - 0.02, 0.30);
+    }
+    // FRIDGE INTERIOR (cool LED bar + 3 glass shelves + crisper + milk, orange juice, eggs, veggies, jars & cans!)
+    const fLed = box(g, frW - 0.12, 0.010, 0.018, fridgeLed, frX, toe + 2.13, 0.46); fLed.castShadow = false;
+    box(g, frW - 0.08, 0.22, 0.44, frostMat, frX, toe + 0.97, 0.29); // crisper drawer
+    for (const sy of [toe + 1.18, toe + 1.50, toe + 1.82]) box(g, frW - 0.07, 0.012, 0.44, glassShelf, frX, sy, 0.28);
+    // Bottom shelf: milk carton, orange juice bottle, butter dish
+    box(g, 0.075, 0.21, 0.075, std('#f6f8fb', 0.35), frX - 0.18, toe + 1.29, 0.32);
+    box(g, 0.077, 0.06, 0.077, std('#2e79c7', 0.4), frX - 0.18, toe + 1.32, 0.32);
+    add(g, new THREE.CylinderGeometry(0.042, 0.044, 0.22, 14), std('#f59e24', 0.28), frX - 0.06, toe + 1.30, 0.32);
+    box(g, 0.15, 0.055, 0.10, std('#f0d878', 0.5), frX + 0.12, toe + 1.215, 0.32);
+    // Middle shelf: glass meal bowls, jam jars & green salad bowl
+    for (let j = 0; j < 3; j++) add(g, new THREE.CylinderGeometry(0.038, 0.038, 0.11, 14), std(['#b83a3a', '#4c7c48', '#d99a36'][j], 0.3), frX - 0.16 + j * 0.11, toe + 1.56, 0.32);
+    add(g, new THREE.SphereGeometry(0.085, 14, 10), std('#4d8842', 0.8), frX + 0.15, toe + 1.57, 0.32);
+    // Top shelf: egg carton + red apples + chilled soda cans
+    box(g, 0.20, 0.058, 0.11, std('#d8cbb8', 0.85), frX - 0.12, toe + 1.855, 0.32);
+    for (let c = 0; c < 3; c++) add(g, new THREE.CylinderGeometry(0.028, 0.028, 0.11, 12), std(c === 0 ? '#c92e2e' : '#2e6ec9', 0.25, 0.65), frX + 0.06 + c * 0.065, toe + 1.88, 0.32);
+    // Top overhead cabinet: terracotta baking dish
+    add(g, new RoundedBoxGeometry(0.28, 0.08, 0.22, 2, 0.012), std('#b36846', 0.45), frX, toe + 2.21, 0.32);
+
+    shakerZ(g, frX, toe + 0.42, D - 0.008, frW - 0.01, 0.82, false, -1, { label: 'Freezer Door', kind: 'hingeY', hingeSide: 1, openVal: Math.PI * 0.56 });
+    shakerZ(g, frX, toe + 1.50, D - 0.008, frW - 0.01, 1.32, false, -1, { label: 'Fridge Door', kind: 'hingeY', hingeSide: 1, openVal: Math.PI * 0.56 });
+    shakerZ(g, frX, toe + 2.25, D - 0.008, frW - 0.01, 0.17, true, 1, { label: 'Fridge Top Cabinet', kind: 'hingeX', hingeTop: true, openVal: -Math.PI * 0.44 });
 
     // Continuous crown moulding across the entire north wall top, notched around NW pillar on the back
     box(g, northLen - nwX + 0.01, 0.045, nwZ - 0.002, cream, nwX + (northLen - nwX + 0.01) / 2, upY0 + upH + 0.022, (nwZ - 0.002) / 2 + 0.001);
     box(g, northLen - 0.002, 0.045, upD + 0.03 - nwZ, cream, 0.002 + (northLen - 0.002) / 2, upY0 + upH + 0.022, nwZ + (upD + 0.03 - nwZ) / 2);
 
     // ================== 2. WEST WINDOW L-RETURN (Custom-conformed flush to west wall & wrapped around SW pillar to South wall!) ==================
-    // Zone 1: Main under-window run (lx: 0.002 .. Dw, lz: D .. swZ = 0.60 .. 2.253)
+    // Zone 1: HOLLOW Main under-window run (lx: 0.002 .. Dw, lz: D .. swZ)
     const mainLegLen = swZ - D;
     const mainLegCz = D + mainLegLen / 2;
     box(g, Dw - 0.062, toe, mainLegLen, std('#202124', 0.7), 0.002 + (Dw - 0.062) / 2, toe / 2, mainLegCz);
-    box(g, Dw - 0.022, baseH, mainLegLen, cream, 0.002 + (Dw - 0.022) / 2, toe + baseH / 2, mainLegCz);
+    // Hollow shell: bottom deck, back wall against west window wall & bay dividers
+    box(g, Dw - 0.022, 0.018, mainLegLen, cabIn, 0.002 + (Dw - 0.022) / 2, toe + 0.009, mainLegCz);
+    box(g, 0.016, baseH, mainLegLen, cabIn, 0.010, toe + baseH / 2, mainLegCz);
+    for (const dz of [0.64, 1.76, swZ - 0.009]) box(g, Dw - 0.024, baseH, 0.018, cabIn, 0.002 + (Dw - 0.024) / 2, toe + baseH / 2, dz);
     box(g, Dw + 0.010, cntT, mainLegLen + 0.004, marbleMat, 0.002 + (Dw + 0.010) / 2, cntY + cntT / 2, mainLegCz);
 
-    // Zone 2: Custom SW pillar wrap-around extension (lx: swX .. Dw = 0.349 .. 0.620, lz: swZ .. westLen = 2.253 .. 2.398)
-    // Precision-notched around the SW concrete pillar (lx: 0..0.347, lz: 2.254..2.399) and flush right against the South wall!
-    const wrapD = Dw - swX;                       // 0.271 m custom cabinet depth in front of SW pillar
-    const wrapLen = westLen - swZ;                // 0.145 m wrap length flush to South wall
+    // Zone 2: HOLLOW SW pillar wrap-around pull-out bay (lx: swX .. Dw, lz: swZ .. westLen)
+    const wrapD = Dw - swX;
+    const wrapLen = westLen - swZ;
     const wrapCz = swZ + wrapLen / 2;
     box(g, wrapD - 0.06, toe, wrapLen, std('#202124', 0.7), swX + (wrapD - 0.06) / 2, toe / 2, wrapCz);
-    box(g, wrapD - 0.02, baseH, wrapLen, cream, swX + (wrapD - 0.02) / 2, toe + baseH / 2, wrapCz);
+    box(g, wrapD - 0.02, 0.018, wrapLen, cabIn, swX + (wrapD - 0.02) / 2, toe + 0.009, wrapCz);
+    box(g, 0.014, baseH, wrapLen, cabIn, swX + 0.007, toe + baseH / 2, wrapCz);
+    box(g, wrapD - 0.02, baseH, 0.016, cream, swX + (wrapD - 0.02) / 2, toe + baseH / 2, westLen - 0.008);
     box(g, wrapD + 0.012, cntT, wrapLen, marbleMat, swX + (wrapD + 0.012) / 2, cntY + cntT / 2, wrapCz);
+
+    // UNDER-SINK INTERIOR: stainless sink basin underside, chrome P-trap siphon, pull-out trash bin, soap & cleaning sprays!
+    box(g, 0.36, 0.22, 0.48, inox, Dw / 2 + 0.02, cntY - 0.11, 1.286);
+    add(g, new THREE.CylinderGeometry(0.022, 0.022, 0.28, 12), chrome, 0.24, toe + 0.36, 1.286);
+    add(g, new THREE.CylinderGeometry(0.022, 0.022, 0.22, 12).rotateZ(Math.PI / 2), chrome, 0.13, toe + 0.26, 1.286);
+    // Matte-black dual recycling/trash bin + dish detergent & spray bottle inside under-sink cabinet
+    box(g, 0.32, 0.36, 0.24, std('#23252a', 0.55), 0.34, toe + 0.20, 0.90);
+    box(g, 0.32, 0.36, 0.24, std('#38464d', 0.55), 0.34, toe + 0.20, 1.18);
+    add(g, new THREE.CylinderGeometry(0.036, 0.038, 0.20, 14), std('#36a35e', 0.35), 0.38, toe + 0.12, 1.54);
+    add(g, new THREE.CylinderGeometry(0.038, 0.040, 0.22, 14), std('#3c8ed6', 0.35), 0.28, toe + 0.13, 1.62);
+    box(g, 0.10, 0.04, 0.07, std('#f2d03b', 0.9), 0.44, toe + 0.04, 1.60);
 
     // Matching slim 4 cm marble upstand (plintă blat) scribed neatly along west wall beside the window & around the SW pillar jog
     const upH_m = 0.040, upT = 0.015;
@@ -222,16 +407,39 @@ const PARAMETRIC = {
     box(g, swX - 0.002, upH_m, upT, marbleMat, 0.002 + (swX - 0.002) / 2, topY + upH_m / 2, swZ - upT / 2);
     box(g, upT, upH_m, wrapLen, marbleMat, swX + upT / 2, topY + upH_m / 2, wrapCz);
 
-    // Base Shaker fronts along the full unbroken west run facing EAST (+x = Dw - 0.008, lz: 0.60 .. 2.398):
-    // 4 cm corner filler stile (lz: 0.60 .. 0.64)
+    // Base Shaker fronts along the full unbroken west run facing EAST (+x = Dw - 0.008)
     box(g, 0.02, baseH, 0.04, cream, Dw - 0.008, toe + baseH / 2, D + 0.02);
-    // Double under-window sink doors (lz: 0.64 .. 1.76, two 56 cm Shaker doors!)
-    shakerX(g, Dw - 0.008, toe + baseH / 2, 0.92, 0.556, baseH, false, 1);
-    shakerX(g, Dw - 0.008, toe + baseH / 2, 1.48, 0.556, baseH, false, -1);
-    // 3-drawer Shaker stack north of SW pillar (lz: 1.76 .. 2.253, 49.3 cm wide — full depth clear of concrete pillar!)
-    for (let r = 0; r < 3; r++) shakerX(g, Dw - 0.008, toe + 0.125 + r * 0.25, 2.006, 0.488, 0.244, true);
-    // Custom shallow Shaker pull-out / tray cabinet wrapping the SW pillar flush to the South wall (lz: 2.253 .. 2.398, 14.5 cm wide!)
-    shakerX(g, Dw - 0.008, toe + baseH / 2, wrapCz, wrapLen - 0.004, baseH, false, -1);
+    shakerX(g, Dw - 0.008, toe + baseH / 2, 0.92, 0.556, baseH, false, 1, { label: 'Under-Sink Left Door', kind: 'hingeY', hingeSide: -1, openVal: Math.PI * 0.54 });
+    shakerX(g, Dw - 0.008, toe + baseH / 2, 1.48, 0.556, baseH, false, -1, { label: 'Under-Sink Right Door', kind: 'hingeY', hingeSide: 1, openVal: -Math.PI * 0.54 });
+    // West 3-drawer stack STOCKED with utensils, pantry jars & mixing bowls!
+    const wDrNames = ['West Bottom Drawer (Mixing Bowls)', 'West Middle Drawer (Coffee & Dry Goods)', 'West Top Drawer (Foil & Utensils)'];
+    for (let r = 0; r < 3; r++) {
+      const wdr = shakerX(g, Dw - 0.008, toe + 0.125 + r * 0.25, 2.006, 0.488, 0.244, true, 1, { label: wDrNames[r], kind: 'slideX', openVal: Dw - 0.008 + 0.36, depth: 0.44, speed: 1.8 });
+      if (r === 2) {
+        // Foil/parchment boxes + wooden spoons
+        box(wdr, 0.055, 0.052, 0.34, std('#c83e3e', 0.6), -0.14, -0.065, 0);
+        box(wdr, 0.055, 0.052, 0.34, std('#3878a8', 0.6), -0.21, -0.065, 0);
+        for (let s = 0; s < 3; s++) box(wdr, 0.018, 0.010, 0.28, woodTray, -0.32 - s * 0.032, -0.08, 0);
+      } else if (r === 1) {
+        // Pantry canisters: coffee, pasta, rice & tea tin
+        for (let j = 0; j < 4; j++) {
+          const jz = -0.15 + j * 0.10;
+          add(wdr, new THREE.CylinderGeometry(0.042, 0.042, 0.14, 14), std(['#5c3e2b', '#e2c57e', '#edeae2', '#4c7048'][j], 0.45), -0.22, -0.03, jz);
+        }
+      } else {
+        // Nested ceramic mixing bowls & glass food containers
+        add(wdr, new THREE.CylinderGeometry(0.115, 0.075, 0.095, 18), std('#d8c8b6', 0.35), -0.22, -0.055, -0.09);
+        box(wdr, 0.16, 0.075, 0.14, glassShelf, -0.22, -0.06, 0.11);
+      }
+    }
+    // Custom shallow SW pull-out spice rack stocked with colorful glass spice jars & olive oil bottle!
+    const spDr = shakerX(g, Dw - 0.008, toe + baseH / 2, wrapCz, wrapLen - 0.004, baseH, false, -1, { label: 'Pull-Out Spice Rack', kind: 'slideX', openVal: Dw - 0.008 + 0.22, depth: 0.24, speed: 1.6 });
+    for (const sy of [-0.18, 0.14]) {
+      box(spDr, 0.22, 0.010, 0.095, chrome, -0.12, sy, 0);
+      for (let j = 0; j < 3; j++) {
+        add(spDr, new THREE.CylinderGeometry(0.022, 0.022, sy > 0 ? 0.10 : 0.20, 12), std(['#b84228', '#d9a42e', '#496e3a'][j], 0.38), -0.05 - j * 0.068, sy + (sy > 0 ? 0.055 : 0.105), 0);
+      }
+    }
 
     // UNDER-WINDOW CREAM COMPOSITE SINK + BLACK SWAN-NECK FAUCET (dead center under window: lz = 1.286!)
     const sinkZ = 1.286;
@@ -385,6 +593,7 @@ const PARAMETRIC = {
     applyPose(1);
     window.__setKitchenTable = setOpen;
     window.__toggleKitchenTable = () => setOpen(target < 0.5);
+    reg({ mesh: leafPivot, pivot: leafPivot, label: 'Kitchen Fold-Down Table', kind: 'custom', isOpen: () => target > 0.5, toggle: () => setOpen(target < 0.5) });
 
     const ui = document.getElementById('ui');
     if (ui && !document.getElementById('kTableBtn')) {

@@ -8,7 +8,8 @@ const MODELS = {
 
 };
 while (!window.__ready) await new Promise(r => setTimeout(r, 50));
-const { THREE, W, group } = window.__app;
+const { THREE, W, group, registerInteractable } = window.__app;
+const reg = cfg => registerInteractable?.(cfg);
 const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.183.0/examples/jsm/libs/draco/gltf/');
 const loader = new GLTFLoader().setDRACOLoader(draco);
 const buf = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
@@ -86,11 +87,17 @@ const PARAMETRIC = {
       box(g, pt, H, pt, trim, sx * (w / 2 - pt / 2), yc, d / 2 - pt / 2);
       box(g, 0.016, H - 0.08, 0.016, rail, sx * 0.242, yc, d / 2 - 0.065);
     }
-    // front frame top/bottom + glass door + vertical handle
-    box(g, w, 0.04, 0.022, trim, 0, h - 0.02, d / 2 - 0.011);
-    box(g, w, 0.04, 0.022, trim, 0, y0 + 0.02, d / 2 - 0.011);
-    const gl = box(g, w - 0.06, H - 0.09, 0.006, glassMat, 0, yc, d / 2 - 0.008); gl.castShadow = false;
-    box(g, 0.016, 0.18, 0.018, chrome, w / 2 - 0.036, yc, d / 2 + 0.01);
+    // Hinged full-height smoked glass server rack door (swings open 105° on left hinge!)
+    const rackDoor = new THREE.Group(); rackDoor.position.set(-w / 2 + 0.015, yc, d / 2 - 0.010);
+    const rwD = w - 0.03;
+    box(rackDoor, rwD, 0.04, 0.022, trim, rwD / 2, H / 2 - 0.02, 0);
+    box(rackDoor, rwD, 0.04, 0.022, trim, rwD / 2, -H / 2 + 0.02, 0);
+    box(rackDoor, 0.024, H, 0.022, trim, 0.012, 0, 0);
+    box(rackDoor, 0.024, H, 0.022, trim, rwD - 0.012, 0, 0);
+    const gl = box(rackDoor, rwD - 0.048, H - 0.08, 0.006, glassMat, rwD / 2, 0, 0.002); gl.castShadow = false;
+    box(rackDoor, 0.016, 0.18, 0.018, chrome, rwD - 0.026, 0, 0.020);
+    g.add(rackDoor);
+    reg({ mesh: rackDoor, pivot: rackDoor, label: 'Server Rack Glass Door', kind: 'hingeY', openVal: -Math.PI * 0.58, speed: 3.8 });
     // rackmount units (1U = 44.5 mm), recessed slightly behind front glass
     const u = 0.0445, rw = 0.482, zF = d / 2 - 0.075;
     const unit = (uBottom, uSize, depth = 0.56, mat = chassis) => {
@@ -149,15 +156,55 @@ const PARAMETRIC = {
     const metal = std('#16171a', 0.35, 0.75);
     const led = new THREE.MeshBasicMaterial({ color: 0xffd7a3, toneMapped: false });
     const baseH = 0.08, cabH = 0.74, cabTop = baseH + cabH;
-    // matte charcoal plinth + lower closed cabinet with 4 sleek doors
+    // matte charcoal plinth + HOLLOW lower cabinet with 4 doors stocked with tech gear, VR case, camera & hardware boxes!
     box(g, w - 0.04, baseH, d - 0.04, metal, 0, baseH / 2, 0);
-    box(g, w, cabH, d - 0.02, body, 0, baseH + cabH / 2, -0.01);
+    const cT = 0.018, cMidY = baseH + cabH / 2, shMidY = baseH + cabH * 0.48;
+    box(g, w, cabH, 0.016, body, 0, cMidY, -d / 2 + 0.008);                                     // back
+    box(g, w, cT, d - 0.02, body, 0, baseH + cT / 2, -0.01);                                    // bottom
+    for (const sx of [-w / 2 + cT / 2, 0, w / 2 - cT / 2])
+      box(g, cT, cabH, d - 0.02, body, sx, cMidY, -0.01);                                       // outer & center dividers
+    box(g, w - cT * 2, 0.018, d - 0.05, wood, 0, shMidY, -0.018);                               // interior walnut shelf
     box(g, w + 0.008, 0.026, d + 0.006, wood, 0, cabTop + 0.013, 0);
+    // Stocked interior contents (4 compartments across Left/Right bays x Bottom/Top shelves):
+    const bBot = baseH + cT, bTop = shMidY + 0.009;
+    const greyCase = std('#3e4148', 0.65, 0.12), kbAlu = std('#cfd4dc', 0.28, 0.78), keyCap = std('#ebe6de', 0.55);
+    const gpuGrn = std('#3a9c5c', 0.45, 0.1), toolOrg = std('#d66b28', 0.5, 0.1), lensGl = std('#142436', 0.12, 0.6);
+    // Left-Bottom: Quest VR hard travel case + PC hardware/GPU boxes
+    add(g, new RoundedBoxGeometry(0.28, 0.13, 0.22, 4, 0.045), greyCase, -0.52, bBot + 0.065, -0.01);
+    box(g, 0.10, 0.022, 0.020, metal, -0.52, bBot + 0.065, 0.105);
+    box(g, 0.29, 0.11, 0.21, std('#1d2025', 0.6), -0.19, bBot + 0.055, -0.01);
+    box(g, 0.292, 0.022, 0.212, gpuGrn, -0.19, bBot + 0.082, -0.01);
+    box(g, 0.26, 0.09, 0.19, std('#2c3038', 0.65), -0.19, bBot + 0.155, -0.01);
+    // Left-Top: spare 75% mechanical keyboard + mirrorless camera & lens + coiled cable
+    add(g, new RoundedBoxGeometry(0.32, 0.024, 0.13, 2, 0.005), kbAlu, -0.52, bTop + 0.012, 0.01);
+    box(g, 0.29, 0.012, 0.105, keyCap, -0.52, bTop + 0.028, 0.01);
+    box(g, 0.13, 0.088, 0.065, metal, -0.22, bTop + 0.044, -0.02);
+    add(g, new THREE.CylinderGeometry(0.036, 0.038, 0.095, 16).rotateX(Math.PI / 2), std('#1b1d22', 0.35, 0.5), -0.22, bTop + 0.042, 0.042);
+    add(g, new THREE.CylinderGeometry(0.028, 0.028, 0.006, 14).rotateX(Math.PI / 2), lensGl, -0.22, bTop + 0.042, 0.092);
+    add(g, new THREE.TorusGeometry(0.048, 0.006, 8, 20).rotateX(Math.PI / 2), metal, -0.09, bTop + 0.008, 0.02);
+    // Right-Bottom: precision toolkit case + stacked archival binders
+    add(g, new RoundedBoxGeometry(0.28, 0.09, 0.22, 2, 0.012), greyCase, 0.20, bBot + 0.045, 0);
+    box(g, 0.06, 0.024, 0.012, toolOrg, 0.20, bBot + 0.045, 0.112);
+    for (let k = 0; k < 5; k++)
+      box(g, 0.052, 0.27, 0.24, std(k % 2 === 0 ? '#363b42' : '#85705f', 0.78), 0.44 + k * 0.062, bBot + 0.135, -0.02);
+    // Right-Top: external backup drives, router box & studio headphones
+    for (let dI = 0; dI < 2; dI++) {
+      box(g, 0.048, 0.14, 0.18, metal, 0.14 + dI * 0.072, bTop + 0.07, -0.02);
+      box(g, 0.008, 0.020, 0.004, new THREE.MeshBasicMaterial({ color: 0x3ad4ff, toneMapped: false }), 0.14 + dI * 0.072, bTop + 0.04, 0.072);
+    }
+    add(g, new RoundedBoxGeometry(0.24, 0.12, 0.18, 2, 0.010), accent, 0.40, bTop + 0.06, -0.01);
+    add(g, new THREE.TorusGeometry(0.072, 0.012, 8, 20, Math.PI).rotateX(Math.PI / 2), metal, 0.62, bTop + 0.026, 0);
+    for (const ex of [0.555, 0.685]) add(g, new THREE.CylinderGeometry(0.038, 0.038, 0.032, 14), greyCase, ex, bTop + 0.024, 0.04);
     const cols = 4, dw = (w - 0.024) / cols;
     for (let i = 0; i < cols; i++) {
       const cx = -w / 2 + 0.012 + (i + 0.5) * dw;
-      box(g, dw - 0.006, cabH - 0.02, 0.018, std('#2a2d32', 0.65, 0.1), cx, baseH + cabH / 2, d / 2 - 0.009);
-      box(g, 0.012, 0.12, 0.01, wood, cx + (i % 2 === 0 ? dw * 0.38 : -dw * 0.38), baseH + cabH - 0.14, d / 2 + 0.004);
+      const hSide = i % 2 === 0 ? -1 : 1; // pairs swing open outward!
+      const piv = new THREE.Group(); piv.position.set(cx + hSide * (dw / 2), baseH + cabH / 2, d / 2 - 0.009);
+      const ox = -hSide * (dw / 2);
+      box(piv, dw - 0.006, cabH - 0.02, 0.018, std('#2a2d32', 0.65, 0.1), ox, 0, 0);
+      box(piv, 0.012, 0.12, 0.01, wood, ox - hSide * dw * 0.38, cabH / 2 - 0.14, 0.013);
+      g.add(piv);
+      reg({ mesh: piv, pivot: piv, label: `Office Cabinet Door ${i + 1}`, kind: 'hingeY', openVal: hSide * Math.PI * 0.54, speed: 4.2 });
     }
     // upper slim steel & warm walnut display shelving (cabTop -> h)
     const shD = d - 0.06, shZ = -0.03;

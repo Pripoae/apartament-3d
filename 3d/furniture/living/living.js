@@ -4,7 +4,9 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 const PIECES = __PIECES__;
 const MODELS = __MODELS__;
 while (!window.__ready) await new Promise(r => setTimeout(r, 50));
-const { THREE, W, group } = window.__app;
+const { THREE, W, group, registerInteractable } = window.__app;
+const reg = cfg => registerInteractable?.(cfg);
+const drInMat = new THREE.MeshStandardMaterial({ color: 0xd5c8ba, roughness: 0.74, metalness: 0.02 });
 const draco = new DRACOLoader().setDecoderPath('__DRACO__');
 const loader = new GLTFLoader().setDRACOLoader(draco);
 const buf = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
@@ -71,10 +73,67 @@ const DRAW = {
     const cy = floatH + h / 2;
     const cash = std(0xe4d3c6, 0.72, 0.02), groove = std(0xc2ae9d, 0.85, 0.02);
     const led = new THREE.MeshBasicMaterial({ color: 0xffd59c, toneMapped: false });
-    // sleek handleless floating cashmere cabinet box
-    g.add(mesh(new THREE.BoxGeometry(w, h, D), cash, 0, cy, 0));
-    // subtle shadow-gap seams dividing 3 clean push-to-open drawers
-    for (const sx of [-w / 6, w / 6]) g.add(mesh(new THREE.BoxGeometry(0.005, h - 0.012, 0.004), groove, sx, cy, D / 2 + 0.001));
+    // HOLLOW floating cashmere cabinet carcass + 3 stocked push-to-open drawers!
+    const tC = 0.018;
+    g.add(mesh(new THREE.BoxGeometry(w, tC, D - 0.02), cash, 0, floatH + h - tC / 2, -0.01));          // top
+    g.add(mesh(new THREE.BoxGeometry(w, tC, D - 0.02), cash, 0, floatH + tC / 2, -0.01));              // bottom
+    g.add(mesh(new THREE.BoxGeometry(w, h, 0.016), cash, 0, cy, -D / 2 + 0.008));                      // back
+    for (const sx of [-w / 2 + tC / 2, w / 2 - tC / 2])
+      g.add(mesh(new THREE.BoxGeometry(tC, h, D - 0.02), cash, sx, cy, -0.01));                        // left/right
+    for (const sx of [-w / 6, w / 6])
+      g.add(mesh(new THREE.BoxGeometry(0.014, h - tC * 2, D - 0.04), drInMat, sx, cy, -0.014));        // inner dividers
+    const dw = (w - 0.012) / 3, bd = D - 0.06;
+    const tvNames = ['TV Console Left Drawer', 'TV Console Center Drawer', 'TV Console Right Drawer'];
+    const blkP = std(0x1b1d22, 0.35, 0.45), whtP = std(0xf2f0ec, 0.35, 0.08), psBlue = std(0x1f5ca8, 0.45, 0.06);
+    const cork = std(0xb99166, 0.85, 0.02), gameTerr = std(0xb2573d, 0.72), gameGrn = std(0x3f6b53, 0.72);
+    for (let i = 0; i < 3; i++) {
+      const dr = new THREE.Group();
+      dr.position.set(-w / 2 + 0.006 + (i + 0.5) * dw, cy, D / 2 - 0.010);
+      dr.add(mesh(new THREE.BoxGeometry(dw - 0.005, h - 0.006, 0.020), cash, 0, 0, 0));
+      dr.add(mesh(new THREE.BoxGeometry(dw - 0.04, 0.012, bd), drInMat, 0, -h / 2 + 0.024, -bd / 2 - 0.010));
+      dr.add(mesh(new THREE.BoxGeometry(0.012, h * 0.58, bd), drInMat, -dw / 2 + 0.024, -0.018, -bd / 2 - 0.010));
+      dr.add(mesh(new THREE.BoxGeometry(0.012, h * 0.58, bd), drInMat, dw / 2 - 0.024, -0.018, -bd / 2 - 0.010));
+      dr.add(mesh(new THREE.BoxGeometry(dw - 0.04, h * 0.58, 0.012), drInMat, 0, -0.018, -bd - 0.004));
+      const y0 = -h / 2 + 0.030, zM = -bd / 2 - 0.010;
+      if (i === 0) {
+        // Left Drawer: 2 PS5 controllers + stacked blue PS5 game cases + coiled USB-C cable
+        for (const cx of [-0.14, 0.06]) {
+          dr.add(mesh(new THREE.BoxGeometry(0.14, 0.032, 0.085), whtP, cx, y0 + 0.018, zM + 0.03));
+          dr.add(mesh(new THREE.BoxGeometry(0.08, 0.035, 0.045), blkP, cx, y0 + 0.020, zM + 0.045));
+          for (const gx of [-0.048, 0.048]) {
+            dr.add(mesh(new THREE.CylinderGeometry(0.018, 0.015, 0.055, 10), whtP, cx + gx, y0 + 0.016, zM + 0.065));
+            dr.add(mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 10), blkP, cx + gx * 0.45, y0 + 0.039, zM + 0.042));
+          }
+        }
+        for (let k = 0; k < 4; k++) {
+          dr.add(mesh(new THREE.BoxGeometry(0.17, 0.015, 0.135), psBlue, 0.21, y0 + 0.008 + k * 0.017, zM - 0.02));
+          dr.add(mesh(new THREE.BoxGeometry(0.165, 0.011, 0.13), whtP, 0.21, y0 + 0.008 + k * 0.017, zM - 0.018));
+        }
+        dr.add(mesh(new THREE.TorusGeometry(0.048, 0.006, 8, 20).rotateX(Math.PI / 2), blkP, -0.22, y0 + 0.008, zM - 0.08));
+      } else if (i === 1) {
+        // Center Drawer: Apple TV box + 2 sleek TV/soundbar remotes + stack of 4 cork coasters + HDMI reel
+        dr.add(mesh(new THREE.BoxGeometry(0.10, 0.032, 0.10), blkP, -0.18, y0 + 0.016, zM - 0.04));
+        for (const [rx, len] of [[-0.02, 0.17], [0.05, 0.14]]) {
+          dr.add(mesh(new THREE.BoxGeometry(0.042, 0.014, len), blkP, rx, y0 + 0.008, zM + 0.01));
+          dr.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 12), std(0x6e737b, 0.3, 0.7), rx, y0 + 0.016, zM - 0.02));
+        }
+        for (let c = 0; c < 4; c++)
+          dr.add(mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.007, 18), cork, 0.20, y0 + 0.004 + c * 0.008, zM + 0.02));
+        dr.add(mesh(new THREE.TorusGeometry(0.052, 0.007, 8, 22).rotateX(Math.PI / 2), blkP, 0.18, y0 + 0.012, zM - 0.09));
+      } else {
+        // Right Drawer: 2 board game boxes + over-ear headphones + deck of cards & notebook
+        dr.add(mesh(new THREE.BoxGeometry(0.24, 0.048, 0.22), gameTerr, -0.14, y0 + 0.024, zM - 0.01));
+        dr.add(mesh(new THREE.BoxGeometry(0.22, 0.038, 0.20), gameGrn, -0.14, y0 + 0.068, zM - 0.01));
+        // Over-ear headphones resting flat
+        dr.add(mesh(new THREE.TorusGeometry(0.072, 0.011, 8, 20, Math.PI).rotateX(Math.PI / 2), blkP, 0.16, y0 + 0.024, zM - 0.04));
+        for (const ex of [0.095, 0.225])
+          dr.add(mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.032, 16), std(0x3a322e, 0.75), ex, y0 + 0.022, zM + 0.02));
+        dr.add(mesh(new THREE.BoxGeometry(0.065, 0.022, 0.092), std(0xd8cbb8, 0.75), 0.16, y0 + 0.011, zM + 0.08));
+      }
+      g.add(dr);
+      reg({ mesh: dr, pivot: dr, label: tvNames[i], kind: 'slideZ', openVal: D / 2 - 0.010 + 0.26, speed: 1.6 });
+    }
+    for (const sx of [-w / 6, w / 6]) g.add(mesh(new THREE.BoxGeometry(0.004, h - 0.012, 0.004), groove, sx, cy, D / 2 - 0.012));
     // warm LED underglow strip along the bottom rear so the floating effect glows softly
     g.add(mesh(new THREE.BoxGeometry(w - 0.10, 0.008, 0.014), led, 0, floatH - 0.004, -D / 2 + 0.05));
     // cozy styling on the floating console: white floral vase + candle on left, framed art on right
@@ -248,6 +307,7 @@ const DRAW = {
     applyPose(0);                                            // start cleanly folded against the east wall!
     window.__setDiningTable = setOpen;
     window.__toggleDiningTable = () => setOpen(target < 0.5);
+    reg({ mesh: mover, pivot: mover, label: 'Living Dining Table', kind: 'custom', isOpen: () => target > 0.5, toggle: () => setOpen(target < 0.5) });
 
     // Inject interactive '🍽️ Extinde masa' toggle button into #ui
     const ui = document.getElementById('ui');
@@ -271,10 +331,63 @@ const DRAW = {
     const brass = std(0xc4a986, 0.3, 0.76), led = new THREE.MeshBasicMaterial({ color: 0xffd596, toneMapped: false });
     const legH = 0.14, bodyH = h - legH, cy = legH + bodyH / 2;
     g.add(mesh(new THREE.BoxGeometry(w - 0.06, legH, D - 0.06), oak, 0, legH / 2, 0));
-    g.add(mesh(new THREE.BoxGeometry(w, bodyH, D - 0.015), cash, 0, cy, -0.008));
-    g.add(mesh(new THREE.BoxGeometry(w + 0.01, 0.026, D + 0.01), oak, 0, h - 0.013, 0));
-    const slats = 24, sw = (w - 0.04) / slats;
-    for (let i = 0; i < slats; i++) g.add(mesh(new THREE.BoxGeometry(sw * 0.58, bodyH - 0.04, 0.012), cashFlute, -(w - 0.04) / 2 + (i + 0.5) * sw, cy, D / 2 - 0.004));
+    // HOLLOW Credenza carcass with inner shelf, center divider & stocked bar/glassware/books/baskets!
+    const cT = 0.020;
+    g.add(mesh(new THREE.BoxGeometry(w, bodyH, 0.016), cash, 0, cy, -D / 2 + 0.008));                    // back
+    g.add(mesh(new THREE.BoxGeometry(w, cT, D - 0.024), cash, 0, legH + cT / 2, -0.012));                // bottom deck
+    for (const sx of [-w / 2 + cT / 2, w / 2 - cT / 2])
+      g.add(mesh(new THREE.BoxGeometry(cT, bodyH, D - 0.024), cash, sx, cy, -0.012));                    // left/right sides
+    g.add(mesh(new THREE.BoxGeometry(0.016, bodyH - cT * 2, D - 0.044), drInMat, 0, cy, -0.016));        // center divider
+    g.add(mesh(new THREE.BoxGeometry(w - 0.04, 0.018, D - 0.05), oak, 0, cy, -0.015));                   // mid shelf
+    g.add(mesh(new THREE.BoxGeometry(w + 0.01, 0.026, D + 0.01), oak, 0, h - 0.013, 0));                 // oak top slab
+    // Stocked interior: Left-Bottom = wine/spirits & cocktail shaker; Left-Top = crystal wine glasses & decanter
+    const botY = legH + cT, shY = cy + 0.009;
+    const wineGrn = new THREE.MeshPhysicalMaterial({ color: 0x1d4026, roughness: 0.14, metalness: 0.05, clearcoat: 0.9 });
+    const amberGl = new THREE.MeshPhysicalMaterial({ color: 0x7c4516, roughness: 0.16, metalness: 0.05, clearcoat: 0.9 });
+    const cryGl = new THREE.MeshPhysicalMaterial({ color: 0xedf6fa, roughness: 0.06, metalness: 0.08, transparent: true, opacity: 0.52 });
+    const lblMat = std(0xf2e9dc, 0.78), baskM = std(0xc4ac90, 0.92), linM = std(0xefe7dd, 0.94);
+    for (let b = 0; b < 4; b++) {
+      const bx = -w * 0.40 + b * 0.092, bz = (b % 2 === 0 ? -0.04 : 0.04);
+      const bMat = b === 2 ? amberGl : wineGrn;
+      g.add(mesh(new THREE.CylinderGeometry(0.034, 0.036, 0.17, 14), bMat, bx, botY + 0.085, bz));
+      g.add(mesh(new THREE.CylinderGeometry(0.012, 0.033, 0.06, 14), bMat, bx, botY + 0.20, bz));
+      g.add(mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.04, 12), brass, bx, botY + 0.245, bz));
+      g.add(mesh(new THREE.CylinderGeometry(0.0355, 0.0355, 0.065, 14), lblMat, bx, botY + 0.095, bz));
+    }
+    g.add(mesh(new THREE.CylinderGeometry(0.038, 0.030, 0.19, 16), std(0xd0d4da, 0.22, 0.88), -0.08, botY + 0.095, 0.02));
+    // Left-Top: 4 wine glasses + whisky decanter
+    for (let gl = 0; gl < 4; gl++) {
+      const gx = -w * 0.40 + gl * 0.088, gz = (gl % 2 === 0 ? -0.05 : 0.05);
+      g.add(mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.005, 14), cryGl, gx, shY + 0.003, gz));
+      g.add(mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.09, 8), cryGl, gx, shY + 0.05, gz));
+      g.add(mesh(new THREE.CylinderGeometry(0.032, 0.022, 0.085, 14), cryGl, gx, shY + 0.135, gz));
+    }
+    g.add(mesh(new THREE.BoxGeometry(0.085, 0.15, 0.085), cryGl, -0.08, shY + 0.075, -0.02));
+    g.add(mesh(new THREE.BoxGeometry(0.070, 0.075, 0.070), amberGl, -0.08, shY + 0.042, -0.02));
+    g.add(mesh(new THREE.SphereGeometry(0.022, 12, 10), cryGl, -0.08, shY + 0.17, -0.02));
+    // Right-Bottom: 2 woven seagrass baskets with folded linen napkins
+    for (const bx of [w * 0.14, w * 0.36]) {
+      g.add(mesh(new THREE.BoxGeometry(w * 0.19, 0.18, D - 0.12), baskM, bx, botY + 0.09, -0.01));
+      g.add(mesh(new THREE.BoxGeometry(w * 0.16, 0.04, D - 0.16), linM, bx, botY + 0.19, -0.01));
+    }
+    // Right-Top: stacked coffee table art books + ceramic tray & scented candles
+    const bkCols = [0x3d5548, 0xc9b8a3, 0x7c4836, 0x2a3342];
+    for (let k = 0; k < 4; k++)
+      g.add(mesh(new THREE.BoxGeometry(0.24 - k * 0.012, 0.026, 0.19), std(bkCols[k], 0.78), w * 0.16, shY + 0.013 + k * 0.028, -0.02));
+    g.add(mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.014, 18), lblMat, w * 0.37, shY + 0.007, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.085, 14), amberGl, w * 0.35, shY + 0.056, -0.02));
+    g.add(mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.068, 14), clay, w * 0.40, shY + 0.048, 0.03));
+    const doorW = (w - 0.012) / 2, slatsPerDoor = 11, sw = (doorW - 0.02) / slatsPerDoor;
+    for (const s of [-1, 1]) {
+      const piv = new THREE.Group(); piv.position.set(s * (w / 2 - 0.004), cy, D / 2 - 0.012);
+      const cxD = -s * doorW / 2;
+      piv.add(mesh(new THREE.BoxGeometry(doorW - 0.004, bodyH - 0.012, 0.016), cash, cxD, 0, 0));
+      for (let i = 0; i < slatsPerDoor; i++) {
+        piv.add(mesh(new THREE.BoxGeometry(sw * 0.58, bodyH - 0.04, 0.010), cashFlute, cxD - (doorW - 0.02) / 2 + (i + 0.5) * sw, 0, 0.010));
+      }
+      g.add(piv);
+      reg({ mesh: piv, pivot: piv, label: s < 0 ? 'Living Credenza Left Door' : 'Living Credenza Right Door', kind: 'hingeY', openVal: s * Math.PI * 0.55, speed: 4.2 });
+    }
     // muted clay vase with greenery + warm brass dome/mushroom table lamp
     g.add(mesh(new THREE.SphereGeometry(0.115, 20, 16), clay, -w * 0.20, h + 0.115, 0));
     g.add(mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.065, 16), clay, -w * 0.20, h + 0.24, 0));

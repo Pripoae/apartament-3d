@@ -3,7 +3,9 @@
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const PIECES = [{"id": "b6-tub", "product": "Cadă încastrată placată cu plăci bej 170x70 cm + paravan sticlă profil negru + coloană duș negru mat (desenată din cod)", "kind": "tub-modern", "x": 9.754, "y": 16.297, "rot_deg": 0, "dims_mm": {"w": 1700, "d": 700, "h": 580}}, {"id": "b6-vanity-zone", "product": "Zonă lavoar marmură neagră: mască suspendată cașmir 2 sertare, blat negru, lavoar ceramic alb, oglindă capsulă LED & aplică (desenată din cod)", "kind": "vanity-feature", "x": 8.905, "y": 15.52, "rot_deg": 90, "dims_mm": {"w": 780, "d": 440, "h": 2680}}, {"id": "b6-wc-zone", "product": "Vas WC modern alb, nișă iluminată LED cu plante & prosoape, dulapuri suspendate bej & suport hârtie negru (desenat din cod)", "kind": "wc-niche", "x": 10.603, "y": 15.42, "rot_deg": 270, "dims_mm": {"w": 780, "d": 640, "h": 2680}}, {"id": "b6-towel-rack", "product": "Suport prosoape negru mat cu prosoape crem cu dungi negre (desenat din cod)", "kind": "towel-rack", "x": 10.603, "y": 14.62, "rot_deg": 270, "dims_mm": {"w": 550, "d": 90, "h": 900}}, {"id": "b6-laundry-cabinet", "product": "Dulap compact baie lângă WC pentru consumabile mașină de spălat (detergent, balsam, capsule), cașmir mat cu blat marmură neagră, 58x28x78 cm (desenat din cod)", "kind": "laundry-supply-cabinet", "x": 10.603, "y": 14.64, "rot_deg": 270, "placement": "east wall directly beside the toilet (clear of door swing & neatly underneath the matte-black towel rack at h=0.90 m), storing washing machine consumables", "dims_mm": {"w": 580, "d": 280, "h": 780}}, {"id": "b6-ceiling-led", "product": "Plafonieră LED pătrată aplicată, lumină albă caldă (desenată din cod)", "kind": "ceiling-led", "x": 9.75, "y": 15.65, "rot_deg": 0, "dims_mm": {"w": 360, "d": 360, "h": 35}}];
 while (!window.__ready) await new Promise(r => setTimeout(r, 50));
-const { THREE, W, group } = window.__app;
+const { THREE, W, group, registerInteractable } = window.__app;
+const reg = cfg => registerInteractable?.(cfg);
+const drInMat = new THREE.MeshStandardMaterial({ color: '#d5c8ba', roughness: 0.72, metalness: 0.02 });
 
 const std = (color, roughness = 0.6, metalness = 0.05) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 const add = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
@@ -73,12 +75,55 @@ const PARAMETRIC = {
     const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, H = p.dims_mm.h / 1000, g = new THREE.Group();
     // floor-to-ceiling dark charcoal veined marble feature wall strip!
     box(g, w, H, 0.026, blackMarble, 0, H / 2, 0.013);
-    // floating cashmere 2-drawer vanity cabinet (floating 32 cm off floor)
-    const vW = 0.72, vH = 0.50, vY = 0.32;
-    box(g, vW, vH, d, cash, 0, vY + vH / 2, d / 2 + 0.022);
-    // sleek black recessed handle channels between & atop the 2 drawers
-    box(g, vW + 0.002, 0.014, 0.012, black, 0, vY + vH / 2, d + 0.02);
-    box(g, vW + 0.002, 0.014, 0.012, black, 0, vY + vH - 0.012, d + 0.02);
+    // HOLLOW floating cashmere 2-drawer vanity cabinet (BOTH stocked drawers glide out individually!)
+    const vW = 0.72, vH = 0.50, vY = 0.32, cT = 0.018;
+    box(g, vW, vH, 0.016, cash, 0, vY + vH / 2, 0.030);                                        // back
+    box(g, vW, cT, d - 0.02, cash, 0, vY + cT / 2, (d - 0.02) / 2 + 0.022);                     // bottom
+    for (const sx of [-vW / 2 + cT / 2, vW / 2 - cT / 2])
+      box(g, cT, vH, d - 0.02, cash, sx, vY + vH / 2, (d - 0.02) / 2 + 0.022);                  // left/right
+    const drH = vH / 2 - 0.004;
+    const amber = new THREE.MeshPhysicalMaterial({ color: 0x8b4d1b, roughness: 0.18, clearcoat: 0.8 });
+    const towel1 = std('#f2eae0', 0.94), towel2 = std('#d8c8b8', 0.94), towel3 = std('#b8a594', 0.94);
+    for (let r = 0; r < 2; r++) {
+      const dr = new THREE.Group();
+      const cy = vY + drH / 2 + r * (drH + 0.008);
+      dr.position.set(0, cy, d + 0.012);
+      box(dr, vW, drH, 0.020, cash, 0, 0, 0);
+      box(dr, vW + 0.002, 0.014, 0.012, black, 0, drH / 2 - 0.008, 0.008);
+      // inner drawer box
+      const bd = d - 0.06;
+      box(dr, vW - 0.05, 0.014, bd, drInMat, 0, -drH / 2 + 0.016, -bd / 2 - 0.01);
+      box(dr, 0.014, drH * 0.65, bd, drInMat, -vW / 2 + 0.03, -0.02, -bd / 2 - 0.01);
+      box(dr, 0.014, drH * 0.65, bd, drInMat, vW / 2 - 0.03, -0.02, -bd / 2 - 0.01);
+      box(dr, vW - 0.05, drH * 0.65, 0.014, drInMat, 0, -0.02, -bd - 0.003);
+      const y0 = -drH / 2 + 0.023, zM = -bd / 2 - 0.01;
+      if (r === 1) {
+        // Top Drawer: hair dryer, electric toothbrushes, amber serum bottles, cotton jar & wooden hairbrush
+        add(dr, new THREE.CylinderGeometry(0.030, 0.024, 0.16, 14).rotateZ(Math.PI / 2), black, -0.18, y0 + 0.034, zM - 0.02);
+        add(dr, new THREE.CylinderGeometry(0.016, 0.014, 0.10, 12).rotateX(Math.PI / 2), black, -0.22, y0 + 0.032, zM + 0.05);
+        for (const [tx, col] of [[-0.02, ceramic], [0.02, black]])
+          add(dr, new THREE.CylinderGeometry(0.011, 0.013, 0.19, 10).rotateX(Math.PI / 2), col, tx, y0 + 0.015, zM);
+        for (let sb = 0; sb < 3; sb++) {
+          add(dr, new THREE.CylinderGeometry(0.018, 0.018, 0.088, 12), sb === 1 ? ceramic : amber, 0.11 + sb * 0.052, y0 + 0.044, zM - 0.05);
+          add(dr, new THREE.CylinderGeometry(0.008, 0.008, 0.022, 10), black, 0.11 + sb * 0.052, y0 + 0.098, zM - 0.05);
+        }
+        add(dr, new THREE.CylinderGeometry(0.040, 0.040, 0.075, 16), clearGlass, 0.24, y0 + 0.038, zM + 0.06);
+        add(dr, new THREE.CylinderGeometry(0.034, 0.034, 0.055, 14), ceramic, 0.24, y0 + 0.030, zM + 0.06);
+        add(dr, new THREE.CylinderGeometry(0.042, 0.042, 0.012, 16), std('#85705f', 0.6), 0.24, y0 + 0.080, zM + 0.06);
+      } else {
+        // Bottom Drawer: 4 plump rolled spa towels + tall shampoo/conditioner bottles + soap bars
+        const tMats = [towel1, towel2, towel3, towel1];
+        for (let t = 0; t < 4; t++)
+          add(dr, new THREE.CylinderGeometry(0.048, 0.048, 0.26, 16).rotateX(Math.PI / 2), tMats[t], -0.25 + t * 0.105, y0 + 0.048, zM);
+        for (let b = 0; b < 3; b++) {
+          add(dr, new THREE.CylinderGeometry(0.026, 0.026, 0.145, 14), b === 1 ? amber : (b === 0 ? black : ceramic), 0.16 + b * 0.062, y0 + 0.072, zM - 0.05);
+          add(dr, new THREE.CylinderGeometry(0.007, 0.007, 0.025, 8), black, 0.16 + b * 0.062, y0 + 0.154, zM - 0.05);
+        }
+        box(dr, 0.085, 0.032, 0.055, towel2, 0.22, y0 + 0.016, zM + 0.08);
+      }
+      g.add(dr);
+      reg({ mesh: dr, pivot: dr, label: r === 1 ? 'Big Bath Vanity Top Drawer' : 'Big Bath Vanity Bottom Drawer', kind: 'slideZ', openVal: d + 0.012 + 0.26, speed: 1.6 });
+    }
     // dark black marble vanity countertop
     const topY = vY + vH;
     box(g, vW + 0.02, 0.032, d + 0.02, blackMarble, 0, topY + 0.016, d / 2 + 0.022);
@@ -133,10 +178,43 @@ const PARAMETRIC = {
     for (let i = 0; i < 3; i++) add(g, new RoundedBoxGeometry(0.24, 0.044, 0.14, 3, 0.016), cash, 0.16, nY - 0.125 + i * 0.048, nD / 2 + 0.01);
     add(g, new THREE.CylinderGeometry(0.044, 0.036, 0.08, 14), black, -0.18, nY - 0.115, nD / 2 + 0.01);
     add(g, new THREE.SphereGeometry(0.062, 12, 10), green, -0.18, nY - 0.045, nD / 2 + 0.02);
-    // flush beige overhead storage cabinets from niche top up to ceiling!
-    const cabH = H - (nY + nH / 2);
-    box(g, nW, cabH, nD, beigeTile, 0, nY + nH / 2 + cabH / 2, nD / 2);
-    box(g, 0.005, cabH, 0.004, std('#b9aa9c', 0.8), 0, nY + nH / 2 + cabH / 2, nD + 0.002);
+    // HOLLOW flush beige overhead storage cabinets from niche top up to ceiling — stocked with TP rolls, towels & toiletries!
+    const cabY0 = nY + nH / 2, cabH = H - cabY0, cabCy = cabY0 + cabH / 2;
+    const cabIn = std('#2c2e33', 0.78);
+    box(g, nW, cabH, 0.016, cabIn, 0, cabCy, 0.008);                                            // back
+    box(g, nW, 0.016, nD - 0.02, beigeTile, 0, cabY0 + 0.008, (nD - 0.02) / 2);                 // bottom
+    box(g, nW, 0.016, nD - 0.02, beigeTile, 0, H - 0.008, (nD - 0.02) / 2);                     // top
+    for (const sx of [-nW / 2 + 0.009, nW / 2 - 0.009])
+      box(g, 0.018, cabH, nD - 0.02, beigeTile, sx, cabCy, (nD - 0.02) / 2);                    // sides
+    const s1 = cabY0 + cabH * 0.33, s2 = cabY0 + cabH * 0.66;
+    for (const sy of [s1, s2]) box(g, nW - 0.03, 0.016, nD - 0.04, beigeTile, 0, sy, (nD - 0.03) / 2);
+    // Level 1 (bottom): pyramid of 6 white toilet paper rolls + tissue box
+    const l1 = cabY0 + 0.016;
+    for (let tp = 0; tp < 4; tp++)
+      add(g, new THREE.CylinderGeometry(0.050, 0.050, 0.105, 14), ceramic, -0.24 + tp * 0.105, l1 + 0.053, 0.09);
+    for (let tp = 0; tp < 2; tp++)
+      add(g, new THREE.CylinderGeometry(0.050, 0.050, 0.105, 14), ceramic, -0.18 + tp * 0.105, l1 + 0.160, 0.09);
+    box(g, 0.16, 0.09, 0.11, std('#d8c8b8', 0.8), 0.24, l1 + 0.045, 0.09);
+    // Level 2 (middle): rolled guest towels + refill soap bottles
+    const l2 = s1 + 0.008;
+    for (let t = 0; t < 3; t++)
+      add(g, new THREE.CylinderGeometry(0.042, 0.042, 0.14, 14).rotateX(Math.PI / 2), t === 1 ? std('#6a7360', 0.92) : cash, -0.25 + t * 0.09, l2 + 0.042, 0.095);
+    for (let b = 0; b < 3; b++)
+      add(g, new THREE.CylinderGeometry(0.028, 0.030, 0.17, 14), b === 1 ? black : std('#8c5124', 0.25), 0.09 + b * 0.08, l2 + 0.085, 0.095);
+    // Level 3 (top): woven basket + spare cleaning wipes & first-aid box
+    const l3 = s2 + 0.008;
+    add(g, new RoundedBoxGeometry(0.28, 0.18, 0.14, 2, 0.014), std('#c6b199', 0.92), -0.18, l3 + 0.09, 0.095);
+    add(g, new THREE.CylinderGeometry(0.046, 0.046, 0.17, 14), ceramic, 0.06, l3 + 0.085, 0.095);
+    box(g, 0.18, 0.13, 0.12, ceramic, 0.23, l3 + 0.065, 0.095);
+    box(g, 0.045, 0.014, 0.004, std('#c43e34', 0.5), 0.23, l3 + 0.065, 0.157);
+    box(g, 0.014, 0.045, 0.004, std('#c43e34', 0.5), 0.23, l3 + 0.065, 0.157);
+    const dw = nW / 2 - 0.003;
+    for (const s of [-1, 1]) {
+      const piv = new THREE.Group(); piv.position.set(s * nW / 2, cabCy, nD - 0.01);
+      box(piv, dw, cabH - 0.004, 0.020, beigeTile, -s * dw / 2, 0, 0);
+      g.add(piv);
+      reg({ mesh: piv, pivot: piv, label: s < 0 ? 'Bath Overhead Cabinet (Left)' : 'Bath Overhead Cabinet (Right)', kind: 'hingeY', openVal: s * Math.PI * 0.54, speed: 4.4 });
+    }
     return g;
   },
   'towel-rack'() {                                   // matte-black ladder/bar towel rack + cream towels with double black stripes
@@ -160,13 +238,34 @@ const PARAMETRIC = {
     // 4 slim matte-black metal legs (keeps floor dry & easy to mop — no carpets!)
     for (const sx of [-w / 2 + 0.045, w / 2 - 0.045]) for (const sz of [0.045, d - 0.045])
       add(g, new THREE.CylinderGeometry(0.011, 0.009, legH, 12), black, sx, legH / 2, sz);
-    // lower closed drawer/door compartment (bulk detergent & cleaning supplies)
-    const lCy = legH + lowerH / 2;
-    box(g, w, lowerH, d - 0.012, cash, 0, lCy, (d - 0.012) / 2);
+    // HOLLOW lower closed fluted drawer compartment (bulk detergent pods, microfiber cloths & stain sprays!)
+    const lCy = legH + lowerH / 2, lT = 0.016;
+    box(g, w, lowerH, 0.014, cash, 0, lCy, 0.007);                                              // back
+    box(g, w, lT, d - 0.024, cash, 0, legH + lT / 2, (d - 0.024) / 2);                          // bottom
+    box(g, w, lT, d - 0.024, cash, 0, legH + lowerH - lT / 2, (d - 0.024) / 2);                 // top separator
+    for (const sx of [-w / 2 + lT / 2, w / 2 - lT / 2])
+      box(g, lT, lowerH, d - 0.024, cash, sx, lCy, (d - 0.024) / 2);                            // sides
+    const lDr = new THREE.Group(); lDr.position.set(0, lCy, d - 0.012);
+    const lbd = d - 0.055;
+    box(lDr, w - 0.006, lowerH - 0.006, 0.016, cash, 0, 0, 0);
     const flutes = 12, fw = (w - 0.04) / flutes;
     for (let i = 0; i < flutes; i++)
-      box(g, fw * 0.54, lowerH - 0.036, 0.006, cashFlute, -(w - 0.04) / 2 + (i + 0.5) * fw, lCy, d - 0.004);
-    box(g, 0.14, 0.010, 0.014, black, 0, legH + lowerH - 0.028, d + 0.006);
+      box(lDr, fw * 0.54, lowerH - 0.036, 0.006, cashFlute, -(w - 0.04) / 2 + (i + 0.5) * fw, 0, 0.008);
+    box(lDr, 0.14, 0.010, 0.014, black, 0, lowerH / 2 - 0.028, 0.018);
+    box(lDr, w - 0.044, 0.012, lbd, drInMat, 0, -lowerH / 2 + 0.018, -lbd / 2 - 0.008);
+    for (const sx of [-(w - 0.044) / 2 + 0.006, (w - 0.044) / 2 - 0.006])
+      box(lDr, 0.012, lowerH * 0.65, lbd, drInMat, sx, -0.015, -lbd / 2 - 0.008);
+    box(lDr, w - 0.044, lowerH * 0.65, 0.012, drInMat, 0, -0.015, -lbd - 0.002);
+    // Stocked laundry consumables inside drawer
+    const ly0 = -lowerH / 2 + 0.024, lzM = -lbd / 2 - 0.008;
+    add(lDr, new RoundedBoxGeometry(0.16, 0.15, 0.14, 2, 0.015), detWhite, -0.15, ly0 + 0.075, lzM);
+    box(lDr, 0.165, 0.022, 0.145, detBlue, -0.15, ly0 + 0.156, lzM);
+    for (let mc = 0; mc < 3; mc++)
+      add(lDr, new RoundedBoxGeometry(0.14, 0.028, 0.14, 2, 0.010), mc === 1 ? detMint : (mc === 0 ? cash : std('#8f99a3', 0.9)), 0.02, ly0 + 0.015 + mc * 0.030, lzM);
+    add(lDr, new THREE.CylinderGeometry(0.032, 0.034, 0.18, 12), detBlue, 0.18, ly0 + 0.09, lzM);
+    add(lDr, new THREE.CylinderGeometry(0.012, 0.012, 0.035, 10), detWhite, 0.18, ly0 + 0.195, lzM);
+    g.add(lDr);
+    reg({ mesh: lDr, pivot: lDr, label: 'Laundry Supplies Drawer', kind: 'slideZ', openVal: d - 0.012 + 0.18, speed: 1.5 });
     // upper open washable-consumables cubby (liquid detergent jug, fabric softener, pods canister, scoop box)
     const cY0 = legH + lowerH, cCy = cY0 + cubbyH / 2;
     box(g, w, cubbyH, 0.012, darkIn, 0, cCy, 0.006);

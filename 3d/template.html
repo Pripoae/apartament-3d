@@ -5,76 +5,163 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Apartament 3D</title>
 <style>
-  :root { --bg: #eef1f4; --fg: #1d2430; --panel: rgba(255,255,255,.88); --line: #c9d0d8; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #15191f; --fg: #e6e9ee; --panel: rgba(28,33,41,.88); --line: #3a4250; } }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
+  :root {
+    --bg: #101318; --fg: #f1ede6; --muted: #a9a29a;
+    --panel: rgba(18, 21, 27, 0.80); --panel-hi: rgba(28, 33, 42, 0.92);
+    --line: rgba(255, 255, 255, 0.13); --accent: #d9bfa7; --accent-hi: #f2c98a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif; overflow: hidden; }
   #c { display: block; width: 100vw; height: 100vh; }
-  #prodwrap { position: fixed; top: 12px; right: 12px; display: flex; gap: 8px; align-items: flex-start; z-index: 5; font: 13px/1.35 system-ui, sans-serif; }
-  #gal { position: fixed; left: 12px; top: 190px; bottom: 44px; width: 172px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; z-index: 4; font: 12px/1.3 system-ui, sans-serif; }
-  #gal h4 { margin: 8px 2px 4px; font-size: 11px; opacity: .7; text-transform: uppercase; letter-spacing: .04em; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 2;
+              background: radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(8,10,14,0.28) 100%); }
+  body.present .hud-chrome { opacity: 0 !important; pointer-events: none !important; }
+  #presentBadge { position: fixed; top: 14px; right: 14px; z-index: 25; display: none; background: var(--panel-hi); color: var(--accent);
+                  border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 600; cursor: pointer; backdrop-filter: blur(12px); }
+  body.present #presentBadge { display: block; }
+
+  /* Top-Right Action Bar */
+  #prodwrap { position: fixed; top: 12px; right: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; align-items: flex-start; z-index: 8; transition: opacity .22s; }
+  #daynight, #ptBtn, .top-pill { font: 600 12px/1.3 inherit; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 999px;
+                                 padding: 7px 12px; white-space: nowrap; cursor: pointer; backdrop-filter: blur(14px); transition: all .15s ease; }
+  #daynight:hover, #ptBtn:hover, .top-pill:hover { background: var(--panel-hi); border-color: var(--accent); color: #fff; }
+  .top-pill.active, #ptBtn.active { background: rgba(217, 191, 167, 0.24); border-color: var(--accent-hi); color: var(--accent-hi); }
+
+  /* Collapsible Photo Sidebar (hidden by default for clean showroom look!) */
+  #gal { position: fixed; left: 12px; top: 62px; bottom: 72px; width: 184px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line);
+         border-radius: 14px; padding: 10px; z-index: 7; backdrop-filter: blur(14px); display: none; box-shadow: 0 12px 36px rgba(0,0,0,.45); }
+  #gal.open { display: block; }
+  #gal h4 { margin: 8px 2px 4px; font-size: 10.5px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
   #gal h4:first-child { margin-top: 0; }
-  #gal img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; border-radius: 6px; margin-bottom: 6px; cursor: zoom-in; }
-  #gal img:hover { outline: 2px solid #ffb020; }
-  #lightbox { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.82); display: none; align-items: center; justify-content: center; cursor: zoom-out; }
-  #lightbox img { max-width: 94vw; max-height: 90vh; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
-  #lightbox button { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); font: 14px system-ui, sans-serif; padding: 8px 16px; border-radius: 8px; border: 0; cursor: pointer; }
-  #daynight { font: inherit; background: var(--panel); color: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; white-space: nowrap; cursor: pointer; }
-  #pinfo { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; white-space: nowrap; cursor: pointer; user-select: none; }
-  #ptip { position: fixed; display: none; pointer-events: none; z-index: 9; background: rgba(20,22,26,.92); color: #fff; padding: 7px 10px; border-radius: 8px; font: 13px/1.4 system-ui, sans-serif; white-space: nowrap; }
-  #ptip small { opacity: .7; }
-  #prod { max-width: 70vw; max-height: 80vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font: 13px/1.35 system-ui, sans-serif; z-index: 5; }
-  #prod summary { cursor: pointer; font-weight: 600; user-select: none; }
-  #prod h4 { margin: 10px 0 3px; font-size: 12px; opacity: .7; text-transform: uppercase; letter-spacing: .04em; }
-  #prod a { display: block; white-space: nowrap; border-radius: 4px; color: inherit; text-decoration: none; padding: 2px 0; }
-  #prod a:hover { text-decoration: underline; }
-  #prod a:hover { background: rgba(255,190,40,.25); }
-  #prod h4 { white-space: nowrap; }
-  #prod small { opacity: .6; }
-  #ui { position: fixed; top: 12px; left: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-        padding: 10px 12px; max-width: calc(100vw - 48px); backdrop-filter: blur(8px); z-index: 6; }
-  #ui b { display: block; margin-bottom: 6px; }
-  #ui label { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
-  #ui button, #ui select { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
-  #ui select option { background: #1e232b; color: #eef1f4; }
-  #ptbar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 15; display: none; align-items: center; gap: 10px;
-           background: rgba(16,20,27,.92); color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 8px 14px;
-           font: 13px/1.3 system-ui, sans-serif; backdrop-filter: blur(10px); box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+  #gal img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; border-radius: 8px; margin-bottom: 6px; cursor: zoom-in; border: 1px solid transparent; transition: .15s; }
+  #gal img:hover { border-color: var(--accent-hi); transform: scale(1.02); }
+  #lightbox { position: fixed; inset: 0; z-index: 30; background: rgba(6,8,12,.90); display: none; align-items: center; justify-content: center; cursor: zoom-out; backdrop-filter: blur(8px); }
+  #lightbox img { max-width: 94vw; max-height: 88vh; border-radius: 10px; box-shadow: 0 16px 50px rgba(0,0,0,.75); }
+  #lightbox button { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); font: 600 13px inherit; padding: 9px 18px; border-radius: 999px; border: 0; background: var(--accent-hi); color: #14171d; cursor: pointer; }
+
+  #ptip { position: fixed; display: none; pointer-events: none; z-index: 18; background: rgba(14,17,22,.94); color: #fff; border: 1px solid var(--line); padding: 8px 12px; border-radius: 10px; font: 12.5px/1.4 inherit; white-space: nowrap; backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  #ptip small { opacity: .7; color: var(--accent); }
+  #prod { max-width: 70vw; max-height: 75vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 12px; font-size: 12.5px; backdrop-filter: blur(14px); }
+  #prod summary { cursor: pointer; font-weight: 600; user-select: none; padding: 1px 0; }
+  #prod h4 { margin: 10px 0 3px; font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+  #prod a { display: block; white-space: nowrap; border-radius: 6px; color: var(--fg); text-decoration: none; padding: 3px 6px; }
+  #prod a:hover { background: rgba(217,191,167,.22); color: #fff; }
+  #prod small { opacity: .65; }
+
+  /* Sleek Top-Left Control Panel */
+  #ui { position: fixed; top: 12px; left: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+        padding: 12px 14px; width: 326px; max-width: calc(100vw - 24px); backdrop-filter: blur(16px); z-index: 9;
+        box-shadow: 0 12px 40px rgba(0,0,0,.42); transition: opacity .22s; }
+  #uiHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  #uiHead b { font-size: 14px; letter-spacing: -.01em; color: #fff; margin: 0; }
+  #uiHead span.sub { font-size: 11px; color: var(--accent); font-weight: 600; }
+  #uiBody.collapsed { display: none; }
+  #ui label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 5px 0; font-size: 12px; color: #ddd6ce; }
+  #ui input[type="range"] { flex: 1; accent-color: var(--accent-hi); cursor: pointer; }
+  #ui button, #ui select { font: 600 11.5px/1.25 inherit; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line);
+                           background: rgba(255,255,255,.06); color: var(--fg); cursor: pointer; transition: all .15s; margin: 2px 2px 2px 0; }
+  #ui button:hover, #ui select:hover { background: rgba(255,255,255,.14); border-color: var(--accent); }
+  #ui button.active { background: rgba(242,201,138,.22); border-color: var(--accent-hi); color: var(--accent-hi); }
+  #ui select option { background: #1a1e26; color: #f1ede6; }
+  .mood-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 6px 0 8px; }
+  .mood-btn { padding: 5px 3px !important; margin: 0 !important; font-size: 11px !important; text-align: center; border-radius: 8px !important; }
+  .tool-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; padding-top: 7px; border-top: 1px solid var(--line); }
+
+  /* Floating Bottom Room Teleporter Dock (Matterport Style!) */
+  #roomDock { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 9; display: flex; gap: 4px; align-items: center;
+              background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 8px; backdrop-filter: blur(16px);
+              box-shadow: 0 10px 36px rgba(0,0,0,.48); max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; transition: opacity .22s; }
+  #roomDock::-webkit-scrollbar { display: none; }
+  #roomDock button { font: 600 11.5px/1.2 inherit; padding: 6px 11px; border-radius: 999px; border: 1px solid transparent; background: transparent;
+                     color: #e2dcd5; cursor: pointer; white-space: nowrap; transition: all .15s ease; }
+  #roomDock button:hover { background: rgba(255,255,255,.10); color: #fff; }
+  #roomDock button.active { background: var(--accent-hi); color: #14171d; }
+
+  /* WASD Live Mini-Floorplan Radar */
+  #radarWrap { position: fixed; left: 14px; bottom: 70px; z-index: 12; display: none; background: rgba(14,17,22,.82); border: 1px solid var(--line);
+               border-radius: 14px; padding: 8px; backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(0,0,0,.5); pointer-events: none; }
+  #radarWrap span { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin-bottom: 4px; text-align: center; }
+  #radar { display: block; width: 148px; height: 196px; border-radius: 8px; }
+
+  /* 3D Laser Tape Measure Label & Banner */
+  #measureBanner { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 16; display: none;
+                   background: rgba(20,24,31,.92); color: var(--accent-hi); border: 1px solid var(--accent-hi); border-radius: 999px;
+                   padding: 6px 15px; font: 600 12px/1.3 inherit; backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  #measureTag { position: fixed; z-index: 17; display: none; pointer-events: none; transform: translate(-50%, -120%);
+                background: #ffb020; color: #12151a; font: 800 12.5px/1.2 ui-monospace, monospace; padding: 4px 9px; border-radius: 7px;
+                box-shadow: 0 4px 16px rgba(0,0,0,.55); white-space: nowrap; }
+
+  #ptbar { position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%); z-index: 15; display: none; align-items: center; gap: 10px;
+           background: var(--panel-hi); color: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; backdrop-filter: blur(10px); }
   #ptbar button { font: inherit; padding: 5px 11px; border-radius: 7px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; cursor: pointer; }
-  #ptbar button:hover { background: rgba(255,255,255,.18); }
-  #ptBtn { font: inherit; background: var(--panel); color: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; white-space: nowrap; cursor: pointer; }
-  #ptBtn.active { background: rgba(255,176,32,.25); border-color: #ffb020; }
-  #fps { position: fixed; right: 10px; bottom: 36px; font: 11px/1.3 ui-monospace, monospace; background: rgba(0,0,0,.55); color: #9fe8a8; padding: 3px 8px; border-radius: 6px; pointer-events: none; z-index: 5; }
-  #interactPrompt { position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%); display: none; pointer-events: none; z-index: 16;
-                    background: rgba(16,20,27,.90); color: #fff; border: 1px solid rgba(255,255,255,.22); border-radius: 999px;
-                    padding: 8px 16px; font: 600 13px/1.3 system-ui, sans-serif; letter-spacing: .01em; backdrop-filter: blur(8px);
-                    box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+  #fps { position: fixed; right: 12px; top: 52px; font: 10.5px/1.3 ui-monospace, monospace; background: rgba(14,17,22,.68); color: #9fe8a8; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--line); pointer-events: none; z-index: 5; backdrop-filter: blur(8px); }
+  #cam { position: fixed; right: 12px; top: 78px; font: 10.5px/1.3 ui-monospace, monospace; background: rgba(14,17,22,.68); color: #d5cfc7; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--line); user-select: all; z-index: 5; backdrop-filter: blur(8px); }
+  #interactPrompt { position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%); display: none; pointer-events: none; z-index: 16;
+                    background: rgba(16,20,27,.92); color: #fff; border: 1px solid rgba(242,201,138,.45); border-radius: 999px;
+                    padding: 8px 16px; font: 600 13px/1.3 inherit; backdrop-filter: blur(10px); box-shadow: 0 8px 28px rgba(0,0,0,.5); }
   #interactPrompt kbd { display: inline-block; background: #ffb020; color: #14171d; font-weight: 800; padding: 1px 7px; border-radius: 5px; margin-right: 7px; }
-  #hint { opacity: .75; font-size: 12px; margin-top: 6px; }
+  /* Precision Aim Crosshair (Walk Mode) */
+  #crosshair { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 22px; height: 22px; pointer-events: none; z-index: 18; display: none; transition: transform .12s ease; }
+  #crosshair::before { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(255,255,255,.92); box-shadow: 0 0 4px rgba(0,0,0,.85); transition: background .12s, transform .12s; }
+  #crosshair::after { content: ''; position: absolute; inset: 2px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.45); box-shadow: 0 0 6px rgba(0,0,0,.55); transition: border-color .12s, inset .12s, box-shadow .12s; }
+  #crosshair.hit { transform: translate(-50%, -50%) scale(1.22); }
+  #crosshair.hit::before { background: #ffb020; }
+  #crosshair.hit::after { inset: 0; border-color: #ffb020; border-width: 2px; box-shadow: 0 0 12px rgba(255,176,32,.85); }
+  #hint { opacity: .72; font-size: 11px; margin-top: 7px; line-height: 1.4; color: var(--muted); }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="fps">GPU: init…</div>
+<div id="vignette"></div>
+<button id="presentBadge" title="Exit Presentation Mode (H)">👁️ Show HUD (H)</button>
+<div id="fps" class="hud-chrome">GPU: init…</div>
+<div id="crosshair"></div>
 <div id="interactPrompt"></div>
-<div id="cam" style="position:fixed;right:10px;bottom:8px;font:12px/1.3 ui-monospace,monospace;background:rgba(0,0,0,.55);color:#fff;padding:4px 8px;border-radius:6px;user-select:all"></div>
+<div id="measureBanner">📏 Laser Tape: Click 2 points in 3D to measure · Right-click / Esc to exit</div>
+<div id="measureTag"></div>
+<div id="radarWrap"><span>Floorplan Radar</span><canvas id="radar" width="296" height="392"></canvas></div>
+<div id="cam" class="hud-chrome"></div>
 <div id="ptbar"><span id="ptstat">📸 Path Tracing…</span><button id="ptSave">💾 Salvează PNG</button><button id="ptExit">✕ Ieși</button></div>
 <!--__PRODUCTS__-->
 <div id="ptip"></div>
 <!--__GALLERY__-->
 <div id="lightbox"><img alt=""><button>Du-mă acolo în 3D</button></div>
-<div id="ui">
-  <b>Apartament 3D</b>
-  <label>Tăietură pereți <input id="cut" type="range" min="0.3" max="2.7" step="0.05" value="2.7"> <span id="cutv">2.70 m</span></label>
-  <label>☀️ Soare / Oră <input id="sunHour" type="range" min="7" max="22" step="0.25" value="15.5"> <span id="sunv">15:30</span>
-    <select id="qualSel" title="Preset calitate grafică">
-      <option value="ultra" selected>⚡ Ultra (9070 XT)</option>
-      <option value="high">✨ High</option>
-      <option value="balanced">🔋 Balanced</option>
-    </select>
-  </label>
-  <button id="walk">Plimbare (WASD)</button> <button id="top">Vedere de sus</button>
-  <div id="hint">Mută: drag · rotește în jurul centrului: ⌘ + drag · zoom: rotiță<br>Shift pe o piesă: nume și preț · Shift + click: pagina produsului<br>Plimbare: W A S D · E: uși, mese pliabile, duș & master switch · Esc iese</div>
+<div id="ui" class="hud-chrome">
+  <div id="uiHead">
+    <div><b>Apartament 3D</b> <span class="sub">84 m² · Premium</span></div>
+    <div style="display:flex;gap:4px">
+      <button id="collapseUi" title="Collapse/Expand Controls" style="padding:3px 7px;margin:0">▾</button>
+      <button id="presentBtn" title="Hide all UI (H)" style="padding:3px 7px;margin:0">👁️</button>
+    </div>
+  </div>
+  <div id="uiBody">
+    <div class="mood-row">
+      <button class="mood-btn" data-mood="9.5" title="Morning Sunlight">☀️ 09:30</button>
+      <button class="mood-btn active" data-mood="15.0" title="Bright Afternoon">🌤️ 15:00</button>
+      <button class="mood-btn" data-mood="18.1" title="Golden Hour Sunset">🌇 18:05</button>
+      <button class="mood-btn" data-mood="19.3" title="Cozy Warm Evening">🕯️ 19:20</button>
+      <button class="mood-btn" data-mood="21.5" title="Night Lighting">🌙 21:30</button>
+    </div>
+    <label>☀️ Oră <input id="sunHour" type="range" min="7" max="22" step="0.25" value="15.0"> <span id="sunv">15:00</span></label>
+    <label>✂️ Pereți <input id="cut" type="range" min="0.3" max="2.7" step="0.05" value="2.7"> <span id="cutv">2.70 m</span>
+      <select id="qualSel" title="Preset calitate grafică">
+        <option value="ultra" selected>⚡ Ultra</option>
+        <option value="high">✨ High</option>
+        <option value="balanced">🔋 Balanced</option>
+      </select>
+    </label>
+    <div class="tool-row">
+      <button id="walk">🚶 Walk (WASD)</button>
+      <button id="top">🗺️ Top Plan</button>
+      <button id="measureBtn" title="3D Laser Tape Measure (M)">📏 Measure</button>
+      <button id="elecXrayBtn" title="Highlight all 59 outlets & 2 Master Switches">⚡ Outlets (59)</button>
+      <button id="snapBtn" title="Download clean 4K PNG snapshot">📸 Photo</button>
+      <button id="galToggleBtn" title="Toggle reference photo sidebar">🖼️ Shots</button>
+    </div>
+    <div id="hint">Drag: pan · Ctrl/Right-drag: orbit · Hover + Click / <b>E</b>: open doors, windows, cabinets &amp; drawers<br>WASD: walk (<b>Shift</b> sprint) · Aim crosshair + <b>E</b>/Click to open anything · <b>H</b>: hide UI · <b>M</b>: measure</div>
+  </div>
 </div>
+<div id="roomDock" class="hud-chrome"></div>
 <script>const DATA=/*__DATA__*/null;</script>
 <script type="importmap">
 { "imports": {
@@ -107,9 +194,9 @@ const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2.0));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.AgXToneMapping;
-renderer.toneMappingExposure = 1.04;
+renderer.toneMappingExposure = 1.00;
 renderer.localClippingEnabled = true;
 const MAX_ANISO = Math.min(16, renderer.capabilities.getMaxAnisotropy());
 const scene = new THREE.Scene();
@@ -151,7 +238,7 @@ const floorHit = e => {
 };
 let grab = null;
 canvas.addEventListener('pointerdown', e => {
-  if (!orbit.enabled) return;
+  if (!orbit.enabled || window.__measureActive) return;
   anchorTarget();
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
   grab = floorHit(e); if (!grab) return;                    // looking at the sky: let OrbitControls pan
@@ -178,8 +265,8 @@ orbit.maxPolarAngle = Math.PI * 0.49;
 // Anything added later (IKEA GLBs, boxes) is classified automatically: opaque meshes cast + receive; glass,
 // transparent, emissive light fittings and lines never cast. Shadow maps are static: re-rendered only when the
 // scene changes (object added/removed, a door swinging): no shadow passes per frame, only the sampling cost.
-const LIGHT = { hemi: 0.25, env: 0.15, lamp: 24, lampColor: 0xffe6c8, lampRange: 9, lampRangeUnshadowed: 3.2, sun: 2.6, aoRadius: 0.45, aoIntensity: 3 };
-const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8070, LIGHT.hemi); scene.add(hemi);
+const LIGHT = { hemi: 0.34, env: 0.26, lamp: 8.5, lampDecay: 1.55, lampColor: 0xffe4c2, lampRange: 9.5, lampRangeUnshadowed: 3.4, sun: 2.35, aoRadius: 0.62, aoIntensity: 2.05 };
+const hemi = new THREE.HemisphereLight(0xf8f5ef, 0x9b8269, LIGHT.hemi); scene.add(hemi);
 { const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = LIGHT.env; pmrem.dispose(); }
 const shadowLights = [];                                   // lights with static shadow maps, refreshed on scene changes
@@ -263,21 +350,27 @@ function enhancePBR(o) {
     if (pbrDone.has(m)) continue; pbrDone.add(m);
     if (m.map) m.map.anisotropy = MAX_ANISO;
     if (m.isMeshBasicMaterial && m.toneMapped === false && m.color) {
-      // Boost HDR energy of true LED strips & bulbs above the 1.75 bloom threshold so ONLY lights bloom (zero wall haze!)
+      // Soft warm HDR glow for LED strips & mirror halos without creating blinding star blowouts
       const l = m.color.r * 0.3 + m.color.g * 0.59 + m.color.b * 0.11;
-      if (l > 0.65 && !m.transparent) m.color.multiplyScalar(2.15);
+      if (l > 0.65 && !m.transparent) m.color.multiplyScalar(1.22);
       continue;
     }
-    if (!m.isMeshStandardMaterial || m.bumpMap || m.normalMap || m.transparent || m.metalness > 0.55) continue;
+    if (!m.isMeshStandardMaterial) continue;
+    if (m.metalness >= 0.55) {
+      m.envMapIntensity = Math.max(m.envMapIntensity ?? 0.7, 1.15);
+      m.needsUpdate = true;
+      continue;
+    }
+    if (m.bumpMap || m.normalMap || m.transparent) continue;
     const hsl = { h: 0, s: 0, l: 0 }; m.color.getHSL(hsl);
     if (m.roughness >= 0.88 && !m.map) {
       m.bumpMap = PBR_MAPS.fabric; m.bumpScale = 0.008;
     } else if (m.roughness >= 0.44 && m.roughness <= 0.66 && hsl.s > 0.07 && hsl.h < 0.14 && !m.map) {
-      m.bumpMap = PBR_MAPS.wood; m.bumpScale = 0.0055; m.envMapIntensity = Math.max(m.envMapIntensity ?? 0.5, 0.65);
+      m.bumpMap = PBR_MAPS.wood; m.bumpScale = 0.0055; m.envMapIntensity = Math.max(m.envMapIntensity ?? 0.5, 0.78);
     } else if (m.roughness >= 0.65 && m.roughness < 0.88 && !m.map) {
       m.bumpMap = PBR_MAPS.plaster; m.bumpScale = 0.002;
     } else if (m.roughness < 0.32 && m.metalness < 0.15) {
-      m.envMapIntensity = Math.max(m.envMapIntensity ?? 0.6, 0.85);
+      m.envMapIntensity = Math.max(m.envMapIntensity ?? 0.6, 1.05);
     }
     m.needsUpdate = true;
   }
@@ -285,6 +378,13 @@ function enhancePBR(o) {
 // automatic shadow policy, applied to everything that is ever added to the scene
 const mats = o => [].concat(o.material).filter(Boolean);
 function autoShadow(o) {
+  if (o.isPointLight && !roomLamps.includes(o) && !o.userData.tuned) {
+    // Gently soften furniture accent point lights (mirror halos, bedside lamps) so they don't burn white hotspots onto walls
+    o.userData.tuned = true;
+    o.decay = Math.min(o.decay || 2, 1.75);
+    o.intensity = Math.min(o.intensity, 1.35);
+    return;
+  }
   if (!o.isMesh) return;
   enhancePBR(o);
   for (const m of mats(o)) { const n = texCount(m); if (n > maxMatTex) { maxMatTex = n; lampFocus = null; } }   // fewer lamp shadows if needed
@@ -313,7 +413,7 @@ const cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), H.wall + 0.01);   // ju
 const wallMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.9, clippingPlanes: [cut], clipShadows: true, side: THREE.DoubleSide,
   polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
 const capMat = new THREE.MeshStandardMaterial({ color: 0xf7f6f2, roughness: 1, clippingPlanes: [cut] });   // wall tops: white
-const glassMat = new THREE.MeshStandardMaterial({ color: 0x9ccaf0, transparent: true, opacity: 0.35, roughness: 0.1, clippingPlanes: [cut] });
+const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xebf4fb, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.08, reflectivity: 0.92, envMapIntensity: 1.45, clippingPlanes: [cut] });
 const pvcMat = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.4, clippingPlanes: [cut] });
 const railMat = new THREE.MeshStandardMaterial({ color: 0xc9ced4, metalness: 0.6, roughness: 0.35 });
 const edgeMat = new THREE.LineBasicMaterial({ color: 0x3a3f46, clippingPlanes: [cut] });
@@ -328,37 +428,50 @@ function addMesh(geo, mat, edges = false) {
   return m;
 }
 
-// wall finishes per room: architectural micro-plaster or veined travertine tiles (512x512 diffuse + bump PBR)
+// wall finishes per room: crisp 1024px architectural micro-plaster (with paired roughness map!) or veined travertine tiles
 function finish(kind, base, accent) {
-  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const S = 1024;
+  const c = document.createElement('canvas'); c.width = c.height = S;
   const g = c.getContext('2d');
-  g.fillStyle = base; g.fillRect(0, 0, 512, 512);
-  // Subtle micro-plaster tonal mottled grain so walls feel like real painted plaster under grazing light
+  g.fillStyle = base; g.fillRect(0, 0, S, S);
+  const rc = document.createElement('canvas'); rc.width = rc.height = S;
+  const rg = rc.getContext('2d');
+  rg.fillStyle = kind === 'tiles' ? '#6c6c6c' : '#e6e6e6'; rg.fillRect(0, 0, S, S);
+  // Rich fine Venetian/matte micro-plaster tonal & sheen variation
   let s = 42;
-  for (let i = 0; i < 4200; i++) {
+  for (let i = 0; i < 9000; i++) {
     s = (s * 16807) % 2147483647;
-    const x = s % 512; s = (s * 16807) % 2147483647; const y = s % 512;
-    g.fillStyle = (i & 1) ? 'rgba(255,255,255,0.035)' : 'rgba(60,45,35,0.03)';
-    g.fillRect(x, y, 6 + (i % 10), 4 + (i % 8));
+    const x = s % S; s = (s * 16807) % 2147483647; const y = s % S;
+    const w_ = 8 + (i % 16), h_ = 6 + (i % 14);
+    g.fillStyle = (i & 1) ? 'rgba(255,255,255,0.032)' : 'rgba(60,45,35,0.026)';
+    g.fillRect(x, y, w_, h_);
+    rg.fillStyle = (i & 1) ? 'rgba(255,255,255,0.08)' : 'rgba(120,120,120,0.07)';
+    rg.fillRect(x, y, w_, h_);
   }
   g.fillStyle = accent; g.strokeStyle = accent;
   if (kind === 'tiles') {
-    // Travertine subtle veins + crisp 60 cm tile grout grid
-    g.strokeStyle = 'rgba(180,165,150,0.22)'; g.lineWidth = 2;
-    for (let v = 0; v < 14; v++) {
-      g.beginPath(); g.moveTo(0, v * 38); g.bezierCurveTo(170, v * 38 + 20, 340, v * 38 - 18, 512, v * 38 + 10); g.stroke();
+    g.strokeStyle = 'rgba(176,160,145,0.24)'; g.lineWidth = 3;
+    for (let v = 0; v < 18; v++) {
+      g.beginPath(); g.moveTo(0, v * 58); g.bezierCurveTo(320, v * 58 + 30, 680, v * 58 - 26, S, v * 58 + 18); g.stroke();
     }
-    g.strokeStyle = accent; g.lineWidth = 4;
-    for (let i = 0; i <= 512; i += 256) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.moveTo(0, i); g.lineTo(512, i); g.stroke(); }
+    g.strokeStyle = accent; g.lineWidth = 6;
+    rg.strokeStyle = '#ececec'; rg.lineWidth = 8; // matte grout lines!
+    for (let i = 0; i <= S; i += 512) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, S); g.moveTo(0, i); g.lineTo(S, i); g.stroke();
+      rg.beginPath(); rg.moveTo(i, 0); rg.lineTo(i, S); rg.moveTo(0, i); rg.lineTo(S, i); rg.stroke();
+    }
   }
   const tx = new THREE.CanvasTexture(c);
   tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = MAX_ANISO;
+  const rtx = new THREE.CanvasTexture(rc);
+  rtx.wrapS = rtx.wrapT = THREE.RepeatWrapping; rtx.anisotropy = MAX_ANISO;
   return new THREE.MeshStandardMaterial({
     map: tx,
+    roughnessMap: rtx,
     bumpMap: PBR_MAPS.plaster,
-    bumpScale: kind === 'tiles' ? 0.004 : 0.0035,
-    roughness: kind === 'tiles' ? 0.42 : 0.92,
-    envMapIntensity: kind === 'tiles' ? 0.65 : 0.25,
+    bumpScale: kind === 'tiles' ? 0.0045 : 0.0038,
+    roughness: 1.0,
+    envMapIntensity: kind === 'tiles' ? 0.78 : 0.30,
     clippingPlanes: [cut], clipShadows: true, side: THREE.DoubleSide
   });
 }
@@ -402,6 +515,27 @@ for (const [x0, y0, x1, y1, k, h0, h1] of DATA.bandFaces) {
   m.userData.castShadow = false;   // double-sided planes shadowing themselves = acne; the closed shell solids cast instead
   group.add(m);
 }
+// Continuous 8 cm matte-ivory architectural baseboards (plintă) across all parquet rooms — 1 single InstancedMesh draw call!
+{
+  const PARQUET_ROOMS = new Set([1, 2, 3, 4, 8, 9, 10, 11, 12]);
+  const baseSegs = DATA.bandFaces.filter(([, , , , k, h0]) => h0 === 0 && PARQUET_ROOMS.has(k));
+  if (baseSegs.length) {
+    const plintaMat = new THREE.MeshStandardMaterial({ color: 0xf4efe8, roughness: 0.48, metalness: 0.02, envMapIntensity: 0.45, clippingPlanes: [cut] });
+    const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.082, 0.014), plintaMat, baseSegs.length);
+    const dummy = new THREE.Object3D();
+    baseSegs.forEach(([x0, y0, x1, y1], idx) => {
+      const a = W(x0, y0), b = W(x1, y1), len = a.distanceTo(b);
+      dummy.position.set((a.x + b.x) / 2, 0.041, (a.z + b.z) / 2);
+      dummy.rotation.set(0, -Math.atan2(b.z - a.z, b.x - a.x), 0);
+      dummy.scale.set(len + 0.006, 1, 1);
+      dummy.updateMatrix();
+      inst.setMatrixAt(idx, dummy.matrix);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    inst.receiveShadow = true; inst.castShadow = false; inst.userData.castShadow = false;
+    group.add(inst);
+  }
+}
 // shadow shell: closed solids, so lamp light stays in its room and sunlight enters only through the windows
 {
   const shapeOf = (o, holes = []) => { const s = new THREE.Shape(o.map(([x, y]) => new THREE.Vector2(x - cx, y - cy)));
@@ -432,24 +566,128 @@ function box(x0, y0, x1, y1, h0, h1, mat, edges = false) {
   g.translate((x0 + x1) / 2 - cx, (h0 + h1) / 2, -((y0 + y1) / 2 - cy));
   addMesh(g, mat, edges);
 }
+// ================= UNIFIED INTERACTABLE REGISTRY (Doors, Windows, Cabinets, Drawers, Appliances + Live Aim Highlight!) =================
+const interactables = [];
+const aimHighlight = new THREE.Group(); aimHighlight.name = 'aim-highlight'; aimHighlight.visible = false;
+const aimFillMat = new THREE.MeshBasicMaterial({ color: 0xffc040, transparent: true, opacity: 0.16, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+const aimEdgeMat = new THREE.LineBasicMaterial({ color: 0xffb82e, transparent: true, opacity: 0.96, depthTest: true });
+const aimFillMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), aimFillMat);
+const aimEdgeMesh = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), aimEdgeMat);
+aimFillMesh.renderOrder = 990; aimEdgeMesh.renderOrder = 991;
+aimHighlight.add(aimFillMesh, aimEdgeMesh);
+aimHighlight.traverse(o => { o.userData.castShadow = false; o.userData.receiveShadow = false; });
+scene.add(aimHighlight);
+
+function registerInteractable(cfg) {
+  const pivot = cfg.pivot || cfg.mesh;
+  const closedVal = cfg.closedVal ?? (
+    cfg.kind === 'hingeY' ? pivot.rotation.y :
+    cfg.kind === 'hingeX' ? pivot.rotation.x :
+    cfg.kind === 'slideX' ? pivot.position.x :
+    cfg.kind === 'slideZ' ? pivot.position.z : 0
+  );
+  const item = {
+    mesh: cfg.mesh, pivot, label: cfg.label || 'Item', kind: cfg.kind || 'custom',
+    closedVal, openVal: cfg.openVal ?? 0, val: closedVal, target: closedVal,
+    speed: cfg.speed ?? 4.8,
+    isOpen: cfg.isOpen || (() => Math.abs(item.target - item.closedVal) > Math.abs(item.openVal - item.closedVal) * 0.5),
+    toggle: cfg.toggle || (() => {
+      const openNow = item.isOpen();
+      item.target = openNow ? item.closedVal : item.openVal;
+    }),
+  };
+  item.mesh.traverse(o => { if (o.isMesh) o.userData.interactable = item; });
+  interactables.push(item);
+  return item;
+}
+function updateInteractables(dt) {
+  let moving = false;
+  for (const it of interactables) {
+    if (it.kind === 'custom') continue;
+    const diff = it.target - it.val;
+    if (Math.abs(diff) > 1e-4) {
+      it.val += Math.sign(diff) * Math.min(Math.abs(diff), it.speed * dt);
+      if (it.kind === 'hingeY') it.pivot.rotation.y = it.val;
+      else if (it.kind === 'hingeX') it.pivot.rotation.x = it.val;
+      else if (it.kind === 'slideX') it.pivot.position.x = it.val;
+      else if (it.kind === 'slideZ') it.pivot.position.z = it.val;
+      moving = true;
+    }
+  }
+  if (moving) markShadowsDirty();
+  return moving;
+}
+
+const winHandleMat = new THREE.MeshStandardMaterial({ color: 0xe4e7ec, roughness: 0.26, metalness: 0.72, clippingPlanes: [cut] });
+function guessWindowName(x, y) {
+  if (y > 13.0) return 'Master Bedroom Window';
+  if (y > 9.5) return 'Living Room Window';
+  if (y > 6.5) return 'Kitchen Window';
+  if (y > 3.5) return 'My Office Window';
+  return "Fiancée's Office Window";
+}
 for (const { r: [x0, y0, x1, y1], k, axis } of DATA.gaps) {
   const top = k === 'window' ? H.win : H.door;
-  // white core (soffit + top); its long sides are covered by the room-finished quads below, 1 mm proud
   const ins = 0.001, [ix0, iy0, ix1, iy1] = axis === 'x' ? [x0, y0 + ins, x1, y1 - ins] : [x0 + ins, y0, x1 - ins, y1];
-
   if (k === 'window') {
-
-    // pane in the middle of the wall thickness
-    const t = 0.02;
-    const fw = 0.06, fd = 0.07;                        // PVC profile width / depth
-    if (axis === 'x') { const m = (y0 + y1) / 2; box(x0, m - t, x1, m + t, H.sill, H.win, glassMat, false);
-      box(x0, m - fd / 2, x0 + fw, m + fd / 2, H.sill, H.win, pvcMat); box(x1 - fw, m - fd / 2, x1, m + fd / 2, H.sill, H.win, pvcMat);
-      box(x0, m - fd / 2, x1, m + fd / 2, H.sill, H.sill + fw, pvcMat); box(x0, m - fd / 2, x1, m + fd / 2, H.win - fw, H.win, pvcMat);
-      if (x1 - x0 > 0.9) box((x0 + x1) / 2 - fw / 2, m - fd / 2, (x0 + x1) / 2 + fw / 2, m + fd / 2, H.sill, H.win, pvcMat); }
-    else { const m = (x0 + x1) / 2; box(m - t, y0, m + t, y1, H.sill, H.win, glassMat, false);
-      box(m - fd / 2, y0, m + fd / 2, y0 + fw, H.sill, H.win, pvcMat); box(m - fd / 2, y1 - fw, m + fd / 2, y1, H.sill, H.win, pvcMat);
-      box(m - fd / 2, y0, m + fd / 2, y1, H.sill, H.sill + fw, pvcMat); box(m - fd / 2, y0, m + fd / 2, y1, H.win - fw, H.win, pvcMat);
-      if (y1 - y0 > 0.9) box(m - fd / 2, (y0 + y1) / 2 - fw / 2, m + fd / 2, (y0 + y1) / 2 + fw / 2, H.sill, H.win, pvcMat); }
+    const fw = 0.055, fd = 0.072, sf = 0.042, sd = 0.046;
+    const winH = H.win - H.sill;
+    const baseName = guessWindowName((x0 + x1) / 2, (y0 + y1) / 2);
+    if (axis === 'x') {
+      const m = (y0 + y1) / 2;
+      box(x0, m - fd / 2, x0 + fw, m + fd / 2, H.sill, H.win, pvcMat);
+      box(x1 - fw, m - fd / 2, x1, m + fd / 2, H.sill, H.win, pvcMat);
+      box(x0, m - fd / 2, x1, m + fd / 2, H.sill, H.sill + fw, pvcMat);
+      box(x0, m - fd / 2, x1, m + fd / 2, H.win - fw, H.win, pvcMat);
+      const innerW = (x1 - x0) - fw * 2, innerH = winH - fw * 2;
+      const piv = new THREE.Group(); piv.position.copy(W(x0 + fw, m, H.sill + fw));
+      const addS = (w_, h_, d_, mat, lx, ly, lz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w_, h_, d_), mat); o.position.set(lx, ly, lz); piv.add(o); };
+      addS(innerW, sf, sd, pvcMat, innerW / 2, sf / 2, 0); addS(innerW, sf, sd, pvcMat, innerW / 2, innerH - sf / 2, 0);
+      addS(sf, innerH, sd, pvcMat, sf / 2, innerH / 2, 0); addS(sf, innerH, sd, pvcMat, innerW - sf / 2, innerH / 2, 0);
+      addS(innerW - sf * 1.6, innerH - sf * 1.6, 0.016, glassMat, innerW / 2, innerH / 2, 0);
+      addS(0.022, 0.11, 0.045, winHandleMat, innerW - sf * 0.55, innerH * 0.48, 0.036);
+      group.add(piv);
+      registerInteractable({ mesh: piv, pivot: piv, label: baseName, kind: 'hingeY', openVal: -Math.PI * 0.42, speed: 3.4 });
+    } else {
+      const m = (x0 + x1) / 2;
+      // Fixed outer PVC jambs, sill & head
+      box(m - fd / 2, y0, m + fd / 2, y0 + fw, H.sill, H.win, pvcMat);
+      box(m - fd / 2, y1 - fw, m + fd / 2, y1, H.sill, H.win, pvcMat);
+      box(m - fd / 2, y0, m + fd / 2, y1, H.sill, H.sill + fw, pvcMat);
+      box(m - fd / 2, y0, m + fd / 2, y1, H.win - fw, H.win, pvcMat);
+      const innerH = winH - fw * 2;
+      const makeSash = (yHinge, dirZ, sLen, suffix) => {
+        // dirZ = -1 extends North (-Z), +1 extends South (+Z); room is +X (East), so swings inward into +X!
+        const piv = new THREE.Group();
+        piv.position.copy(W(m + 0.012, yHinge, H.sill + fw));
+        const addS = (w_, h_, d_, mat, lx, ly, lz, cast = true) => {
+          const o = new THREE.Mesh(new THREE.BoxGeometry(w_, h_, d_), mat);
+          o.position.set(lx, ly, lz); o.userData.castShadow = cast; piv.add(o);
+        };
+        const cz = dirZ * sLen / 2;
+        addS(sd, sf, sLen, pvcMat, 0, sf / 2, cz);
+        addS(sd, sf, sLen, pvcMat, 0, innerH - sf / 2, cz);
+        addS(sd, innerH, sf, pvcMat, 0, innerH / 2, dirZ * sf / 2);
+        addS(sd, innerH, sf, pvcMat, 0, innerH / 2, dirZ * (sLen - sf / 2));
+        addS(0.016, innerH - sf * 1.6, sLen - sf * 1.6, glassMat, 0, innerH / 2, cz, false);
+        // Interior chrome tilt-and-turn handle on +X face near latch edge
+        addS(0.045, 0.115, 0.022, winHandleMat, 0.036, innerH * 0.46, dirZ * (sLen - sf * 0.55), false);
+        group.add(piv);
+        // Inward swing into +X room: dirZ=-1 -> rotY = -78°, dirZ=+1 -> rotY = +78°
+        registerInteractable({
+          mesh: piv, pivot: piv, label: suffix ? `${baseName} (${suffix})` : baseName,
+          kind: 'hingeY', openVal: dirZ * Math.PI * 0.43, speed: 3.4
+        });
+      };
+      if (y1 - y0 > 0.9) {
+        const yMid = (y0 + y1) / 2;
+        box(m - fd / 2, yMid - fw * 0.45, m + fd / 2, yMid + fw * 0.45, H.sill + fw, H.win - fw, pvcMat);
+        makeSash(y0 + fw, -1, (yMid - fw * 0.45) - (y0 + fw), 'Left');
+        makeSash(y1 - fw,  1, (y1 - fw) - (yMid + fw * 0.45), 'Right');
+      } else {
+        makeSash(y0 + fw, -1, (y1 - y0) - fw * 2, '');
+      }
+    }
   }
 }
 
@@ -497,21 +735,46 @@ const termopanHandleMat = new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roug
       // Bottom rail on sill & top head rail flush underneath the concrete beam (no upper transom / oberliht!)
       addP(len + fd * 0.6, fw, fd, pvcMat, 0, H.rail + 0.032 + fw / 2);
       addP(len + fd * 0.6, fw, fd, pvcMat, 0, beamY - fw / 2);
-      // Double-glazed clear glass pane spanning the single big window opening
-      addP(len, winH - fw * 1.4, 0.016, termopanGlassMat, 0, H.rail + 0.016 + winH / 2, 0, false);
-      // Vertical PVC mullions: corners + evenly spaced (~0.85 m) on long straight spans, or every ~0.70 m along curved balcony segments
+      // Determine inward direction (+1 or -1 in local Z) toward apartment interior so balcony windows always open INWARD!
+      const nzX = Math.sin(rotY), nzZ = Math.cos(rotY);
+      const inSign = Math.hypot(mx + nzX * 0.4, mz + nzZ * 0.4) < Math.hypot(mx - nzX * 0.4, mz - nzZ * 0.4) ? 1 : -1;
+      // Vertical PVC mullions + per-bay glass (every handled casement bay is individually openable!)
       if (len >= 0.45) {
         const bays = Math.max(1, Math.round(len / 0.85));
+        const bayW = len / bays, innerH = winH - fw * 1.65, sashY0 = H.rail + 0.032 + fw;
         for (let b = 0; b <= bays; b++) {
-          const bx = -len / 2 + (b / bays) * len;
+          const bx = -len / 2 + b * bayW;
           addP(fw, winH - 0.03, fd, pvcMat, bx, H.rail + 0.03 + (winH - 0.03) / 2);
-          // subtle white PVC tilt-and-turn handle on alternating casements
-          if (b < bays && b % 2 === 0) {
-            const hx = bx + (len / bays) - fw * 0.55;
-            addP(0.022, 0.11, 0.04, termopanHandleMat, hx, H.rail + 0.56, 0.035, false);
+          if (b < bays) {
+            const innerW = bayW - fw;
+            if (b % 2 === 0) {
+              // Openable hinged balcony casement sash with inner PVC frame, glass & handle!
+              const piv = new THREE.Group();
+              piv.position.set(bx + fw / 2, sashY0, inSign * 0.012);
+              const sf = 0.038, sd = 0.042;
+              const addS = (w_, h_, d_, mat, lx, ly, lz, cast = true) => {
+                const o = new THREE.Mesh(new THREE.BoxGeometry(w_, h_, d_), mat);
+                o.position.set(lx, ly, lz); o.userData.castShadow = cast; piv.add(o);
+              };
+              addS(innerW, sf, sd, pvcMat, innerW / 2, sf / 2, 0);
+              addS(innerW, sf, sd, pvcMat, innerW / 2, innerH - sf / 2, 0);
+              addS(sf, innerH, sd, pvcMat, sf / 2, innerH / 2, 0);
+              addS(sf, innerH, sd, pvcMat, innerW - sf / 2, innerH / 2, 0);
+              addS(innerW - sf * 1.6, innerH - sf * 1.6, 0.016, termopanGlassMat, innerW / 2, innerH / 2, 0, false);
+              addS(0.022, 0.11, 0.042, termopanHandleMat, innerW - sf * 0.55, innerH * 0.48, inSign * 0.034, false);
+              seg.add(piv);
+              registerInteractable({
+                mesh: piv, pivot: piv, label: 'Balcony Window',
+                kind: 'hingeY', openVal: -inSign * Math.PI * 0.42, speed: 3.4
+              });
+            } else {
+              // Fixed glass bay
+              addP(innerW, innerH, 0.016, termopanGlassMat, bx + bayW / 2, sashY0 + innerH / 2, 0, false);
+            }
           }
         }
       } else {
+        addP(len, winH - fw * 1.4, 0.016, termopanGlassMat, 0, H.rail + 0.016 + winH / 2, 0, false);
         // curved balcony short segment: place a vertical mullion every ~0.70 m along the curve + at curve ends
         if (q === 0 || accLen >= 0.68 || q === mid.length - 2) {
           addP(fw, winH - 0.03, fd, pvcMat, -len / 2, H.rail + 0.03 + (winH - 0.03) / 2);
@@ -545,17 +808,17 @@ group.add(floor);
 // ceiling: faces down, so it is invisible from above (orbit / top view) and closes the rooms in walk mode
 const ctex = new THREE.TextureLoader().load('data:image/png;base64,' + DATA.ceiling);
 const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(f.x1 - f.x0, f.y1 - f.y0),
-  new THREE.MeshStandardMaterial({ color: 0xfbfaf7, emissive: 0xffffff, emissiveIntensity: 0.55, alphaMap: ctex, transparent: true, alphaTest: 0.5, roughness: 1, clippingPlanes: [cut], side: THREE.BackSide }));
+  new THREE.MeshStandardMaterial({ color: 0xfbfaf7, emissive: 0xffffff, emissiveIntensity: 0.18, alphaMap: ctex, transparent: true, alphaTest: 0.5, roughness: 0.94, clippingPlanes: [cut], side: THREE.BackSide }));
 ceiling.rotation.x = -Math.PI / 2;              // same orientation as the floor (mask not mirrored); BackSide = seen only from below
 ceiling.position.y = H.wall - 0.001;
 group.add(ceiling);
 ceiling.userData.castShadow = true;             // always: the sun gets in only through the windows (BackSide -> its top face is what casts)
 
 // ceiling lights: room-specific modern fixtures (4-ring LED in living, Puff 400 feather cloud in master bedroom, sleek pendants elsewhere)
-const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff4dc, emissive: 0xffe2a8, emissiveIntensity: 1.4, roughness: 0.4, clippingPlanes: [cut] });
+const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff0d4, emissive: 0xffd99e, emissiveIntensity: 0.85, roughness: 0.45, clippingPlanes: [cut] });
 const pendantBulbMat = bulbMat.clone();   // the room pendants are switched off by day; sconces (bulbMat) stay on
 const metalMat = new THREE.MeshStandardMaterial({ color: 0x8c8f94, metalness: 0.8, roughness: 0.3, clippingPlanes: [cut] });
-const featherMat = new THREE.MeshStandardMaterial({ color: 0xfbf8f2, emissive: 0xfff0d4, emissiveIntensity: 0.45, roughness: 0.96, clippingPlanes: [cut] });
+const featherMat = new THREE.MeshStandardMaterial({ color: 0xfbf8f2, emissive: 0xfff0d4, emissiveIntensity: 0.28, roughness: 0.96, clippingPlanes: [cut] });
 const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.85, roughness: 0.2, clippingPlanes: [cut] });
 for (const [x, y, rk] of DATA.lamps) {
   const p = W(x, y);
@@ -601,18 +864,18 @@ for (const [x, y, rk] of DATA.lamps) {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.36, 8), metalMat); stem.position.y = -0.19; fix.add(stem);
     const shade = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.018, 12, 36), pendantBulbMat); shade.rotation.x = Math.PI / 2; shade.position.y = -0.37; fix.add(shade);
   }
-  const light = new THREE.PointLight(LIGHT.lampColor, LIGHT.lamp, LIGHT.lampRange, 2); light.position.set(p.x, H.wall - 0.62, p.z);
+  const light = new THREE.PointLight(LIGHT.lampColor, LIGHT.lamp, LIGHT.lampRange, LIGHT.lampDecay); light.position.set(p.x, H.wall - 0.80, p.z);
   light.shadow.mapSize.set(1024, 1024);
-  light.shadow.camera.near = 0.1;
+  light.shadow.camera.near = 0.12;
   light.shadow.bias = -0.0015;
-  light.shadow.normalBias = 0.022;
-  light.shadow.radius = 4.5;
+  light.shadow.normalBias = 0.024;
+  light.shadow.radius = 5.0;
   roomLamps.push(staticShadow(light));
   group.add(fix, light);
 }
 
-// bathroom wall sconces: chrome back plate + frosted glowing glass cylinder lying along the wall
-const frostMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0d6, emissiveIntensity: 0.8, roughness: 0.6, clippingPlanes: [cut] });
+// bathroom & hallway wall sconces: chrome back plate + warm frosted opal glass cylinder (soft wash, zero star blowout)
+const frostMat = new THREE.MeshStandardMaterial({ color: 0xfff7ea, emissive: 0xffe2b2, emissiveIntensity: 0.55, roughness: 0.65, clippingPlanes: [cut] });
 for (const [x, y, nx, ny] of DATA.sconces) {
   const g = new THREE.Group();
   const back = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.015), metalMat); back.position.z = 0.008; g.add(back);
@@ -621,8 +884,8 @@ for (const [x, y, nx, ny] of DATA.sconces) {
   glass.rotation.z = Math.PI / 2; glass.position.z = 0.075; g.add(glass);
   g.position.copy(W(x, y, 1.95));
   g.rotation.y = Math.atan2(nx, -ny);
-  const light = new THREE.PointLight(0xfff0d6, LIGHT.lamp * 0.06, 3.2, 2);   // no shadow: short range keeps it in the bathroom
-  light.position.copy(W(x + nx * 0.55, y + ny * 0.55, 1.75));   // well off the wall: an even wash instead of a white hot spot
+  const light = new THREE.PointLight(0xffe9c8, 1.5, 3.6, 1.65);   // gentle falloff: even warm wash instead of clipped white hot spot
+  light.position.copy(W(x + nx * 0.58, y + ny * 0.58, 1.75));
   group.add(g, light);
 }
 
@@ -777,76 +1040,120 @@ for (const [hx, hy, w, aClosed, aDrawn, glazed, shut] of DATA.doors) {
   pivot.rotation.y = door.angle;
   group.add(pivot);
   doors.push(door);
+  registerInteractable({
+    mesh: pivot, pivot, label: glazed === 3 ? 'Entrance Security Door' : (glazed === 1 ? 'Balcony Door' : 'Room Door'),
+    kind: 'custom',
+    isOpen: () => Math.abs(Math.atan2(Math.sin(door.target - door.aClosed), Math.cos(door.target - door.aClosed))) > 0.05,
+    toggle: () => {
+      const closed = Math.abs(Math.atan2(Math.sin(door.target - door.aClosed), Math.cos(door.target - door.aClosed))) < 0.05;
+      door.target = closed ? door.aOpen : door.aClosed;
+    }
+  });
+}
+// Also register sliding doors (Small Bath & Kitchen) into unified aim-highlight system!
+for (const d of doors) {
+  if (d.sliding) {
+    registerInteractable({
+      mesh: d.pivot, pivot: d.pivot, label: 'Sliding Door', kind: 'custom',
+      isOpen: () => Math.abs(d.slideTarget) > 0.05,
+      toggle: () => { d.slideTarget = Math.abs(d.slideTarget) < 0.05 ? d.openPos : 0; }
+    });
+  }
 }
 const interactPromptEl = document.getElementById('interactPrompt');
+const crosshairEl = document.getElementById('crosshair');
 const _fwdDir = new THREE.Vector3();
+const _aimRay = new THREE.Raycaster();
+const _aimNdc = new THREE.Vector2(0, 0);
+const _mouseNdc = new THREE.Vector2(-99, -99);
+const _aimBox = new THREE.Box3(), _aimSize = new THREE.Vector3(), _aimCtr = new THREE.Vector3();
+let aimedItem = null, orbitHoverActive = false;
+
 function toggleMasterLights() {
   // Master switch next to bed: smoothly toggles room ceiling & accent lights on/off directly from bed!
   const anyOn = roomLamps.some(l => l.visible);
   for (const l of roomLamps) l.visible = !anyOn;
-  pendantBulbMat.emissiveIntensity = !anyOn ? 2.6 : 0.08;
+  pendantBulbMat.emissiveIntensity = !anyOn ? 1.15 : 0.12;
   markShadowsDirty();
   requestRender(6);
 }
 window.__toggleMasterLights = toggleMasterLights;
 
-function findNearestInteractable() {
-  const px = camera.position.x + cx, py = -camera.position.z + cy;
-  camera.getWorldDirection(_fwdDir);
-  const fx = _fwdDir.x, fy = -_fwdDir.z;
-  const fl = Math.hypot(fx, fy) || 1;
-  const fux = fx / fl, fuy = fy / fl;
+function raycastInteractable(ndc, maxDist) {
+  _aimRay.setFromCamera(ndc, camera);
+  _aimRay.far = maxDist;
+  const hits = _aimRay.intersectObjects(group.children, true);
+  for (const h of hits) {
+    const o = h.object;
+    if (!o.isMesh || !o.visible || o.name === 'shadow-shell' || o.name === 'mirror' || o.name === 'aim-highlight') continue;
+    // Walk up ancestors: if the FIRST visible solid hit belongs to an interactable, lock onto it!
+    for (let cur = o; cur && cur !== group; cur = cur.parent) {
+      if (cur.userData && cur.userData.interactable) return cur.userData.interactable;
+    }
+    // Hit a non-interactive wall/furniture first -> occludes anything behind it!
+    return null;
+  }
+  return null;
+}
 
-  const candidates = [];
-  // 1. All hinged & sliding doors (including Small Bathroom sliding door, Kitchen sliding door, entrance door, etc.)
-  for (const d of doors) {
-    const mx = d.hx + Math.cos(d.aClosed) * d.w / 2, my = d.hy + Math.sin(d.aClosed) * d.w / 2;
-    const dist = Math.hypot(px - mx, py - my);
-    if (dist < 1.85) {
-      candidates.push({
-        x: mx, y: my, dist, maxR: 1.85,
-        label: d.sliding ? 'Glisează ușa (Deschide / Închide)' : 'Deschide / Închide ușa',
-        act: () => {
-          if (d.sliding) { d.slideTarget = Math.abs(d.slideTarget) < 0.05 ? d.openPos : 0; return; }
-          const closed = Math.abs(Math.atan2(Math.sin(d.target - d.aClosed), Math.cos(d.target - d.aClosed))) < 0.05;
-          d.target = closed ? d.aOpen : d.aClosed;
-        }
-      });
+function updateAimHighlight() {
+  if (aimedItem && aimedItem.mesh) {
+    _aimBox.setFromObject(aimedItem.mesh);
+    if (!_aimBox.isEmpty()) {
+      _aimBox.getSize(_aimSize);
+      _aimBox.getCenter(_aimCtr);
+      aimHighlight.position.copy(_aimCtr);
+      aimHighlight.scale.set(Math.max(0.03, _aimSize.x + 0.014), Math.max(0.03, _aimSize.y + 0.014), Math.max(0.03, _aimSize.z + 0.014));
+      aimHighlight.visible = true;
+      return;
     }
   }
-  // 2. Foldable / interactive furniture & fixtures in WASD mode!
-  const extras = [
-    { x: 5.95, y: 7.15, maxR: 2.15, label: 'Pliază / Extinde masa din bucătărie', fn: () => window.__toggleKitchenTable?.() },
-    { x: 10.15, y: 11.75, maxR: 2.35, label: 'Pliază / Extinde masa din living', fn: () => window.__toggleDiningTable?.() },
-    { x: 8.18, y: 0.85, maxR: 2.00, label: 'Pliază / Extinde dușul (Baie mică)', fn: () => window.__toggleSmallShower?.() },
-    { x: 5.80, y: 16.50, maxR: 2.00, label: 'Master Switch — Aprinde / Stinge luminile', fn: toggleMasterLights },
-    { x: 7.76, y: 16.50, maxR: 2.00, label: 'Master Switch — Aprinde / Stinge luminile', fn: toggleMasterLights },
-  ];
-  for (const it of extras) {
-    const dist = Math.hypot(px - it.x, py - it.y);
-    if (dist < it.maxR) candidates.push({ x: it.x, y: it.y, dist, maxR: it.maxR, label: it.label, act: it.fn });
-  }
-  if (!candidates.length) return null;
-  // Pick the best candidate combining proximity and where the user is looking!
-  let best = null, bestScore = Infinity;
-  for (const c of candidates) {
-    const dx = c.x - px, dy = c.y - py, dl = Math.hypot(dx, dy) || 1;
-    const dot = (dx * fux + dy * fuy) / dl;          // +1 = looking right at it, -1 = behind
-    const score = c.dist - dot * 0.85;
-    if (score < bestScore) { bestScore = score; best = c; }
-  }
-  return best;
+  aimHighlight.visible = false;
 }
-function interactNearest() {
-  const best = findNearestInteractable();
-  if (!best) return false;
-  best.act();
-  requestRender(8);
+
+function findNearestInteractable() {
+  if (aimedItem) {
+    const verb = aimedItem.isOpen() ? 'Close' : 'Open';
+    return { item: aimedItem, label: `${verb} ${aimedItem.label}`, act: () => aimedItem.toggle() };
+  }
+  return null;
+}
+
+function triggerAimed() {
+  if (!aimedItem) return false;
+  aimedItem.toggle();
+  requestRender(10);
   return true;
 }
-window.__interactNearest = interactNearest;
+window.__interactNearest = triggerAimed;
 window.__findNearestInteractable = findNearestInteractable;
-addEventListener('keydown', e => { if (e.code === 'KeyE' && fp.isLocked) interactNearest(); });
+addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+  if (e.code === 'KeyE' && aimedItem) { e.preventDefault(); triggerAimed(); }
+});
+// In Walk Mode: Left-Click opens/closes whatever the center crosshair is aimed at!
+canvas.addEventListener('mousedown', e => {
+  if (fp.isLocked && e.button === 0 && aimedItem) { triggerAimed(); }
+});
+// In Orbit Mode: Hover highlights exact item; clean short Left-Click (<5px drag) opens/closes it!
+let _clickDownPos = null;
+canvas.addEventListener('pointermove', e => {
+  if (fp.isLocked) return;
+  _mouseNdc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  orbitHoverActive = true;
+}, { passive: true });
+canvas.addEventListener('pointerleave', () => { orbitHoverActive = false; if (!fp.isLocked) { aimedItem = null; aimHighlight.visible = false; } });
+canvas.addEventListener('pointerdown', e => {
+  if (!fp.isLocked && e.button === 0 && !e.shiftKey && !e.ctrlKey && !e.metaKey && !window.__measureActive) {
+    _clickDownPos = { x: e.clientX, y: e.clientY };
+  } else _clickDownPos = null;
+});
+canvas.addEventListener('pointerup', e => {
+  if (!_clickDownPos || fp.isLocked || window.__measureActive || e.button !== 0) { _clickDownPos = null; return; }
+  const moved = Math.hypot(e.clientX - _clickDownPos.x, e.clientY - _clickDownPos.y);
+  _clickDownPos = null;
+  if (moved < 5 && aimedItem) { triggerAimed(); }
+});
 function doorBlocks(x, y) {          // a (nearly) closed leaf is a wall
   for (const d of doors) {
     if (d.sliding) {
@@ -887,15 +1194,91 @@ function plate(x, y, nx, ny, h, kind) {
   const p = W(x, y, h); g.position.copy(p);
   g.rotation.y = Math.atan2(nx, -ny);           // plate's +z towards the plan normal (nx, ny) -> world (nx, -ny)
   group.add(g);
+  if (kind === 'master') {
+    registerInteractable({
+      mesh: g, pivot: g, label: 'Master Light Switch', kind: 'custom',
+      isOpen: () => roomLamps.some(l => l.visible),
+      toggle: toggleMasterLights
+    });
+  }
 }
 for (const sw of DATA.switches) plate(sw[0], sw[1], sw[2], sw[3], sw[4] ?? 1.05, sw[5] ?? 'switch');
 for (const [x, y, nx, ny, h] of DATA.sockets) plate(x, y, nx, ny, h, 'socket');
 
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: scene.background.clone().multiplyScalar(0.93) }));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshStandardMaterial({ color: 0xb9c3cb, roughness: 0.95 }));
 ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.01;
+ground.position.y = -0.015;
 ground.receiveShadow = true;
 scene.add(ground);
+
+// 7th-Floor Exterior Bucharest Skyline + Park Greenery Horizon Ring (excluded from GLB export, 2 InstancedMesh draw calls!)
+const exteriorSkyline = new THREE.Group(); exteriorSkyline.name = 'exterior-skyline';
+{
+  scene.fog = new THREE.FogExp2(0xd5e1ec, 0.0095);
+  const bldgMat = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, roughness: 0.88, metalness: 0.04 });
+  const treeMat = new THREE.MeshStandardMaterial({ color: 0x6f8769, roughness: 0.94, metalness: 0.01 });
+  const nB = 42, nT = 48;
+  const bInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bldgMat, nB);
+  const tInst = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), treeMat, nT);
+  const dm = new THREE.Object3D();
+  let seed = 777;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < nB; i++) {
+    const a = (i / nB) * Math.PI * 2 + rnd() * 0.08;
+    const dist = 30 + rnd() * 24;
+    const w_ = 6 + rnd() * 10, d_ = 6 + rnd() * 8, h_ = 7 + rnd() * 16;
+    dm.position.set(Math.cos(a) * dist, h_ / 2 - 14, Math.sin(a) * dist);
+    dm.rotation.set(0, -a, 0);
+    dm.scale.set(w_, h_, d_);
+    dm.updateMatrix(); bInst.setMatrixAt(i, dm.matrix);
+  }
+  for (let i = 0; i < nT; i++) {
+    const a = (i / nT) * Math.PI * 2 + rnd() * 0.1;
+    const dist = 19 + rnd() * 14;
+    const rad = 2.4 + rnd() * 2.4;
+    dm.position.set(Math.cos(a) * dist, -11.5 + rnd() * 3.5, Math.sin(a) * dist);
+    dm.rotation.set(0, 0, 0);
+    dm.scale.set(rad, rad * 1.15, rad);
+    dm.updateMatrix(); tInst.setMatrixAt(i, dm.matrix);
+  }
+  bInst.userData.castShadow = tInst.userData.castShadow = false;
+  bInst.userData.receiveShadow = tInst.userData.receiveShadow = false;
+  exteriorSkyline.add(bInst, tInst);
+  scene.add(exteriorSkyline);
+}
+
+// Soft West-Window Daylight Bounce Fills (driven dynamically by Time-of-Day so natural sun & sky pour across oak floors!)
+const windowFills = [
+  { pos: W(5.65, 11.40, 1.55), range: 6.2 },  // Living Room west balcony window
+  { pos: W(5.75, 14.35, 1.55), range: 5.2 },  // Master Bedroom west window
+  { pos: W(4.15, 5.10, 1.55), range: 5.0 },   // My Office west balcony opening
+  { pos: W(4.15, 2.15, 1.55), range: 5.0 },   // Fiancée's Office west balcony opening
+].map(cfg => {
+  const l = new THREE.PointLight(0xfff4e6, 2.2, cfg.range, 1.45);
+  l.position.copy(cfg.pos);
+  l.userData.tuned = true;
+  scene.add(l);
+  return l;
+});
+
+// Electrical X-Ray Overlay Group (highlights all 59 outlets + 2 Master Switches through walls on demand!)
+const elecXray = new THREE.Group(); elecXray.name = 'electrical-xray'; elecXray.visible = false;
+{
+  const outMat = new THREE.MeshBasicMaterial({ color: 0x38d9ff, transparent: true, opacity: 0.82, depthTest: false, depthWrite: false });
+  const mstMat = new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.92, depthTest: false, depthWrite: false });
+  const swMat = new THREE.MeshBasicMaterial({ color: 0x9ef08a, transparent: true, opacity: 0.78, depthTest: false, depthWrite: false });
+  const outGeo = new THREE.SphereGeometry(0.055, 12, 10);
+  const mstGeo = new THREE.SphereGeometry(0.085, 14, 12);
+  for (const [x, y, nx, ny, h] of DATA.sockets) {
+    const m = new THREE.Mesh(outGeo, outMat); m.position.copy(W(x + nx * 0.04, y + ny * 0.04, h)); m.renderOrder = 995; elecXray.add(m);
+  }
+  for (const sw of DATA.switches) {
+    const isM = sw[5] === 'master';
+    const m = new THREE.Mesh(isM ? mstGeo : outGeo, isM ? mstMat : swMat);
+    m.position.copy(W(sw[0] + sw[2] * 0.04, sw[1] + sw[3] * 0.04, sw[4] ?? 1.05)); m.renderOrder = 996; elecXray.add(m);
+  }
+  scene.add(elecXray);
+}
 
 // ---- UI: wall cut height
 const cutIn = document.getElementById('cut'), cutV = document.getElementById('cutv');
@@ -960,9 +1343,9 @@ setInterval(updateCam, 250);
 const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
 const composer = new EffectComposer(renderer, rt);
 const ao = new N8AOPass(scene, camera, innerWidth, innerHeight);
-Object.assign(ao.configuration, { aoRadius: 0.48, distanceFalloff: 1.0, intensity: 2.6, gammaCorrection: false });
+Object.assign(ao.configuration, { aoRadius: 0.62, distanceFalloff: 1.25, intensity: 2.05, gammaCorrection: false });
 ao.setQualityMode('Ultra'); ao.configuration.halfRes = false;
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.15, 0.38, 1.75);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.065, 0.24, 1.35);
 composer.addPass(ao);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());                      // AgX tone mapping + sRGB
@@ -1020,40 +1403,48 @@ function setSunHour(hour) {
   sky.visible = !isNight;
   sun.position.copy(sunVec).multiplyScalar(18);
   if (isNight) {
-    sun.intensity = 0.22; sun.color.set(0x8fa8db);
-    hemi.intensity = LIGHT.hemi * 0.95; scene.environmentIntensity = LIGHT.env * 0.85;
+    sun.intensity = 0.18; sun.color.set(0x8fa8db);
+    hemi.intensity = LIGHT.hemi; scene.environmentIntensity = LIGHT.env;
     scene.background.copy(skyNight);
+    if (scene.fog) scene.fog.color.copy(skyNight);
+    for (const wf of windowFills) wf.intensity = 0.0;
   } else if (isGolden) {
     const g = (curHour - 17.25) / 2.75;
-    sun.intensity = 2.8 - g * 1.1; sun.color.set(0xffb56b).lerp(new THREE.Color(0xff8442), g * 0.6);
-    hemi.intensity = 0.48 - g * 0.14; scene.environmentIntensity = 0.28;
+    sun.intensity = 2.45 - g * 0.9; sun.color.set(0xffb56b).lerp(new THREE.Color(0xff8442), g * 0.6);
+    hemi.intensity = 0.48 - g * 0.12; scene.environmentIntensity = 0.38;
     sky.material.uniforms.turbidity.value = 6.5; sky.material.uniforms.rayleigh.value = 2.6;
     scene.background.copy(skyGolden);
+    if (scene.fog) scene.fog.color.copy(skyGolden);
+    for (const wf of windowFills) { wf.color.set(0xffb470); wf.intensity = Math.max(0.2, 2.4 * (1 - g * 0.85)); }
   } else {
-    sun.intensity = 2.6; sun.color.set(0xfff1dc);
-    hemi.intensity = 0.62; scene.environmentIntensity = 0.34;
+    sun.intensity = 2.35; sun.color.set(0xfff1dc);
+    hemi.intensity = 0.58; scene.environmentIntensity = 0.48;
     sky.material.uniforms.turbidity.value = 3.2; sky.material.uniforms.rayleigh.value = 1.3;
     scene.background.copy(skyDay);
+    if (scene.fog) scene.fog.color.copy(skyDay);
+    for (const wf of windowFills) { wf.color.set(0xfff5e8); wf.intensity = 2.2; }
   }
   const lampsOn = isNight || curHour >= 18.25;
   for (const l of roomLamps) l.visible = lampsOn;
-  pendantBulbMat.emissiveIntensity = lampsOn ? 2.6 : 0.08;
+  pendantBulbMat.emissiveIntensity = lampsOn ? 1.15 : 0.12;
   ground.material.color.copy(scene.background).multiplyScalar(0.85);
   lampFocus = null; markShadowsDirty();
   const btn = document.getElementById('daynight');
   if (btn) btn.textContent = isNight ? '🌙 Noapte' : isGolden ? '🌇 Apus' : '☀️ Zi';
+  for (const mb of document.querySelectorAll('.mood-btn'))
+    mb.classList.toggle('active', Math.abs(+mb.dataset.mood - curHour) < 0.45);
   window.__day = !isNight;
 }
-function setDay(day) { setSunHour(day ? 15.5 : 21.5); }
+function setDay(day) { setSunHour(day ? 15.0 : 21.5); }
 document.getElementById('sunHour')?.addEventListener('input', e => setSunHour(+e.target.value));
 { const btn = document.getElementById('daynight'); if (btn) btn.onclick = () => setDay(!window.__day); }
-setSunHour(15.5);
+setSunHour(15.0);
 
 // ================= GLB Exporter for Native Blender (Cycles HIP-RT + EEVEE Next) =================
 async function exportApartmentGLB(download = false) {
   const hidden = [];
   scene.traverse(o => {
-    if ((o.name === 'shadow-shell' || o.name === 'mirror' || o === sky || o === window.__halo || o.name === 'heating-pipes-hidden' || o.isLine) && o.visible) {
+    if ((o.name === 'shadow-shell' || o.name === 'mirror' || o === sky || o === window.__halo || o.name === 'heating-pipes-hidden' || o.name === 'exterior-skyline' || o.name === 'electrical-xray' || o.name === 'tape-measure' || o.name === 'aim-highlight' || o.isLine) && o.visible) {
       o.visible = false; hidden.push(o);
     }
   });
@@ -1096,7 +1487,207 @@ for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'keyup', 'cl
   addEventListener(ev, () => requestRender(6), { passive: true });
 orbit.addEventListener('change', () => requestRender(4));
 
+// ================= PREMIUM SHOWROOM UX: Smooth Camera Flights, Mood Animator, Mini-Radar, 3D Laser Tape, Snapshot & Presentation Mode =================
+document.getElementById('prodwrap')?.classList.add('hud-chrome');
+document.getElementById('gal')?.classList.add('hud-chrome');
+
+// 1. Smooth Cubic Ease-Out Camera Flights + Floating Bottom Room Teleporter Dock
+let camFlight = null;
+function flyTo(posPlan, tgtPlan, cutVal = H.wall, fovVal = 64, dur = 0.85) {
+  if (fp.isLocked) fp.unlock();
+  orbit.enabled = true;
+  if (cutIn) { cutIn.value = cutVal; cutIn.oninput(); cutIn.dispatchEvent(new Event('input')); }
+  camFlight = {
+    t: 0, dur,
+    p0: camera.position.clone(), p1: W(...posPlan),
+    t0: orbit.target.clone(), t1: W(...tgtPlan),
+    f0: camera.fov, f1: fovVal,
+  };
+  requestRender(10);
+}
+window.__flyTo = flyTo;
+
+const ROOM_PRESETS = [
+  { id: 'living',   label: '🛋️ Living',     pos: [9.55, 12.35, 1.52], tgt: [6.35, 10.35, 1.05], cut: 2.7, fov: 66 },
+  { id: 'kitchen',  label: '🍳 Kitchen',    pos: [6.75, 7.15, 1.50],  tgt: [4.55, 8.70, 1.15],  cut: 2.7, fov: 68 },
+  { id: 'master',   label: '🛏️ Master',     pos: [6.15, 13.65, 1.50], tgt: [6.85, 16.25, 1.15], cut: 2.7, fov: 68 },
+  { id: 'office3',  label: '🖥️ My Office',  pos: [4.15, 4.25, 1.52],  tgt: [5.60, 6.20, 1.05],  cut: 2.7, fov: 68 },
+  { id: 'office4',  label: '💻 Office 2',   pos: [6.20, 2.55, 1.52],  tgt: [4.90, 0.90, 1.05],  cut: 2.7, fov: 68 },
+  { id: 'bath6',    label: '🛁 Big Bath',   pos: [9.75, 14.38, 1.48], tgt: [9.65, 16.20, 1.10], cut: 2.7, fov: 72 },
+  { id: 'bath7',    label: '🚿 Small Bath', pos: [7.72, 2.38, 1.48],  tgt: [8.30, 1.15, 0.92],  cut: 2.7, fov: 72 },
+  { id: 'entry',    label: '🚪 Entryway',   pos: [7.92, 3.55, 1.42],  tgt: [8.18, 6.10, 1.18],  cut: 2.7, fov: 74 },
+  { id: 'balcony',  label: '🌿 Balcony',    pos: [4.62, 10.05, 1.45], tgt: [4.62, 12.15, 1.05], cut: 2.7, fov: 68 },
+  { id: 'doll',     label: '🏠 Dollhouse',  pos: [1.40, 3.40, 11.20], tgt: [7.00, 8.60, 0.50],  cut: 2.15, fov: 50 },
+  { id: 'plan',     label: '🗺️ Top Plan',   pos: [7.00, 8.60, 19.00], tgt: [7.00, 8.62, 0.00],  cut: 2.15, fov: 48 },
+];
+{
+  const dock = document.getElementById('roomDock');
+  if (dock) {
+    for (const r of ROOM_PRESETS) {
+      const b = document.createElement('button');
+      b.textContent = r.label;
+      b.onclick = () => {
+        for (const x of dock.children) x.classList.remove('active');
+        b.classList.add('active');
+        flyTo(r.pos, r.tgt, r.cut, r.fov);
+      };
+      dock.appendChild(b);
+    }
+  }
+}
+document.getElementById('top').onclick = () => flyTo([7.00, 8.60, 19.00], [7.00, 8.62, 0.00], 2.15, 48, 0.75);
+
+// 2. Smooth Lighting Mood Transitions
+let sunAnim = null;
+function animateSunTo(targetHour) {
+  sunAnim = { t: 0, dur: 0.65, h0: curHour, h1: targetHour };
+  requestRender(10);
+}
+for (const mb of document.querySelectorAll('.mood-btn')) {
+  mb.onclick = () => animateSunTo(+mb.dataset.mood);
+}
+
+// 3. Collapsible HUD, Presentation Mode (H), Gallery Toggle & Electrical X-Ray Toggle
+const uiBody = document.getElementById('uiBody');
+const collapseBtn = document.getElementById('collapseUi');
+if (collapseBtn && uiBody) {
+  collapseBtn.onclick = () => {
+    const c = uiBody.classList.toggle('collapsed');
+    collapseBtn.textContent = c ? '▸' : '▾';
+  };
+}
+const togglePresent = () => document.body.classList.toggle('present');
+document.getElementById('presentBtn')?.addEventListener('click', togglePresent);
+document.getElementById('presentBadge')?.addEventListener('click', togglePresent);
+document.getElementById('galToggleBtn')?.addEventListener('click', e => {
+  const g = document.getElementById('gal');
+  if (g) { const on = g.classList.toggle('open'); e.currentTarget.classList.toggle('active', on); }
+});
+document.getElementById('elecXrayBtn')?.addEventListener('click', e => {
+  elecXray.visible = !elecXray.visible;
+  e.currentTarget.classList.toggle('active', elecXray.visible);
+  requestRender(4);
+});
+
+// 4. 1-Click Clean Full-Resolution PNG Snapshot (📸 Photo)
+document.getElementById('snapBtn')?.addEventListener('click', () => {
+  if (quality.ao) composer.render(); else renderer.render(scene, camera);
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = `apartament3d_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+  a.click();
+});
+
+// 5. 3D Laser Tape Measure (M key or 📏 Measure button)
+const tapeGrp = new THREE.Group(); tapeGrp.name = 'tape-measure'; scene.add(tapeGrp);
+const tapeRay = new THREE.Raycaster();
+const measureBanner = document.getElementById('measureBanner');
+const measureTag = document.getElementById('measureTag');
+const measureBtn = document.getElementById('measureBtn');
+let measureActive = false, tapePts = [], tapeMidWorld = null;
+function clearTape() {
+  tapeGrp.clear(); tapePts = []; tapeMidWorld = null;
+  if (measureTag) measureTag.style.display = 'none';
+  requestRender(3);
+}
+function setMeasureMode(on) {
+  measureActive = on;
+  window.__measureActive = on;
+  measureBtn?.classList.toggle('active', on);
+  if (measureBanner) measureBanner.style.display = on ? 'block' : 'none';
+  canvas.style.cursor = on ? 'crosshair' : 'move';
+  if (!on) clearTape();
+}
+measureBtn?.addEventListener('click', () => setMeasureMode(!measureActive));
+canvas.addEventListener('pointerdown', e => {
+  if (!measureActive || fp.isLocked) return;
+  if (e.button === 2) { clearTape(); return; }
+  if (e.button !== 0) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  const ndc = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  tapeRay.setFromCamera(ndc, camera);
+  const hits = tapeRay.intersectObjects(group.children, true).filter(h => h.object.isMesh && h.object.visible && h.object.name !== 'shadow-shell' && h.object.name !== 'mirror');
+  if (!hits.length) return;
+  if (tapePts.length >= 2) clearTape();
+  const pt = hits[0].point.clone();
+  tapePts.push(pt);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffb020, depthTest: false }));
+  dot.position.copy(pt); dot.renderOrder = 999; tapeGrp.add(dot);
+  if (tapePts.length === 2) {
+    const line = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(tapePts),
+      new THREE.LineBasicMaterial({ color: 0xffb020, depthTest: false })
+    );
+    line.renderOrder = 998; tapeGrp.add(line);
+    tapeMidWorld = tapePts[0].clone().add(tapePts[1]).multiplyScalar(0.5);
+    const dist = tapePts[0].distanceTo(tapePts[1]);
+    if (measureTag) {
+      measureTag.textContent = `${(dist * 100).toFixed(1)} cm  (${dist.toFixed(2)} m)`;
+      measureTag.style.display = 'block';
+    }
+  }
+  requestRender(4);
+}, true);
+function updateMeasureTag() {
+  if (!tapeMidWorld || !measureTag || measureTag.style.display === 'none') return;
+  const v = tapeMidWorld.clone().project(camera);
+  if (v.z > 1) { measureTag.style.opacity = '0'; return; }
+  measureTag.style.opacity = '1';
+  measureTag.style.left = ((v.x * 0.5 + 0.5) * innerWidth) + 'px';
+  measureTag.style.top = ((-v.y * 0.5 + 0.5) * innerHeight) + 'px';
+}
+
+// 6. Live WASD Mini-Floorplan Radar
+const radarWrap = document.getElementById('radarWrap');
+const radarCanvas = document.getElementById('radar');
+const radarCtx = radarCanvas?.getContext('2d');
+function drawRadar() {
+  if (!radarCtx || !fp.isLocked) return;
+  const Wc = radarCanvas.width, Hc = radarCanvas.height;
+  radarCtx.clearRect(0, 0, Wc, Hc);
+  radarCtx.fillStyle = 'rgba(12, 15, 20, 0.92)';
+  radarCtx.fillRect(0, 0, Wc, Hc);
+  const pad = 14, dx = f.x1 - f.x0, dy = f.y1 - f.y0;
+  const sc = Math.min((Wc - pad * 2) / dx, (Hc - pad * 2) / dy);
+  const ox = (Wc - dx * sc) / 2, oy = (Hc - dy * sc) / 2;
+  const rx = x => ox + (x - f.x0) * sc, ry = y => Hc - oy - (y - f.y0) * sc;
+  // Draw apartment wall polygons
+  radarCtx.fillStyle = 'rgba(217, 191, 167, 0.25)';
+  radarCtx.strokeStyle = 'rgba(217, 191, 167, 0.85)';
+  radarCtx.lineWidth = 2;
+  for (const poly of DATA.walls) {
+    if (poly.length < 3) continue;
+    radarCtx.beginPath();
+    radarCtx.moveTo(rx(poly[0][0]), ry(poly[0][1]));
+    for (let i = 1; i < poly.length; i++) radarCtx.lineTo(rx(poly[i][0]), ry(poly[i][1]));
+    radarCtx.closePath(); radarCtx.fill(); radarCtx.stroke();
+  }
+  // Live player position + camera view cone
+  const px = camera.position.x + cx, py = -camera.position.z + cy;
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  const ang = Math.atan2(-dir.z, dir.x); // plan angle (x right, y up) -> canvas angle is -ang
+  const cxp = rx(px), cyp = ry(py);
+  radarCtx.fillStyle = 'rgba(255, 176, 32, 0.28)';
+  radarCtx.beginPath();
+  radarCtx.moveTo(cxp, cyp);
+  radarCtx.arc(cxp, cyp, 34, -ang - 0.45, -ang + 0.45);
+  radarCtx.closePath(); radarCtx.fill();
+  radarCtx.fillStyle = '#ffb020';
+  radarCtx.beginPath(); radarCtx.arc(cxp, cyp, 5.5, 0, Math.PI * 2); radarCtx.fill();
+  radarCtx.strokeStyle = '#fff'; radarCtx.lineWidth = 2; radarCtx.stroke();
+}
+
+// Keyboard shortcuts: H = presentation mode, M = measure, Esc = exit measure
+addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+  if (e.code === 'KeyH' && !fp.isLocked) togglePresent();
+  else if (e.code === 'KeyM' && !fp.isLocked) setMeasureMode(!measureActive);
+  else if (e.code === 'Escape' && measureActive) setMeasureMode(false);
+});
+orbit.addEventListener('start', () => { camFlight = null; });
+
 const perf = { n: 0, t: 0 };
+let walkBob = 0;
 let aoCam = new THREE.Matrix4(), stillFor = 0, refinedStill = false;
 const fpsEl = document.getElementById('fps');
 const timer = new THREE.Timer();
@@ -1126,10 +1717,37 @@ renderer.setAnimationLoop(() => {
     if (Math.abs(diff) > 1e-3) { d.angle += Math.sign(diff) * Math.min(Math.abs(diff), 2.2 * dt); d.pivot.rotation.y = d.angle;
       markShadowsDirty(d.pivot.position, LIGHT.lampRange); active = true; }
   }
+  // Animate smooth Matterport camera flights & lighting mood transitions
+  if (camFlight) {
+    camFlight.t = Math.min(1, camFlight.t + dt / camFlight.dur);
+    const e = 1 - Math.pow(1 - camFlight.t, 3);
+    camera.position.lerpVectors(camFlight.p0, camFlight.p1, e);
+    orbit.target.lerpVectors(camFlight.t0, camFlight.t1, e);
+    camera.fov = camFlight.f0 + (camFlight.f1 - camFlight.f0) * e;
+    camera.updateProjectionMatrix();
+    orbit.update();
+    active = true;
+    if (camFlight.t >= 1) camFlight = null;
+  }
+  if (sunAnim) {
+    sunAnim.t = Math.min(1, sunAnim.t + dt / sunAnim.dur);
+    const e = 1 - Math.pow(1 - sunAnim.t, 3);
+    setSunHour(sunAnim.h0 + (sunAnim.h1 - sunAnim.h0) * e);
+    active = true;
+    if (sunAnim.t >= 1) sunAnim = null;
+  }
+
+  if (updateInteractables(dt)) active = true;
   if (fp.isLocked) {
-    const sp = 1.6 * dt, before = camera.position.clone();
+    if (radarWrap && radarWrap.style.display !== 'block') radarWrap.style.display = 'block';
+    if (crosshairEl && crosshairEl.style.display !== 'block') crosshairEl.style.display = 'block';
+    const sprint = (keys.ShiftLeft || keys.ShiftRight) ? 1.75 : 1.0;
+    const sp = 1.65 * sprint * dt, before = camera.position.clone();
     const fwd = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), side = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-    if (fwd || side) active = true;
+    if (fwd || side) {
+      active = true;
+      walkBob += dt * (sprint > 1 ? 11.5 : 8.5);
+    }
     fp.moveForward(fwd * sp); fp.moveRight(side * sp);
     const want = camera.position.clone();
     if (blocked(want.x, want.z)) {                 // slide along the obstacle: keep whichever world axis is free
@@ -1137,15 +1755,33 @@ renderer.setAnimationLoop(() => {
       else if (!blocked(before.x, want.z)) camera.position.set(before.x, want.y, want.z);
       else camera.position.copy(before);
     }
+    camera.position.y = 1.6 + (fwd || side ? Math.sin(walkBob) * 0.016 : 0);
+    drawRadar();
+    const prevAim = aimedItem;
+    aimedItem = raycastInteractable(_aimNdc, 4.2);
+    if (aimedItem !== prevAim) active = true;
+    crosshairEl?.classList.toggle('hit', !!aimedItem);
+    updateAimHighlight();
     if (interactPromptEl) {
       const near = findNearestInteractable();
-      if (near) { interactPromptEl.innerHTML = `<kbd>E</kbd>${near.label}`; interactPromptEl.style.display = 'block'; }
+      if (near) { interactPromptEl.innerHTML = `<kbd>E</kbd><kbd>Click</kbd>${near.label}`; interactPromptEl.style.display = 'block'; }
       else interactPromptEl.style.display = 'none';
     }
   } else {
-    if (interactPromptEl && interactPromptEl.style.display !== 'none') interactPromptEl.style.display = 'none';
-    if (orbit.update()) active = true;
+    if (radarWrap && radarWrap.style.display !== 'none') radarWrap.style.display = 'none';
+    if (crosshairEl && crosshairEl.style.display !== 'none') crosshairEl.style.display = 'none';
+    if (!camFlight && orbit.update()) active = true;
+    const prevAim = aimedItem;
+    aimedItem = (orbitHoverActive && !grab && !window.__measureActive) ? raycastInteractable(_mouseNdc, 24.0) : null;
+    if (aimedItem !== prevAim) active = true;
+    updateAimHighlight();
+    if (interactPromptEl) {
+      const near = findNearestInteractable();
+      if (near) { interactPromptEl.innerHTML = `<kbd>Click</kbd><kbd>E</kbd>${near.label}`; interactPromptEl.style.display = 'block'; }
+      else interactPromptEl.style.display = 'none';
+    }
   }
+  updateMeasureTag();
   if (window.__halo?.visible) { const k = 0.6 + 0.4 * Math.sin(performance.now() / 180); for (const m of window.__halo.children) if (m.isMesh) m.material.opacity = (m.geometry.type === 'RingGeometry' ? 0.4 : 0.22) * k; active = true; }
 
   const camMoved = !camera.matrixWorld.equals(aoCam);
@@ -1249,7 +1885,7 @@ renderer.setAnimationLoop(() => {
 const mirrors = [];
 function findMirrors() {
   scene.traverse(o => {
-    if (!o.isMesh || o.userData.mirrorChecked || !o.geometry) return;
+    if (!o.isMesh || o.userData.mirrorChecked || o.userData.noReflector || !o.geometry) return;
     const m = [].concat(o.material)[0]; if (!m || !(m.metalness >= 0.9 && m.roughness <= 0.12)) return;
     o.userData.mirrorChecked = true;
     o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, s = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
@@ -1305,10 +1941,10 @@ window.__mirrors = mirrors;
   go.onclick = e => {
     e.stopPropagation(); lb.style.display = 'none';
     const v = cam.split(/[;,]/).map(Number);
-    camera.position.copy(W(v[0], v[1], v[2])); orbit.target.copy(W(v[3], v[4], v[5])); orbit.update();
+    flyTo([v[0], v[1], v[2]], [v[3], v[4], v[5]], H.wall, 64, 0.85);
   };
 }
-window.__app = { THREE, camera, orbit, blocked, W, DATA, scene, group, cx, cy, renderer, composer, ao, LIGHT, shadowLights, markShadowsDirty, roomLamps, assignLampShadows, shadowSlots };   // hook for headless checks
+window.__app = { THREE, camera, orbit, blocked, W, DATA, scene, group, cx, cy, renderer, composer, ao, LIGHT, shadowLights, markShadowsDirty, roomLamps, assignLampShadows, shadowSlots, registerInteractable, interactables };   // hook for headless checks
 window.__ready = true;
 </script>
 <!--__FURNITURE__-->

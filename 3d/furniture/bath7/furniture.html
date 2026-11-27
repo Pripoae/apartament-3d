@@ -3,7 +3,9 @@
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const PIECES = [{"id": "b7-vanity", "product": "Lavoar baie mică cu mobilier suspendat cașmir/stejar, poliță deschisă depozitare dedesubt & oglindă cu LED (desenat din cod)", "kind": "small-vanity", "x": 8.575, "y": 1.94, "rot_deg": 270, "dims_mm": {"w": 600, "d": 350, "h": 2680}}, {"id": "b7-toilet", "product": "Vas WC clasic pe podea cu rezervor ceramic la vedere & buton dublu cromat (desenat din cod)", "kind": "small-wc", "x": 8.895, "y": 1.24, "rot_deg": 270, "dims_mm": {"w": 640, "d": 590, "h": 820}}, {"id": "b7-shower-niche", "product": "Coloană duș neagră mată cu pălărie ploaie, baterie termostatată & rigolă liniară în nișa SV (desenată din cod)", "kind": "shower-niche", "x": 7.66, "y": 0.595, "rot_deg": 180, "dims_mm": {"w": 660, "d": 250, "h": 2200}}, {"id": "b7-shower-door", "product": "Paravan / ușă duș din sticlă cu ramă metalică neagră pivotantă pe stâlp — animată (buton '🚿 Duș baie mică')", "kind": "pivoting-shower-door", "x": 8.18, "y": 0.852, "rot_deg": 0, "dims_mm": {"w": 855, "d": 320, "h": 2020}}, {"id": "b7-ceiling-led", "product": "Plafonieră LED pătrată modernă 30x30 cm Baia mică (desenată din cod)", "kind": "ceiling-led", "x": 8.02, "y": 1.5, "rot_deg": 0, "dims_mm": {"w": 300, "d": 300, "h": 35}}];
 while (!window.__ready) await new Promise(r => setTimeout(r, 50));
-const { THREE, W, group } = window.__app;
+const { THREE, W, group, registerInteractable } = window.__app;
+const reg = cfg => registerInteractable?.(cfg);
+const drInMat = new THREE.MeshStandardMaterial({ color: '#d5c8ba', roughness: 0.72, metalness: 0.02 });
 
 const std = (color, roughness = 0.6, metalness = 0.05) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 const add = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
@@ -47,9 +49,32 @@ const PARAMETRIC = {
   'small-vanity'(p) {                                // East Pillar: compact floating vanity + open underneath storage shelf with baskets & towels + backlit mirror
     const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, g = new THREE.Group();
     const topY = 0.84, drH = 0.24, drY = topY - drH;
-    // Upper floating cashmere cabinet drawer + smoked-oak counter slab
-    box(g, w, drH, d - 0.01, cash, 0, drY + drH / 2, (d - 0.01) / 2);
-    box(g, w - 0.02, 0.014, 0.012, black, 0, drY + drH - 0.03, d - 0.002);      // slim recessed black handle channel
+    // HOLLOW upper floating cashmere cabinet drawer (stocked with guest towels, soap & skincare!) + smoked-oak counter slab
+    const vT = 0.016, vbd = d - 0.065;
+    box(g, w, drH, 0.014, cash, 0, drY + drH / 2, 0.007);                                       // back
+    box(g, w, vT, d - 0.024, cash, 0, drY + vT / 2, (d - 0.024) / 2);                           // bottom
+    for (const sx of [-w / 2 + vT / 2, w / 2 - vT / 2])
+      box(g, vT, drH, d - 0.024, cash, sx, drY + drH / 2, (d - 0.024) / 2);                     // sides
+    const vDr = new THREE.Group(); vDr.position.set(0, drY + drH / 2, d - 0.012);
+    box(vDr, w - 0.004, drH - 0.004, 0.018, cash, 0, 0, 0);
+    box(vDr, w - 0.02, 0.014, 0.012, black, 0, drH / 2 - 0.03, 0.010);
+    box(vDr, w - 0.042, 0.012, vbd, drInMat, 0, -drH / 2 + 0.018, -vbd / 2 - 0.009);
+    for (const sx of [-(w - 0.042) / 2 + 0.006, (w - 0.042) / 2 - 0.006])
+      box(vDr, 0.012, drH * 0.65, vbd, drInMat, sx, -0.014, -vbd / 2 - 0.009);
+    box(vDr, w - 0.042, drH * 0.65, 0.012, drInMat, 0, -0.014, -vbd - 0.003);
+    // Stocked guest bath drawer: 2 rolled cream guest towels, toothpaste, skincare bottles & soap bar
+    const vy0 = -drH / 2 + 0.024, vzM = -vbd / 2 - 0.009;
+    for (let t = 0; t < 2; t++)
+      add(vDr, new THREE.CylinderGeometry(0.042, 0.042, 0.21, 14).rotateX(Math.PI / 2), std(t === 0 ? '#f2ebe2' : '#d8c8b8', 0.94), -0.20 + t * 0.095, vy0 + 0.042, vzM);
+    add(vDr, new THREE.CylinderGeometry(0.014, 0.019, 0.14, 12).rotateX(Math.PI / 2), ceramic, 0.01, vy0 + 0.016, vzM);
+    add(vDr, new THREE.CylinderGeometry(0.015, 0.015, 0.016, 10).rotateX(Math.PI / 2), std('#3b78a8', 0.4), 0.01, vy0 + 0.016, vzM + 0.075);
+    for (let b = 0; b < 2; b++) {
+      add(vDr, new THREE.CylinderGeometry(0.024, 0.024, 0.115, 14), b === 0 ? std('#8b4d1b', 0.22) : black, 0.11 + b * 0.068, vy0 + 0.058, vzM - 0.03);
+      add(vDr, new THREE.CylinderGeometry(0.007, 0.007, 0.022, 8), black, 0.11 + b * 0.068, vy0 + 0.125, vzM - 0.03);
+    }
+    box(vDr, 0.080, 0.028, 0.052, std('#efe6dc', 0.78), 0.15, vy0 + 0.014, vzM + 0.065);
+    g.add(vDr);
+    reg({ mesh: vDr, pivot: vDr, label: 'Small Bath Vanity Drawer', kind: 'slideZ', openVal: d - 0.012 + 0.22, speed: 1.6 });
     box(g, w + 0.012, 0.028, d + 0.012, oak, 0, topY + 0.014, d / 2 + 0.004);
     // Open underneath storage shelf (space for stuff: woven baskets + folded towels + open floor beneath!)
     const shY = 0.28;
@@ -209,6 +234,7 @@ const PARAMETRIC = {
     applyPose(0);
     window.__setSmallShower = setOpen;
     window.__toggleSmallShower = () => setOpen(target < 0.5);
+    reg({ mesh: mainPivot, pivot: mainPivot, label: 'Small Bath Shower Screen', kind: 'custom', isOpen: () => target > 0.5, toggle: () => setOpen(target < 0.5) });
 
     const ui = document.getElementById('ui');
     if (ui && !document.getElementById('showerBtn')) {

@@ -549,7 +549,8 @@ print(f'walls {len(walls)} loops, gaps: {sum(g["k"] == "door" for g in gaps)} do
 for g in gaps:
     print('  ', g['k'], g['r'], f'{max(g["r"][2] - g["r"][0], g["r"][3] - g["r"][1]):.2f} m')
 
-tpl = Path(__file__).with_name('template.html').read_text()
+tpl_name = __import__('os').environ.get('GEN3D_TEMPLATE', 'template.html')
+tpl = Path(__file__).with_name(tpl_name).read_text(encoding='utf-8')
 html = tpl.replace('/*__DATA__*/null', json.dumps(data, separators=(',', ':')))
 # optional furniture blocks, one per furnished room, each made by its own script: furniture/<room>/furniture.html
 fdir = Path(__file__).with_name('furniture')
