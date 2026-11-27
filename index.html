@@ -1,3 +1,61 @@
-<!doctype html><meta charset="utf-8"><title>Apartament 3D</title>
-<meta http-equiv="refresh" content="0; url=3d/apartament3d.html">
-<a href="3d/apartament3d.html">Apartament 3D</a>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apartament 3D — Interactive Tour &amp; Photorealistic Gallery</title>
+<style>
+  :root { --bg: #111317; --card: #1a1e25; --line: #2a303b; --text: #f0ede7; --muted: #a9a49c; --accent: #d4b89e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; }
+  .hero { position: relative; width: 100%; max-height: 54vh; overflow: hidden; border-bottom: 1px solid var(--line); }
+  .hero img { width: 100%; height: 54vh; object-fit: cover; display: block; filter: brightness(0.72); }
+  .hero-text { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 36px clamp(20px, 6vw, 72px); background: linear-gradient(180deg, rgba(17,19,23,0.12) 0%, rgba(17,19,23,0.88) 100%); }
+  h1 { margin: 0 0 6px; font-size: clamp(28px, 4vw, 44px); font-weight: 700; letter-spacing: -0.02em; }
+  .sub { margin: 0; max-width: 720px; color: #ddd6cc; font-size: clamp(14px, 1.8vw, 17px); }
+  main { width: 100%; max-width: 1080px; padding: 34px 20px 56px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+  .card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 14px 40px rgba(0,0,0,0.45); }
+  .card img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+  .card-body { padding: 18px 20px 22px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin-bottom: 6px; }
+  .card h2 { margin: 0 0 8px; font-size: 20px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: 13px; }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+  <header class="hero">
+    <img src="renders_photoreal/01_living_sofa_tv.jpg" alt="Apartament 3D Living Room">
+    <div class="hero-text">
+      <h1>Apartament 3D — 84 m² Full Redesign</h1>
+      <p class="sub">1985 apartment completely reimagined in light matte cashmere, smoked oak, and matte black — interactive 3D walkthrough, Blender 5.3 Cycles scene, and photorealistic room gallery.</p>
+    </div>
+  </header>
+  <main>
+    <div class="cards">
+      <a class="card" href="renders_photoreal/index.html">
+        <img src="renders_photoreal/04_kitchen_L_overview.jpg" alt="Photorealistic Photo Gallery">
+        <div class="card-body">
+          <span class="tag">Instant · Mobile &amp; Desktop Friendly</span>
+          <h2>📸 Photorealistic Photo Gallery</h2>
+          <p>Browse all 22 room angles (DSLR photorealistic passes &amp; Blender Cycles HIP-RT renders) with full-screen zoom—zero graphics card required.</p>
+        </div>
+      </a>
+      <a class="card" href="3d/apartament3d.html">
+        <img src="renders_photoreal/07_master_bed_wardrobe.jpg" alt="Interactive 3D Apartment Viewer">
+        <div class="card-body">
+          <span class="tag">Interactive WebGL · Three.js</span>
+          <h2>🏠 Interactive 3D Walkthrough</h2>
+          <p>Walk room-to-room with WASD, adjust sun time-of-day, animate the folding living &amp; kitchen tables, pivot the small bathroom shower glass, and inspect hidden heating pipes.</p>
+        </div>
+      </a>
+    </div>
+    <footer>
+      Source &amp; Blender 5.3 scene on <a href="https://github.com/Pripoae/apartament-3d">GitHub (Pripoae/apartament-3d)</a>
+    </footer>
+  </main>
+</body>
+</html>
