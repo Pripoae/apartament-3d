@@ -205,21 +205,29 @@ const PARAMETRIC = {{
     box(mon, 0.052, 0.28, 0.02, silver, 0, 0.145, -0.08);
     add(mon, new RoundedBoxGeometry(0.32, 0.014, 0.22, 2, 0.005), silver, 0, 0.007, -0.04);
     g.add(mon);
-    // sleek white tempered-glass desktop PC tower on user's right (local x = +0.62, z = -0.02)
-    const pc = new THREE.Group(); pc.position.set(0.62, 0, -0.02);
-    const pw = 0.23, ph = 0.48, pd = 0.46, t = 0.008;
-    box(pc, pw, t, pd, white, 0, 0.016, 0);
-    box(pc, pw, t, pd, white, 0, ph - t / 2, 0);
-    box(pc, pw, ph - 0.016, t, white, 0, ph / 2 + 0.006, -pd / 2 + t / 2);
-    box(pc, t, ph - 0.016, pd, white, pw / 2 - t / 2, ph / 2 + 0.006, 0);
-    const gs1 = box(pc, 0.004, ph - 0.036, pd - 0.024, glass, -pw / 2 + 0.002, ph / 2 + 0.006, 0); gs1.castShadow = false;
-    const gs2 = box(pc, pw - 0.024, ph - 0.036, 0.004, glass, 0, ph / 2 + 0.006, pd / 2 - 0.002); gs2.castShadow = false;
-    box(pc, pw - 0.02, 0.09, pd - 0.05, std('#ece8e1', 0.6), 0, 0.065, -0.01);
-    box(pc, 0.12, 0.04, 0.26, white, 0.03, 0.19, -0.03);
-    for (let i = 0; i < 3; i++) {{
-      const ring = add(pc, new THREE.TorusGeometry(0.054, 0.005, 8, 32), warmLed, 0, 0.09 + i * 0.13, pd / 2 - 0.025); ring.castShadow = false;
-    }}
-    g.add(pc);
+    // Sleek open aluminum Laptop (15" ultrabook) on an angled aluminum riser stand on user's right (no desktop PC tower!)
+    const lap = new THREE.Group(); lap.position.set(0.48, 0, 0.02); lap.rotation.y = -0.34;
+    const alu = std('#d8dce2', 0.26, 0.82), keyDark = std('#1e2024', 0.55, 0.15);
+    // minimalist angled aluminum laptop stand
+    add(lap, new RoundedBoxGeometry(0.24, 0.008, 0.21, 2, 0.003), alu, 0, 0.004, 0.01);
+    const armL = box(lap, 0.022, 0.11, 0.014, alu, -0.09, 0.052, -0.04); armL.rotation.x = 0.25;
+    const armR = box(lap, 0.022, 0.11, 0.014, alu, 0.09, 0.052, -0.04); armR.rotation.x = 0.25;
+    // laptop deck tilted gently toward user
+    const deck = new THREE.Group(); deck.position.set(0, 0.092, 0.01); deck.rotation.x = 0.22;
+    add(deck, new RoundedBoxGeometry(0.34, 0.013, 0.235, 3, 0.004), alu, 0, 0, 0);
+    box(deck, 0.29, 0.003, 0.11, keyDark, 0, 0.008, -0.022);           // recessed keyboard island
+    box(deck, 0.115, 0.002, 0.072, std('#c4c9d0', 0.35, 0.5), 0, 0.0075, 0.072); // glass trackpad
+    // hinged slim display lid opened to ~110 degrees showing glowing workspace screen
+    const lid = new THREE.Group(); lid.position.set(0, 0.006, -0.114); lid.rotation.x = -0.34;
+    add(lid, new RoundedBoxGeometry(0.34, 0.225, 0.007, 2, 0.003), alu, 0, 0.112, 0);
+    box(lid, 0.33, 0.215, 0.003, keyDark, 0, 0.112, 0.003);
+    const lScr = add(lid, new THREE.PlaneGeometry(0.315, 0.198), new THREE.MeshBasicMaterial({{ map: cozyScreenTex, toneMapped: false }}), 0, 0.114, 0.0055);
+    lScr.castShadow = false;
+    deck.add(lid);
+    lap.add(deck);
+    // slim USB-C dock puck neatly next to laptop stand
+    add(lap, new RoundedBoxGeometry(0.11, 0.014, 0.044, 2, 0.004), std('#282b30', 0.4, 0.6), -0.18, 0.007, -0.10);
+    g.add(lap);
     // cozy oatmeal felt desk mat (80x30 cm) + white/cream mechanical keyboard + ergonomic mouse
     add(g, new RoundedBoxGeometry(0.80, 0.004, 0.30, 2, 0.002), std('#ddd4c8', 0.96), -0.10, 0.002, 0.20);
     add(g, new RoundedBoxGeometry(0.35, 0.018, 0.13, 3, 0.005), white, -0.17, 0.013, 0.20);

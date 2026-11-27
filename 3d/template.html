@@ -31,16 +31,27 @@
   #prod h4 { white-space: nowrap; }
   #prod small { opacity: .6; }
   #ui { position: fixed; top: 12px; left: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-        padding: 10px 12px; max-width: calc(100vw - 48px); backdrop-filter: blur(6px); }
+        padding: 10px 12px; max-width: calc(100vw - 48px); backdrop-filter: blur(8px); z-index: 6; }
   #ui b { display: block; margin-bottom: 6px; }
   #ui label { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
-  #ui button { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+  #ui button, #ui select { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+  #ui select option { background: #1e232b; color: #eef1f4; }
+  #ptbar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 15; display: none; align-items: center; gap: 10px;
+           background: rgba(16,20,27,.92); color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 8px 14px;
+           font: 13px/1.3 system-ui, sans-serif; backdrop-filter: blur(10px); box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+  #ptbar button { font: inherit; padding: 5px 11px; border-radius: 7px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; cursor: pointer; }
+  #ptbar button:hover { background: rgba(255,255,255,.18); }
+  #ptBtn { font: inherit; background: var(--panel); color: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; white-space: nowrap; cursor: pointer; }
+  #ptBtn.active { background: rgba(255,176,32,.25); border-color: #ffb020; }
+  #fps { position: fixed; right: 10px; bottom: 36px; font: 11px/1.3 ui-monospace, monospace; background: rgba(0,0,0,.55); color: #9fe8a8; padding: 3px 8px; border-radius: 6px; pointer-events: none; z-index: 5; }
   #hint { opacity: .75; font-size: 12px; margin-top: 6px; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="fps">GPU: init…</div>
 <div id="cam" style="position:fixed;right:10px;bottom:8px;font:12px/1.3 ui-monospace,monospace;background:rgba(0,0,0,.55);color:#fff;padding:4px 8px;border-radius:6px;user-select:all"></div>
+<div id="ptbar"><span id="ptstat">📸 Path Tracing…</span><button id="ptSave">💾 Salvează PNG</button><button id="ptExit">✕ Ieși</button></div>
 <!--__PRODUCTS__-->
 <div id="ptip"></div>
 <!--__GALLERY__-->
@@ -48,6 +59,13 @@
 <div id="ui">
   <b>Apartament 3D</b>
   <label>Tăietură pereți <input id="cut" type="range" min="0.3" max="2.7" step="0.05" value="2.7"> <span id="cutv">2.70 m</span></label>
+  <label>☀️ Soare / Oră <input id="sunHour" type="range" min="7" max="22" step="0.25" value="15.5"> <span id="sunv">15:30</span>
+    <select id="qualSel" title="Preset calitate grafică">
+      <option value="ultra" selected>⚡ Ultra (9070 XT)</option>
+      <option value="high">✨ High</option>
+      <option value="balanced">🔋 Balanced</option>
+    </select>
+  </label>
   <button id="walk">Plimbare (WASD)</button> <button id="top">Vedere de sus</button>
   <div id="hint">Mută: drag · rotește în jurul centrului: ⌘ + drag · zoom: rotiță<br>Shift pe o piesă: nume și preț · Shift + click: pagina produsului<br>Plimbare: W A S D · E deschide / închide ușa · Esc iese</div>
 </div>
@@ -66,10 +84,13 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Sky } from 'three/addons/objects/Sky.js';
 import { N8AOPass } from 'n8ao';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
 const H = DATA.H, f = DATA.floor;
 const cx = (f.x0 + f.x1) / 2, cy = (f.y0 + f.y1) / 2;
@@ -77,14 +98,25 @@ const cx = (f.x0 + f.x1) / 2, cy = (f.y0 + f.y1) / 2;
 const W = (x, y, h = 0) => new THREE.Vector3(x - cx, h, -(y - cy));
 
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));   // Retina at 2x costs ~2x the fragment work; quality steps down further if frames get slow (see render loop)
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2.0));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;           // r183: PCFSoftShadowMap is deprecated (falls back to PCF); softness = shadow.radius
-renderer.toneMapping = THREE.NeutralToneMapping;          // lamps are bright up close: roll the highlights off instead of clipping
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 1.04;
 renderer.localClippingEnabled = true;
+const MAX_ANISO = Math.min(16, renderer.capabilities.getMaxAnisotropy());
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xcfe0ee);           // light sky, also in dark mode: windows must not look black
+scene.background = new THREE.Color(0xcfe0ee);
+
+// Physical atmospheric sky dome (updates live with the Time-of-Day sun slider!)
+const sky = new Sky();
+sky.scale.setScalar(250);
+sky.material.uniforms.turbidity.value = 3.5;
+sky.material.uniforms.rayleigh.value = 1.4;
+sky.material.uniforms.mieCoefficient.value = 0.004;
+sky.material.uniforms.mieDirectionalG.value = 0.82;
+scene.add(sky);
 
 const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
 camera.position.set(9, 14, 13);
@@ -162,24 +194,93 @@ function assignLampShadows(force = false) {          // the N lamps nearest the 
   [...roomLamps].sort((a, b) => d(a) - d(b)).forEach((l, i) => { const on = i < n; if (l.castShadow !== on) { l.castShadow = on; l.shadow.needsUpdate = true; }
     l.distance = on ? LIGHT.lampRange : LIGHT.lampRangeUnshadowed; });   // an unshadowed lamp shines through walls: keep it short
 }
+let _dirtyFrames = 12;
+function requestRender(n = 3) { _dirtyFrames = Math.max(_dirtyFrames, n); }
 function markShadowsDirty(near, radius = Infinity) {      // near: world point (e.g. a door) -> only lights that reach it
   for (const l of shadowLights) if (!near || l.isDirectionalLight || l.position.distanceTo(near) < Math.min(radius, l.distance || Infinity))
     l.shadow.needsUpdate = true;
+  requestRender(4);
 }
 function staticShadow(light) { light.shadow.autoUpdate = false; light.shadow.needsUpdate = true; shadowLights.push(light); return light; }
 const sun = new THREE.DirectionalLight(0xfff1dc, LIGHT.sun);
 sun.position.set(-8, 14, 6);
 sun.castShadow = true;                                    // the ceiling + walls let it in only through the windows
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 40 });
-sun.shadow.bias = -0.008;        // large on purpose: the shell solids' inner end faces sit exactly on the wall surface at every seam and drew dark lines
-sun.shadow.normalBias = 0.02;
-sun.shadow.radius = 3;
+sun.shadow.mapSize.set(4096, 4096);                       // crisp 4K sun shadow map for enclosed termopan mullions & furniture
+Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 45 });
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.018;
+sun.shadow.radius = 2.6;
 scene.add(staticShadow(sun));
+
+// Procedural shared PBR micro-textures (wood grain, fabric weave, fine plaster) auto-applied to untextured furniture!
+const PBR_MAPS = (() => {
+  const mk = (fn, rep = 2) => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    fn(c.getContext('2d'));
+    const tx = new THREE.CanvasTexture(c);
+    tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(rep, rep); tx.anisotropy = MAX_ANISO;
+    return tx;
+  };
+  const wood = mk(g => {
+    g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+    for (let x = 0; x < 256; x++) {
+      const v = Math.round(128 + Math.sin(x * 0.28 + Math.sin(x * 0.05) * 3) * 26 + ((x * 37) % 19) - 9);
+      g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 1, 256);
+    }
+    for (let i = 0; i < 60; i++) {
+      const x = (i * 43) % 256; g.fillStyle = 'rgba(40,40,40,0.16)'; g.fillRect(x, 0, 1 + (i % 2), 256);
+    }
+  }, 3);
+  const fabric = mk(g => {
+    g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 3) for (let x = 0; x < 256; x += 3) {
+      const v = ((x + y) % 6 === 0) ? 168 : ((x * 13 + y * 29) % 30 + 98);
+      g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 2, 2);
+    }
+  }, 6);
+  const plaster = mk(g => {
+    const img = g.createImageData(256, 256), d = img.data;
+    let s = 1337;
+    for (let i = 0; i < d.length; i += 4) {
+      s = (s * 16807) % 2147483647;
+      const v = 114 + (s % 28);
+      d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  }, 4);
+  return { wood, fabric, plaster };
+})();
+const pbrDone = new WeakSet();
+function enhancePBR(o) {
+  if (!o.isMesh || o.name === 'shadow-shell' || o.name === 'mirror') return;
+  for (const m of mats(o)) {
+    if (pbrDone.has(m)) continue; pbrDone.add(m);
+    if (m.map) m.map.anisotropy = MAX_ANISO;
+    if (m.isMeshBasicMaterial && m.toneMapped === false && m.color) {
+      // Boost HDR energy of true LED strips & bulbs above the 1.75 bloom threshold so ONLY lights bloom (zero wall haze!)
+      const l = m.color.r * 0.3 + m.color.g * 0.59 + m.color.b * 0.11;
+      if (l > 0.65 && !m.transparent) m.color.multiplyScalar(2.15);
+      continue;
+    }
+    if (!m.isMeshStandardMaterial || m.bumpMap || m.normalMap || m.transparent || m.metalness > 0.55) continue;
+    const hsl = { h: 0, s: 0, l: 0 }; m.color.getHSL(hsl);
+    if (m.roughness >= 0.88 && !m.map) {
+      m.bumpMap = PBR_MAPS.fabric; m.bumpScale = 0.008;
+    } else if (m.roughness >= 0.44 && m.roughness <= 0.66 && hsl.s > 0.07 && hsl.h < 0.14 && !m.map) {
+      m.bumpMap = PBR_MAPS.wood; m.bumpScale = 0.0055; m.envMapIntensity = Math.max(m.envMapIntensity ?? 0.5, 0.65);
+    } else if (m.roughness >= 0.65 && m.roughness < 0.88 && !m.map) {
+      m.bumpMap = PBR_MAPS.plaster; m.bumpScale = 0.002;
+    } else if (m.roughness < 0.32 && m.metalness < 0.15) {
+      m.envMapIntensity = Math.max(m.envMapIntensity ?? 0.6, 0.85);
+    }
+    m.needsUpdate = true;
+  }
+}
 // automatic shadow policy, applied to everything that is ever added to the scene
 const mats = o => [].concat(o.material).filter(Boolean);
 function autoShadow(o) {
   if (!o.isMesh) return;
+  enhancePBR(o);
   for (const m of mats(o)) { const n = texCount(m); if (n > maxMatTex) { maxMatTex = n; lampFocus = null; } }   // fewer lamp shadows if needed
   o.receiveShadow = o.userData.receiveShadow ?? true;
   if (o.userData.castShadow !== undefined) { o.castShadow = o.userData.castShadow; return; }
@@ -221,19 +322,39 @@ function addMesh(geo, mat, edges = false) {
   return m;
 }
 
-// wall finishes per room: paint, wallpaper (stripes / dots) or tiles, drawn on a canvas and repeated
+// wall finishes per room: architectural micro-plaster or veined travertine tiles (512x512 diffuse + bump PBR)
 function finish(kind, base, accent) {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const c = document.createElement('canvas'); c.width = c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = base; g.fillRect(0, 0, 512, 512);
+  // Subtle micro-plaster tonal mottled grain so walls feel like real painted plaster under grazing light
+  let s = 42;
+  for (let i = 0; i < 4200; i++) {
+    s = (s * 16807) % 2147483647;
+    const x = s % 512; s = (s * 16807) % 2147483647; const y = s % 512;
+    g.fillStyle = (i & 1) ? 'rgba(255,255,255,0.035)' : 'rgba(60,45,35,0.03)';
+    g.fillRect(x, y, 6 + (i % 10), 4 + (i % 8));
+  }
   g.fillStyle = accent; g.strokeStyle = accent;
-  if (kind === 'stripes') for (let x = 0; x < 256; x += 32) g.fillRect(x, 0, 12, 256);
-  if (kind === 'dots') for (let y = 16; y < 256; y += 32) for (let x = (y / 32 % 2) * 16 + 16; x < 256; x += 32) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
-  if (kind === 'tiles') { g.lineWidth = 3; for (let i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); } }
-  // (paint = plain colour)
+  if (kind === 'tiles') {
+    // Travertine subtle veins + crisp 60 cm tile grout grid
+    g.strokeStyle = 'rgba(180,165,150,0.22)'; g.lineWidth = 2;
+    for (let v = 0; v < 14; v++) {
+      g.beginPath(); g.moveTo(0, v * 38); g.bezierCurveTo(170, v * 38 + 20, 340, v * 38 - 18, 512, v * 38 + 10); g.stroke();
+    }
+    g.strokeStyle = accent; g.lineWidth = 4;
+    for (let i = 0; i <= 512; i += 256) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.moveTo(0, i); g.lineTo(512, i); g.stroke(); }
+  }
   const tx = new THREE.CanvasTexture(c);
-  tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
-  return new THREE.MeshStandardMaterial({ map: tx, roughness: kind === 'tiles' ? 0.7 : 0.95, clippingPlanes: [cut], clipShadows: true, side: THREE.DoubleSide });
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = MAX_ANISO;
+  return new THREE.MeshStandardMaterial({
+    map: tx,
+    bumpMap: PBR_MAPS.plaster,
+    bumpScale: kind === 'tiles' ? 0.004 : 0.0035,
+    roughness: kind === 'tiles' ? 0.42 : 0.92,
+    envMapIntensity: kind === 'tiles' ? 0.65 : 0.25,
+    clippingPlanes: [cut], clipShadows: true, side: THREE.DoubleSide
+  });
 }
 // tile = metres covered by one canvas repeat — house palette (#e4d3c6, #c8a180, #7d4125, #582818)
 const ROOM = {
@@ -244,8 +365,8 @@ const ROOM = {
   3:  ['paint',   '#ded0c4', '#ccbbae', 1.2],   // Birou (camera 3) - cozy warm cashmere taupe
   4:  ['paint',   '#ece0d6', '#dacac0', 1.2],   // Birou (camera 4) - soft warm cashmere ivory (sets off blue sofa)
   5:  ['paint',   '#efe5dc', '#ddd1c6', 1.2],   // Bucatarie - warm cream cashmere
-  6:  ['paint',   '#e5dad0', '#d5c7ba', 0.6],   // Baie mare - warm beige travertine marble
-  7:  ['paint',   '#e3d8ce', '#d3c5b8', 0.6],   // Baie mica - warm spa beige
+  6:  ['tiles',   '#e5dad0', '#cbbba9', 1.2],   // Baie mare - warm beige travertine marble tiles
+  7:  ['tiles',   '#e3d8ce', '#c9b9a7', 1.2],   // Baie mica - warm spa beige travertine tiles
   8:  ['paint',   '#e4d3c6', '#d3beae', 1.2],   // Camara
   9:  ['paint',   '#e4d3c6', '#d3beae', 1.2],   // Debara
   10: ['paint',   '#e4d3c6', '#d3beae', 1.2],   // Debara
@@ -256,7 +377,7 @@ const ROOM = {
 };
 const roomMat = {};
 for (const [k, [kind, base, accent]] of Object.entries(ROOM)) { roomMat[k] = finish(kind, base, accent);
-  if (k !== '0') { roomMat[k].roughness = 1; roomMat[k].envMapIntensity = 0.25; } }   // matt wall paint: no sheen, no glare near the lamps
+  if (k !== '0' && kind !== 'tiles') { roomMat[k].roughness = 0.94; roomMat[k].envMapIntensity = 0.25; } }   // matt plaster paint; bathrooms keep satin travertine sheen
 
 // walls: three height bands, each one continuous; every face finished like the room it faces
 for (const { o, h } of DATA.caps) {
@@ -332,8 +453,10 @@ const termopanGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xdbe9f2, rough
 const termopanHandleMat = new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.3, metalness: 0.55, clippingPlanes: [cut] });
 {
   const R = DATA.rails, used = new Set();
-  const winH = H.wall - H.rail;                           // full height from top of parapet (1.0 m) to ceiling slab (2.7 m)
-  const fw = 0.06, fd = 0.068, transomY = H.wall - 0.44;  // crisp white PVC termopan frame + upper transom bar (oberliht)
+  const beamY = 2.15;                                     // solid concrete/cement top lintel beam from 2.15 m up to 2.70 m ceiling (no upper transom windows!)
+  const winH = beamY - H.rail;                            // single continuous row of big termopan windows (1.00 .. 2.15 m)
+  const beamH = H.wall - beamY;                           // 0.55 m solid concrete spandrel/beam at top
+  const fw = 0.06, fd = 0.068;                            // crisp white PVC termopan frame
   for (let i = 0; i < R.length; i++) {
     if (used.has(i)) continue;
     let j = -1, best = 1e9;
@@ -349,26 +472,28 @@ const termopanHandleMat = new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roug
       const A = W(...mid[q], 0), B = W(...mid[q + 1], 0), len = A.distanceTo(B);
       if (len < 0.005) continue;
       const mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, rotY = -Math.atan2(B.z - A.z, B.x - A.x);
-      // 1. Solid insulated parapet wall (0 .. 1.0 m) + interior PVC windowsill ledge (glaf)
+      // 1. Solid insulated parapet wall (0 .. 1.0 m) + interior PVC windowsill ledge (glaf) + solid cement top lintel beam (2.15 .. 2.70 m)
       const para = new THREE.Mesh(new THREE.BoxGeometry(len + th, H.rail, th), concreteMat);
       para.position.set(mx, H.rail / 2, mz); para.rotation.y = rotY;
       para.castShadow = para.receiveShadow = true; group.add(para);
       const sill = new THREE.Mesh(new THREE.BoxGeometry(len + th + 0.02, 0.032, th + 0.06), pvcMat);
       sill.position.set(mx, H.rail + 0.016, mz); sill.rotation.y = rotY;
       sill.castShadow = sill.receiveShadow = true; group.add(sill);
-      // 2. Full-height white PVC termopan glazing unit on top of parapet (1.0 .. 2.70 m)
+      const topBeam = new THREE.Mesh(new THREE.BoxGeometry(len + th, beamH, th), concreteMat);
+      topBeam.position.set(mx, beamY + beamH / 2, mz); topBeam.rotation.y = rotY;
+      topBeam.castShadow = topBeam.receiveShadow = true; group.add(topBeam);
+      // 2. Single-row white PVC termopan glazing unit between parapet (1.0 m) and concrete top beam (2.15 m)
       const seg = new THREE.Group(); seg.position.set(mx, 0, mz); seg.rotation.y = rotY;
       const addP = (w_, h_, d_, mat, x_, y_, z_ = 0, cast = true) => {
         const o = new THREE.Mesh(new THREE.BoxGeometry(w_, h_, d_), mat);
         o.position.set(x_, y_, z_); o.castShadow = cast; o.receiveShadow = cast; seg.add(o);
       };
-      // Bottom rail, top head rail against ceiling, and upper transom bar (oberliht)
+      // Bottom rail on sill & top head rail flush underneath the concrete beam (no upper transom / oberliht!)
       addP(len + fd * 0.6, fw, fd, pvcMat, 0, H.rail + 0.032 + fw / 2);
-      addP(len + fd * 0.6, fw, fd, pvcMat, 0, H.wall - fw / 2);
-      addP(len + fd * 0.4, fw * 0.78, fd * 0.92, pvcMat, 0, transomY);
-      // Double-glazed clear glass pane spanning the entire segment
-      addP(len, winH - fw * 1.6, 0.016, termopanGlassMat, 0, H.rail + winH / 2 + 0.01, 0, false);
-      // Vertical PVC mullions: corners + evenly spaced (~0.85 m) on long straight spans, or every ~0.72 m along curved balcony segments
+      addP(len + fd * 0.6, fw, fd, pvcMat, 0, beamY - fw / 2);
+      // Double-glazed clear glass pane spanning the single big window opening
+      addP(len, winH - fw * 1.4, 0.016, termopanGlassMat, 0, H.rail + 0.016 + winH / 2, 0, false);
+      // Vertical PVC mullions: corners + evenly spaced (~0.85 m) on long straight spans, or every ~0.70 m along curved balcony segments
       if (len >= 0.45) {
         const bays = Math.max(1, Math.round(len / 0.85));
         for (let b = 0; b <= bays; b++) {
@@ -377,7 +502,7 @@ const termopanHandleMat = new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roug
           // subtle white PVC tilt-and-turn handle on alternating casements
           if (b < bays && b % 2 === 0) {
             const hx = bx + (len / bays) - fw * 0.55;
-            addP(0.022, 0.11, 0.04, termopanHandleMat, hx, H.rail + 0.62, 0.035, false);
+            addP(0.022, 0.11, 0.04, termopanHandleMat, hx, H.rail + 0.56, 0.035, false);
           }
         }
       } else {
@@ -393,12 +518,20 @@ const termopanHandleMat = new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roug
   }
 }
 
-// floor: footprint raster from the generator, transparent outside
+// floor: footprint raster + PBR roughness & bump maps (satin oak herringbone, glossy travertine tiles, matte grout/joints)
 const tex = new THREE.TextureLoader().load('data:image/png;base64,' + f.png);
-tex.colorSpace = THREE.SRGBColorSpace;
-tex.anisotropy = 8;
+tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAX_ANISO;
+const floorMatOpts = { map: tex, transparent: true, alphaTest: 0.5, roughness: 0.72, envMapIntensity: 0.62 };
+if (f.rough) {
+  const rTex = new THREE.TextureLoader().load('data:image/png;base64,' + f.rough);
+  rTex.anisotropy = MAX_ANISO; floorMatOpts.roughnessMap = rTex; floorMatOpts.roughness = 1.0;
+}
+if (f.bump) {
+  const bTex = new THREE.TextureLoader().load('data:image/png;base64,' + f.bump);
+  bTex.anisotropy = MAX_ANISO; floorMatOpts.bumpMap = bTex; floorMatOpts.bumpScale = 0.014;
+}
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(f.x1 - f.x0, f.y1 - f.y0),
-  new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.5, roughness: 0.8 }));
+  new THREE.MeshStandardMaterial(floorMatOpts));
 floor.rotation.x = -Math.PI / 2;
 floor.position.y = 0.001;
 floor.receiveShadow = true;
@@ -463,11 +596,11 @@ for (const [x, y, rk] of DATA.lamps) {
     const shade = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.018, 12, 36), pendantBulbMat); shade.rotation.x = Math.PI / 2; shade.position.y = -0.37; fix.add(shade);
   }
   const light = new THREE.PointLight(LIGHT.lampColor, LIGHT.lamp, LIGHT.lampRange, 2); light.position.set(p.x, H.wall - 0.62, p.z);
-  light.shadow.mapSize.set(512, 512);
+  light.shadow.mapSize.set(1024, 1024);
   light.shadow.camera.near = 0.1;
-  light.shadow.bias = -0.002;
-  light.shadow.normalBias = 0.025;
-  light.shadow.radius = 6;
+  light.shadow.bias = -0.0015;
+  light.shadow.normalBias = 0.022;
+  light.shadow.radius = 4.5;
   roomLamps.push(staticShadow(light));
   group.add(fix, light);
 }
@@ -494,24 +627,24 @@ const entryMat = new THREE.MeshStandardMaterial({ color: 0x59493e, roughness: 0.
 const handleBlackMat = new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.35, metalness: 0.65, clippingPlanes: [cut] });
 const doors = [];
 for (const [hx, hy, w, aClosed, aDrawn, glazed, shut] of DATA.doors) {
-  if (glazed === 4 || glazed === 5) {                 // SLIDING DOOR: 4 = Kitchen (slides north on hallway face), 5 = Small Bathroom (slides east on hallway face, zero intrusion into bath!)
+  if (glazed === 4 || glazed === 5) {                 // SLIDING DOOR: 4 = Kitchen (slides north on hallway face), 5 = Small Bathroom (mounted INSIDE the bathroom's 11.5 cm north wall recess, freeing the hallway cubby!)
     const isBath7 = glazed === 5;
     const slideGrp = new THREE.Group();
     slideGrp.position.copy(W(hx, hy, 0));
     slideGrp.rotation.y = aClosed;
-    // Kitchen (aClosed=+pi/2): hallway face is +0.205. Small Bath (aClosed=0): hallway face (north, -z) is -0.205!
-    const sideOff = isBath7 ? -0.205 : (Math.sin(aClosed) > 0 ? 0.205 : -0.205);
+    // Kitchen (aClosed=+pi/2): hallway face is +0.205. Small Bath (aClosed=0, hy=2.4535): inside north recess is y=2.254..2.370 -> local z=+0.084..+0.199; mount track & leaf cleanly at +0.125 (5.3 cm clear of sink pillar)!
+    const sideOff = isBath7 ? 0.125 : (Math.sin(aClosed) > 0 ? 0.205 : -0.205);
     const slideDir = isBath7 ? 1 : (Math.sin(aClosed) > 0 ? 1 : -1);
     const leafW = isBath7 ? 0.85 : (w + 0.05);
-    const openPos = isBath7 ? 0.69 : slideDir * (w - 0.10);
-    // sleek matte-black steel top sliding rail spanning closed + open positions
-    const railLen = isBath7 ? (leafW + openPos + 0.04) : (w * 2.02);
-    const railX = isBath7 ? (railLen / 2 - 0.01) : (w / 2 + slideDir * (w * 0.48));
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(railLen, 0.052, 0.045), handleBlackMat);
+    const openPos = isBath7 ? 0.72 : slideDir * (w - 0.10);
+    // sleek matte-black steel top sliding rail spanning closed + open positions (fits completely inside the small bath wall-to-wall 1.57 m!)
+    const railLen = isBath7 ? 1.57 : (w * 2.02);
+    const railX = isBath7 ? (railLen / 2) : (w / 2 + slideDir * (w * 0.48));
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(railLen, 0.052, 0.040), handleBlackMat);
     rail.position.set(railX, H.door + 0.065, sideOff);
     slideGrp.add(rail);
     // matching Casmir Mat opening casing spanning full wall thickness
-    const cw = 0.045, cd = isBath7 ? 0.28 : 0.22, cZ = isBath7 ? -0.045 : 0.065;
+    const cw = 0.045, cd = isBath7 ? 0.22 : 0.22, cZ = isBath7 ? -0.025 : 0.065;
     const opW = isBath7 ? 0.83 : w;
     const jL = new THREE.Mesh(new THREE.BoxGeometry(cw, H.door + cw, cd), frameCashMat); jL.position.set(-cw / 2 + 0.01, (H.door + cw) / 2, cZ);
     const jR = new THREE.Mesh(new THREE.BoxGeometry(cw, H.door + cw, cd), frameCashMat); jR.position.set(opW + cw / 2 - 0.01, (H.door + cw) / 2, cZ);
@@ -695,62 +828,180 @@ function updateCam() {
 }
 setInterval(updateCam, 250);
 
-// post: N8AO renders the scene itself (honours clipping, BackSide ceiling, invisible shell) and adds the AO
-const composer = new EffectComposer(renderer);
+// ================= post-processing: MSAA HalfFloat composer + Full-Res Ultra N8AO + Selective HDR Bloom =================
+const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, rt);
 const ao = new N8AOPass(scene, camera, innerWidth, innerHeight);
-Object.assign(ao.configuration, { aoRadius: LIGHT.aoRadius, distanceFalloff: 1.0, intensity: LIGHT.aoIntensity, gammaCorrection: false });
-ao.setQualityMode('Medium'); ao.configuration.halfRes = true;   // half-res + depth-aware upsampling: ~40% of the AO cost on Retina
+Object.assign(ao.configuration, { aoRadius: 0.48, distanceFalloff: 1.0, intensity: 2.6, gammaCorrection: false });
+ao.setQualityMode('Ultra'); ao.configuration.halfRes = false;
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.15, 0.38, 1.75);
 composer.addPass(ao);
-composer.addPass(new OutputPass());                      // tone mapping + sRGB
-watch(scene);                                           // everything built so far + whatever comes later
+composer.addPass(bloom);
+composer.addPass(new OutputPass());                      // AgX tone mapping + sRGB
+watch(scene);
 assignLampShadows(true);
-const perf = { n: 0, t: 0 };
-const quality = { ao: true, aoAllowed: true }; window.__quality = quality;
-let aoCam = new THREE.Matrix4(), stillFor = 0;
-// day / night: by day the pendants are off and the light comes from outside (sun through the windows + bright sky);
-// the wall lights in the windowless rooms (baths, hall, closets) stay on. By night the pendants light the rooms.
-const skyDay = new THREE.Color(0xcfe0ee), skyNight = new THREE.Color(0x1b2536);
-function setDay(day) {
-  for (const l of roomLamps) l.visible = !day;
-  pendantBulbMat.emissiveIntensity = day ? 0.05 : 1.4;
-  hemi.intensity = day ? 0.6 : LIGHT.hemi;
-  scene.environmentIntensity = day ? 0.3 : LIGHT.env;
-  sun.intensity = day ? 2.4 : 0.25; sun.color.set(day ? 0xfff1dc : 0x9fb4e0);
-  scene.background.copy(day ? skyDay : skyNight);
-  ground.material.color.copy(scene.background).multiplyScalar(0.93);
-  lampFocus = null; markShadowsDirty();
-  const btn = document.getElementById('daynight'); if (btn) btn.textContent = day ? '☀️ Zi' : '🌙 Noapte';
-  window.__day = day;
+
+// GPU name detection so user can verify RX 9070 XT is active (not iGPU!)
+const gl = renderer.getContext();
+const dbgExt = gl.getExtension('WEBGL_debug_renderer_info');
+const rawGpu = dbgExt ? gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) : 'WebGL2';
+const gpuShort = (rawGpu.match(/(?:AMD\s+)?Radeon[^,(]+|RX\s*\d+\s*\w*|RTX\s*\d+\s*\w*|GeForce[^,(]+|Intel[^,(]+|Apple[^,(]+/i)?.[0] || rawGpu).trim().slice(0, 32);
+
+// Quality presets: Ultra (9070 XT default), High, Balanced
+const quality = { mode: 'ultra', ao: true, aoAllowed: true, aoWhileMoving: true, bloom: true, mirrorDist: 6.5 };
+window.__quality = quality;
+function applyQuality(mode) {
+  quality.mode = mode;
+  const sel = document.getElementById('qualSel'); if (sel && sel.value !== mode) sel.value = mode;
+  if (mode === 'ultra') {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2.0));
+    ao.setQualityMode('Ultra'); ao.configuration.halfRes = false;
+    quality.aoAllowed = true; quality.aoWhileMoving = true; quality.bloom = true; quality.mirrorDist = 6.5;
+  } else if (mode === 'high') {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    ao.setQualityMode('High'); ao.configuration.halfRes = false;
+    quality.aoAllowed = true; quality.aoWhileMoving = true; quality.bloom = true; quality.mirrorDist = 5.0;
+  } else {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+    ao.setQualityMode('Medium'); ao.configuration.halfRes = true;
+    quality.aoAllowed = true; quality.aoWhileMoving = false; quality.bloom = false; quality.mirrorDist = 4.0;
+  }
+  bloom.enabled = quality.bloom;
+  resize();
 }
+document.getElementById('qualSel')?.addEventListener('change', e => applyQuality(e.target.value));
+
+// ================= Physical Sky + Time-of-Day Sun Engine (07:00 .. 22:00) =================
+const sunVec = new THREE.Vector3();
+const skyDay = new THREE.Color(0xcfe0ee), skyGolden = new THREE.Color(0xf0b585), skyNight = new THREE.Color(0x141d2e);
+let curHour = 15.5;
+function setSunHour(hour) {
+  curHour = Math.max(7, Math.min(22, hour));
+  const isNight = curHour >= 20.0;
+  const isGolden = curHour >= 17.25 && curHour < 20.0;
+  const hh = Math.floor(curHour), mm = Math.round((curHour - hh) * 60);
+  const sunV = document.getElementById('sunv'); if (sunV) sunV.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  const sunIn = document.getElementById('sunHour'); if (sunIn && Math.abs(+sunIn.value - curHour) > 0.01) sunIn.value = curHour;
+  // Sun arc: morning East -> midday South-High -> afternoon/sunset West (pours directly through the enclosed west termopan balconies!)
+  const t = Math.max(0, Math.min(1, (curHour - 7) / 13));           // 0 at 07:00, 0.5 at 13:30, 1 at 20:00
+  const elevDeg = isNight ? 18 : Math.max(4, Math.sin(t * Math.PI) * 56);
+  const azimDeg = 100 - t * 200;                                     // +100° (E) -> 0° (S) -> -100° (W)
+  const phi = THREE.MathUtils.degToRad(90 - elevDeg), theta = THREE.MathUtils.degToRad(azimDeg);
+  sunVec.setFromSphericalCoords(1, phi, theta);
+  sky.material.uniforms.sunPosition.value.copy(sunVec);
+  sky.visible = !isNight;
+  sun.position.copy(sunVec).multiplyScalar(18);
+  if (isNight) {
+    sun.intensity = 0.22; sun.color.set(0x8fa8db);
+    hemi.intensity = LIGHT.hemi * 0.95; scene.environmentIntensity = LIGHT.env * 0.85;
+    scene.background.copy(skyNight);
+  } else if (isGolden) {
+    const g = (curHour - 17.25) / 2.75;
+    sun.intensity = 2.8 - g * 1.1; sun.color.set(0xffb56b).lerp(new THREE.Color(0xff8442), g * 0.6);
+    hemi.intensity = 0.48 - g * 0.14; scene.environmentIntensity = 0.28;
+    sky.material.uniforms.turbidity.value = 6.5; sky.material.uniforms.rayleigh.value = 2.6;
+    scene.background.copy(skyGolden);
+  } else {
+    sun.intensity = 2.6; sun.color.set(0xfff1dc);
+    hemi.intensity = 0.62; scene.environmentIntensity = 0.34;
+    sky.material.uniforms.turbidity.value = 3.2; sky.material.uniforms.rayleigh.value = 1.3;
+    scene.background.copy(skyDay);
+  }
+  const lampsOn = isNight || curHour >= 18.25;
+  for (const l of roomLamps) l.visible = lampsOn;
+  pendantBulbMat.emissiveIntensity = lampsOn ? 2.6 : 0.08;
+  ground.material.color.copy(scene.background).multiplyScalar(0.85);
+  lampFocus = null; markShadowsDirty();
+  const btn = document.getElementById('daynight');
+  if (btn) btn.textContent = isNight ? '🌙 Noapte' : isGolden ? '🌇 Apus' : '☀️ Zi';
+  window.__day = !isNight;
+}
+function setDay(day) { setSunHour(day ? 15.5 : 21.5); }
+document.getElementById('sunHour')?.addEventListener('input', e => setSunHour(+e.target.value));
 { const btn = document.getElementById('daynight'); if (btn) btn.onclick = () => setDay(!window.__day); }
-setDay(true);
+setSunHour(15.5);
+
+// ================= GLB Exporter for Native Blender (Cycles HIP-RT + EEVEE Next) =================
+async function exportApartmentGLB(download = false) {
+  const hidden = [];
+  scene.traverse(o => {
+    if ((o.name === 'shadow-shell' || o.name === 'mirror' || o === sky || o === window.__halo || o.name === 'heating-pipes-hidden' || o.isLine) && o.visible) {
+      o.visible = false; hidden.push(o);
+    }
+  });
+  const prevCeilSide = ceiling.material.side;
+  ceiling.material.side = THREE.DoubleSide;
+  const exporter = new GLTFExporter();
+  let glbBuf;
+  try {
+    glbBuf = await exporter.parseAsync(group, { binary: true, onlyVisible: true, maxTextureSize: 4096 });
+  } finally {
+    ceiling.material.side = prevCeilSide;
+    for (const o of hidden) o.visible = true;
+    requestRender(3);
+  }
+  if (download) {
+    const blob = new Blob([glbBuf], { type: 'model/gltf-binary' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'apartament.glb'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  return glbBuf;
+}
+{
+  const wrap = document.getElementById('prodwrap');
+  if (wrap && !document.getElementById('ptBtn')) {
+    const b = document.createElement('button');
+    b.id = 'ptBtn'; b.textContent = '📦 Export Blender (.glb)';
+    b.title = 'Exportă întregul apartament 3D în format .glb pentru Blender (Cycles HIP-RT / EEVEE Next)';
+    b.onclick = async () => {
+      b.textContent = '⏳ Se exportă…';
+      try { await exportApartmentGLB(true); b.textContent = '✅ Exportat .glb'; setTimeout(() => b.textContent = '📦 Export Blender (.glb)', 2500); }
+      catch (e) { console.error(e); b.textContent = '⚠️ Eroare export'; }
+    };
+    wrap.insertBefore(b, wrap.firstChild);
+  }
+}
+window.__exportApartmentGLB = exportApartmentGLB; window.__setSunHour = setSunHour; window.__applyQuality = applyQuality; window.__requestRender = requestRender;
+
+// Wake render loop automatically on user input, sliders, buttons, or UI toggles (0% GPU when idle!)
+for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'keyup', 'click', 'input', 'change'])
+  addEventListener(ev, () => requestRender(6), { passive: true });
+orbit.addEventListener('change', () => requestRender(4));
+
+const perf = { n: 0, t: 0 };
+let aoCam = new THREE.Matrix4(), stillFor = 0, refinedStill = false;
+const fpsEl = document.getElementById('fps');
 const timer = new THREE.Timer();
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
+  bloom.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  requestRender(4);
 }
 addEventListener('resize', resize);
 resize();
 renderer.setAnimationLoop(() => {
   timer.update();
   const dt = Math.min(timer.getDelta(), 0.05);
+  let active = false;
   for (const d of doors) {                       // animate hinged & sliding doors smoothly
     if (d.sliding) {
       const sd = d.slideTarget - d.slidePos;
       if (Math.abs(sd) > 1e-3) { d.slidePos += Math.sign(sd) * Math.min(Math.abs(sd), 1.6 * dt); d.pivot.position.x = d.slidePos;
-        markShadowsDirty(W(d.hx, d.hy, 1), LIGHT.lampRange); }
+        markShadowsDirty(W(d.hx, d.hy, 1), LIGHT.lampRange); active = true; }
       continue;
     }
     const diff = Math.atan2(Math.sin(d.target - d.angle), Math.cos(d.target - d.angle));
     if (Math.abs(diff) > 1e-3) { d.angle += Math.sign(diff) * Math.min(Math.abs(diff), 2.2 * dt); d.pivot.rotation.y = d.angle;
-      markShadowsDirty(d.pivot.position, LIGHT.lampRange); }
+      markShadowsDirty(d.pivot.position, LIGHT.lampRange); active = true; }
   }
   if (fp.isLocked) {
     const sp = 1.6 * dt, before = camera.position.clone();
     const fwd = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), side = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+    if (fwd || side) active = true;
     fp.moveForward(fwd * sp); fp.moveRight(side * sp);
     const want = camera.position.clone();
     if (blocked(want.x, want.z)) {                 // slide along the obstacle: keep whichever world axis is free
@@ -758,22 +1009,38 @@ renderer.setAnimationLoop(() => {
       else if (!blocked(before.x, want.z)) camera.position.set(before.x, want.y, want.z);
       else camera.position.copy(before);
     }
-  } else orbit.update();
-  if (window.__halo?.visible) { const k = 0.6 + 0.4 * Math.sin(performance.now() / 180); for (const m of window.__halo.children) if (m.isMesh) m.material.opacity = (m.geometry.type === 'RingGeometry' ? 0.4 : 0.22) * k; }
+  } else if (orbit.update()) active = true;
+  if (window.__halo?.visible) { const k = 0.6 + 0.4 * Math.sin(performance.now() / 180); for (const m of window.__halo.children) if (m.isMesh) m.material.opacity = (m.geometry.type === 'RingGeometry' ? 0.4 : 0.22) * k; active = true; }
+
+  const camMoved = !camera.matrixWorld.equals(aoCam);
+  if (camMoved) { stillFor = 0; refinedStill = false; aoCam.copy(camera.matrixWorld); active = true; }
+  else stillFor += dt;
+
+  // One final crisp Ultra full-res frame right after camera stops moving, then sleep at 0% GPU!
+  if (!active && !refinedStill && stillFor > 0.14) {
+    refinedStill = true;
+    _dirtyFrames = Math.max(_dirtyFrames, 2);
+  }
+  if (!active && _dirtyFrames <= 0) {
+    if (fpsEl && !fpsEl.dataset.idle) { fpsEl.textContent = `IDLE (0% GPU) · ${gpuShort} · ${quality.mode.toUpperCase()}`; fpsEl.dataset.idle = '1'; }
+    return;
+  }
+  if (_dirtyFrames > 0) _dirtyFrames--;
+  if (fpsEl) fpsEl.dataset.idle = '';
+
   assignLampShadows(); updateMirrors();
-  // contact shading (AO) doubles the frame time: draw it only once the camera has been still for a moment
-  if (camera.matrixWorld.equals(aoCam)) stillFor += dt; else { stillFor = 0; aoCam.copy(camera.matrixWorld); }
-  quality.ao = quality.aoAllowed && stillFor > 0.25;
-  if (quality.ao) composer.render(dt); else renderer.render(scene, camera);   // N8AO renders the scene itself, so 'AO off' = plain render
-  // adaptive quality: if frames stay slow for ~1.5 s, render at a lower internal resolution (1.5 -> 1.25 -> 1), then drop the AO pass
+  // Smooth fast half-res N8AO while orbiting/walking (silky 120+ FPS), instant full-res Ultra N8AO when still!
+  const fastMove = camMoved || fp.isLocked;
+  if (quality.mode !== 'balanced') {
+    ao.configuration.halfRes = fastMove;
+    ao.setQualityMode(fastMove ? 'Low' : (quality.mode === 'ultra' ? 'Ultra' : 'High'));
+  }
+  quality.ao = quality.aoAllowed && (quality.aoWhileMoving || !fastMove);
+  if (quality.ao) composer.render(dt); else renderer.render(scene, camera);
   perf.n++; perf.t += dt;
-  if (perf.t > 1.5) {
-    const ms = perf.t / perf.n * 1000; perf.n = perf.t = 0;
-    if (ms > 24 && document.hasFocus()) {
-      const pr = renderer.getPixelRatio();
-      if (pr > 1) { renderer.setPixelRatio(Math.max(1, pr - 0.25)); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); }
-      else quality.aoAllowed = false;
-    }
+  if (perf.t > 0.6) {
+    const fps = Math.round(perf.n / perf.t); perf.n = perf.t = 0;
+    if (fpsEl) fpsEl.textContent = `${fps} fps · ${gpuShort} · ${quality.mode.toUpperCase()}`;
   }
 });
 // product list: hovering a product shows a pulsing halo around the piece(s) in the 3D scene, visible through walls
@@ -869,17 +1136,26 @@ function findMirrors() {
     } else {
       rGeo = new THREE.PlaneGeometry(d[wIdx], d[upLocalIdx]);
     }
-    const refl = new Reflector(rGeo, { textureWidth: 1024, textureHeight: 1024, color: 0xc8cdd0, clipBias: 0.003 });
+    const refl = new Reflector(rGeo, { textureWidth: 1536, textureHeight: 1536, color: 0xc8cdd0, clipBias: 0.003 });
     const zW = nW.clone().multiplyScalar(sign), yW = axis(upLocalIdx).applyQuaternion(q).normalize(); if (yW.dot(up) < 0) yW.negate();
     const xW = new THREE.Vector3().crossVectors(yW, zW).normalize();
     refl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xW, yW, zW));
     refl.position.copy(cW).addScaledVector(zW, d[thin] / 2 + 0.002);
     refl.userData.castShadow = false; refl.userData.receiveShadow = false; refl.userData.mirrorChecked = true; refl.name = 'mirror';
-    scene.add(refl); mirrors.push({ refl, pane: o });
+    scene.add(refl);
+    mirrors.push({ refl, pane: o, normal: zW.clone(), sphere: new THREE.Sphere(refl.position.clone(), Math.hypot(d[wIdx], d[upLocalIdx]) * 0.55) });
   });
 }
+const _mFrust = new THREE.Frustum(), _mProj = new THREE.Matrix4(), _mToCam = new THREE.Vector3();
 function updateMirrors() {
-  for (const m of mirrors) { const near = camera.position.distanceTo(m.refl.position) < 7; m.refl.visible = near && m.pane.visible; }
+  _mProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  _mFrust.setFromProjectionMatrix(_mProj);
+  for (const m of mirrors) {
+    if (!m.pane.visible) { m.refl.visible = false; continue; }
+    _mToCam.subVectors(camera.position, m.refl.position);
+    const dist = _mToCam.length();
+    m.refl.visible = dist < quality.mirrorDist && _mToCam.dot(m.normal) > 0 && _mFrust.intersectsSphere(m.sphere);
+  }
 }
 setInterval(findMirrors, 1500);
 window.__mirrors = mirrors;

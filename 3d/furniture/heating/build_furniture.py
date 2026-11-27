@@ -90,6 +90,31 @@ const PARAMETRIC = {{
     }}
     return g;
   }},
+  'ac-unit'(p) {{                                     // sleek modern matte-white wall-mounted split AC indoor unit with recessed black louver & digital 22° LED display
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
+    const lift = p.lift ?? 2.26;
+    const acWhite = std('#f4f3f0', 0.28, 0.08), acTrim = std('#d9d7d2', 0.38, 0.12), ventDark = std('#1a1d22', 0.55, 0.2);
+    const cy = lift + h / 2;
+    // curved architectural white indoor unit housing
+    add(g, new RoundedBoxGeometry(w, h, d, 4, 0.026), acWhite, 0, cy, d / 2);
+    // crisp top intake grille shadow + subtle silver/grey horizontal accent seam
+    box(g, w - 0.06, 0.014, d * 0.55, ventDark, 0, lift + h - 0.008, d * 0.44);
+    box(g, w - 0.02, 0.005, 0.008, acTrim, 0, lift + 0.075, d - 0.002);
+    // lower dark discharge vent + angled motorized white airflow louver flap
+    box(g, w - 0.08, 0.044, 0.030, ventDark, 0, lift + 0.032, d - 0.020);
+    const flap = box(g, w - 0.09, 0.008, 0.042, acWhite, 0, lift + 0.024, d - 0.006);
+    flap.rotation.x = 0.42;
+    // subtle glowing minimalist digital temperature readout ("22°") on right front panel
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#f4f3f0'; ctx.fillRect(0, 0, 128, 64);
+    ctx.fillStyle = '#55b9ff'; ctx.font = 'bold 42px system-ui, sans-serif'; ctx.textBaseline = 'middle';
+    ctx.fillText('22°', 24, 34);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    const disp = add(g, new THREE.PlaneGeometry(0.068, 0.034), new THREE.MeshBasicMaterial({{ map: tx, toneMapped: false }}), w / 2 - 0.14, cy + 0.02, d + 0.0015);
+    disp.castShadow = false;
+    return g;
+  }},
 }};
 
 const heating = new THREE.Group(); heating.name = 'furniture-heating';

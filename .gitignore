@@ -6,3 +6,5 @@ rooms/
 .venv/
 __pycache__/
 .DS_Store
+*.blend1
+blender/apartament.glb

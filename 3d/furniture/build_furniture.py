@@ -99,28 +99,51 @@ const PARAMETRIC = {{
     pLum.rotation.x = -0.22;
     return g;
   }},
-  'bedroom-console'(p) {{                             // light matte cashmere floating console with subtle smoked-oak top & fluted trim (22 cm off floor!)
+  'bedroom-console'(p) {{                             // Larger modern cashmere & smoked-oak 4-drawer storage dresser + twin open charger cubbies (165 x 44 x 72 cm)
     const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
-    const floatH = 0.22, cy = floatH + h / 2;
-    const groove = std('#cbb9a9', 0.82, 0.02);
-    box(g, w, h - 0.02, d - 0.01, cash, 0, cy - 0.01, -0.005);
-    box(g, w + 0.008, 0.024, d + 0.006, walnut, 0, floatH + h - 0.012, 0);
-    // subtle minimalist drawer seam lines + muted oak accent strip
-    for (const sx of [-w / 6, w / 6]) box(g, 0.005, h - 0.036, 0.006, groove, sx, cy - 0.012, d / 2 - 0.002);
-    box(g, w - 0.04, 0.016, 0.008, walnut, 0, floatH + 0.014, d / 2 - 0.002);
-    // warm recessed LED underglow strip
-    const ul = box(g, w - 0.12, 0.008, 0.012, ledWarm, 0, floatH - 0.004, -d / 2 + 0.04); ul.castShadow = false;
-    // subtle styling on top: muted clay ceramic vase + cream books
-    const topY = floatH + h;
-    add(g, new THREE.SphereGeometry(0.064, 16, 12), terra, -w / 2 + 0.22, topY + 0.064, 0);
-    add(g, new THREE.CylinderGeometry(0.024, 0.03, 0.048, 14), terra, -w / 2 + 0.22, topY + 0.138, 0);
-    box(g, 0.22, 0.028, 0.15, cream, w / 2 - 0.28, topY + 0.014, 0.01);
-    box(g, 0.18, 0.022, 0.13, camel, w / 2 - 0.28, topY + 0.039, 0.01);
+    const legH = 0.12, bodyH = h - legH, topT = 0.026, cubbyH = 0.16, drawH = bodyH - topT - cubbyH;
+    const groove = std('#cbb9a9', 0.82, 0.02), darkIn = std('#3b332d', 0.85, 0.02), blk = std('#1a1b1e', 0.35, 0.72);
+    // 4 tapered dark-bronze legs + center support leg (robot vacuum friendly!)
+    for (const sx of [-w / 2 + 0.09, 0, w / 2 - 0.09]) for (const sz of [-d / 2 + 0.07, d / 2 - 0.07]) {{
+      if (sx === 0 && sz > 0) continue;
+      add(g, new THREE.CylinderGeometry(0.015, 0.011, legH, 12), bronze, sx, legH / 2, sz);
+    }}
+    // lower 4-drawer storage carcass (2 columns x 2 deep drawers)
+    const dCy = legH + drawH / 2;
+    box(g, w, drawH, d - 0.01, cash, 0, dCy, -0.005);
+    // 4 spacious matte cashmere drawer fronts with slim bronze bar pulls
+    const colW = (w - 0.024) / 2, rowH = (drawH - 0.018) / 2;
+    for (let c = 0; c < 2; c++) for (let r = 0; r < 2; r++) {{
+      const dx = (c === 0 ? -1 : 1) * (colW / 2 + 0.004);
+      const dy = legH + 0.006 + rowH / 2 + r * (rowH + 0.006);
+      box(g, colW - 0.006, rowH - 0.006, 0.016, cash, dx, dy, d / 2 - 0.004);
+      box(g, colW - 0.002, 0.004, 0.006, groove, dx, dy - rowH / 2, d / 2 + 0.002);
+      box(g, 0.14, 0.010, 0.014, bronze, dx, dy + rowH * 0.24, d / 2 + 0.012);
+    }}
+    // upper twin open charger / media storage cubbies (y = legH + drawH .. h - topT)
+    const cY0 = legH + drawH, cCy = cY0 + cubbyH / 2;
+    box(g, w, cubbyH, 0.014, darkIn, 0, cCy, -d / 2 + 0.007);
+    for (const sx of [-w / 2 + 0.011, 0, w / 2 - 0.011]) box(g, 0.022, cubbyH, d - 0.008, cash, sx, cCy, -0.004);
+    // warm recessed interior cubby LED strip + neat charging pad & cable organizer inside cubby
+    const cubLed = box(g, w - 0.08, 0.006, 0.010, ledWarm, 0, cY0 + cubbyH - 0.006, -d / 2 + 0.04); cubLed.castShadow = false;
+    add(g, new RoundedBoxGeometry(0.18, 0.012, 0.11, 2, 0.004), blk, -w / 4, cY0 + 0.008, 0.02);
+    add(g, new RoundedBoxGeometry(0.24, 0.065, 0.16, 2, 0.008), walnut, w / 4, cY0 + 0.034, 0.02);
+    // continuous smoked-oak top slab (y = h = 0.72 m)
+    box(g, w + 0.012, topT, d + 0.010, walnut, 0, h - topT / 2, 0);
+    // subtle styling + wireless charging tray on top surface
+    const topY = h;
+    add(g, new THREE.SphereGeometry(0.068, 16, 12), terra, -w / 2 + 0.20, topY + 0.068, -0.02);
+    add(g, new THREE.CylinderGeometry(0.025, 0.032, 0.050, 14), terra, -w / 2 + 0.20, topY + 0.145, -0.02);
+    // sleek matte-black catchall valet & wireless phone charger stand on right side
+    add(g, new RoundedBoxGeometry(0.24, 0.016, 0.16, 2, 0.005), blk, w / 2 - 0.26, topY + 0.008, 0.03);
+    add(g, new RoundedBoxGeometry(0.085, 0.008, 0.14, 2, 0.003), std('#2c2f36', 0.3, 0.6), w / 2 - 0.22, topY + 0.020, 0.03);
+    box(g, 0.24, 0.028, 0.16, cream, 0.08, topY + 0.014, 0.01);
+    box(g, 0.19, 0.022, 0.14, camel, 0.08, topY + 0.039, 0.01);
     return g;
   }},
-  'bedroom-tv'(p) {{                                  // wall-mounted 55" OLED TV directly facing the bed
+  'bedroom-tv'(p) {{                                  // wall-mounted 55" OLED TV mounted HIGHER (cy = 1.48 m) cleanly above the larger 72 cm storage console
     const w = p.dims_mm.w / 1000, h = p.dims_mm.h / 1000, d = p.dims_mm.d / 1000, g = new THREE.Group();
-    const cy = 1.18;
+    const cy = 1.48;
     const black = std('#121316', 0.35, 0.35);
     const glass = new THREE.MeshPhysicalMaterial({{ color: 0x05070b, roughness: 0.05, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02, reflectivity: 0.7 }});
     const bias = new THREE.MeshBasicMaterial({{ color: 0xffd296, transparent: true, opacity: 0.22, toneMapped: false }});

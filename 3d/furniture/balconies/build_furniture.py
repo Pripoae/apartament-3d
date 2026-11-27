@@ -127,6 +127,74 @@ const PARAMETRIC = {{
     }}
     return g;
   }},
+  'modern-living-balcony'(p) {{                       // Modern small Living Room balcony harmonized with the Living Room palette (cashmere + smoked oak + matte black + warm brass LED)
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, g = new THREE.Group();
+    const cashFab = std('#e6d7ca', 0.94, 0.01);
+    const oakSmoked = std('#756152', 0.54, 0.04);
+    const clayPil = std('#947460', 0.92, 0.01);
+    const blackMetal = std('#191a1d', 0.34, 0.78);
+    const brass = std('#c6a477', 0.28, 0.82);
+    const rugMat = std('#d8c7b6', 0.97, 0.01);
+    const planterMat = std('#e4d6c8', 0.62, 0.03);
+    const oliveLeaf = std('#556b48', 0.86, 0.02);
+
+    // 1. Clean modern woven cashmere-camel runner rug along the center floor
+    add(g, new RoundedBoxGeometry(0.64, 0.012, 2.25, 2, 0.005), rugMat, 0.02, 0.006, 0.05);
+
+    // 2. Modern compact lounge armchair at the curved north end (z = -1.04 -> plan y = 12.09), facing south (+z) into the balcony!
+    const chair = new THREE.Group(); chair.position.set(0.02, 0, -1.04);
+    const cw = 0.68, cd = 0.64, legH = 0.22;
+    // slim matte-black architectural tubular steel sled/leg frame
+    for (const sx of [-cw / 2 + 0.03, cw / 2 - 0.03]) {{
+      box(chair, 0.022, legH + 0.34, 0.022, blackMetal, sx, (legH + 0.34) / 2, -cd / 2 + 0.04);
+      box(chair, 0.022, legH + 0.34, 0.022, blackMetal, sx, (legH + 0.34) / 2, cd / 2 - 0.04);
+      box(chair, 0.022, 0.022, cd - 0.06, blackMetal, sx, legH, 0);
+      // smoked-oak sculpted armrest cap on each side!
+      add(chair, new RoundedBoxGeometry(0.044, 0.024, cd - 0.04, 2, 0.008), oakSmoked, sx, legH + 0.35, 0);
+    }}
+    box(chair, cw - 0.04, 0.022, 0.022, blackMetal, 0, legH, -cd / 2 + 0.04);
+    box(chair, cw - 0.04, 0.022, 0.022, blackMetal, 0, legH, cd / 2 - 0.04);
+    // plush matte-cashmere bouclé seat & angled back cushion + muted clay accent lumbar pillow
+    add(chair, new RoundedBoxGeometry(cw - 0.08, 0.14, cd - 0.08, 4, 0.045), cashFab, 0, legH + 0.08, 0.02);
+    const backC = add(chair, new RoundedBoxGeometry(cw - 0.08, 0.42, 0.13, 4, 0.045), cashFab, 0, legH + 0.32, -cd / 2 + 0.12);
+    backC.rotation.x = -0.18;
+    const pil = add(chair, new RoundedBoxGeometry(0.36, 0.24, 0.10, 4, 0.04), clayPil, 0, legH + 0.25, -cd / 2 + 0.22);
+    pil.rotation.x = -0.22;
+    g.add(chair);
+
+    // 3. Modern round smoked-oak & matte-black pedestal bistro/coffee table in front of the armchair (z = -0.30 -> plan y = 11.35)
+    const tbl = new THREE.Group(); tbl.position.set(-0.06, 0, -0.30);
+    add(tbl, new THREE.CylinderGeometry(0.18, 0.20, 0.018, 28), blackMetal, 0, 0.009, 0);
+    add(tbl, new THREE.CylinderGeometry(0.024, 0.028, 0.52, 18), blackMetal, 0, 0.27, 0);
+    add(tbl, new THREE.CylinderGeometry(0.24, 0.24, 0.024, 32), oakSmoked, 0, 0.535, 0);
+    // minimalist ceramic espresso cup & saucer + small ribbed candle jar
+    add(tbl, new THREE.CylinderGeometry(0.055, 0.050, 0.008, 18), cream, -0.07, 0.551, 0.04);
+    add(tbl, new THREE.CylinderGeometry(0.032, 0.026, 0.055, 16), cream, -0.07, 0.580, 0.04);
+    add(tbl, new THREE.CylinderGeometry(0.036, 0.036, 0.068, 16), clayPil, 0.08, 0.581, -0.04);
+    g.add(tbl);
+
+    // 4. Matching compact round cashmere pouf / ottoman tucked cleanly beside the west window (z = +0.26 -> plan y = 10.79, clear of balcony door!)
+    add(g, new THREE.CylinderGeometry(0.19, 0.19, 0.04, 26), blackMetal, -0.14, 0.02, 0.26);
+    add(g, new THREE.CylinderGeometry(0.20, 0.20, 0.36, 28), cashFab, -0.14, 0.22, 0.26);
+    add(g, new THREE.TorusGeometry(0.198, 0.006, 8, 28).rotateX(Math.PI / 2), brass, -0.14, 0.05, 0.26);
+
+    // 5. Tall fluted matte-cashmere ceramic planter with sculpted olive tree tucked neatly in the SW corner (z = +1.30 -> plan y = 9.75)
+    const plX = -0.20, plZ = 1.30;
+    add(g, new THREE.CylinderGeometry(0.13, 0.11, 0.42, 24), planterMat, plX, 0.21, plZ);
+    add(g, new THREE.CylinderGeometry(0.12, 0.12, 0.02, 20), std('#3d322a', 0.95), plX, 0.415, plZ);
+    add(g, new THREE.CylinderGeometry(0.016, 0.022, 0.62, 10), oakSmoked, plX, 0.72, plZ);
+    for (const [ox, oy, oz, r] of [[0, 1.08, 0, 0.14], [-0.08, 1.00, 0.05, 0.10], [0.09, 1.03, -0.04, 0.11], [0.02, 1.20, 0.02, 0.10]])
+      add(g, new THREE.SphereGeometry(r, 14, 10), oliveLeaf, plX + ox, oy, plZ + oz);
+
+    // 6. Sleek modern architectural black & brushed-brass warm LED wall sconce on the SOLID north house wall pier (z = -1.24 -> plan y = 12.29, clear of window!)
+    const scX = w / 2 - 0.01, scZ = -1.24, scY = 1.82;
+    box(g, 0.024, 0.07, 0.07, blackMetal, scX, scY, scZ);
+    box(g, 0.022, 0.48, 0.022, brass, scX - 0.022, scY, scZ);
+    const tube = box(g, 0.016, 0.44, 0.016, bulbMat, scX - 0.034, scY, scZ); tube.castShadow = false;
+    const pt = new THREE.PointLight(0xffd494, 1.35, 3.2, 2); pt.position.set(scX - 0.18, scY, scZ); g.add(pt);
+
+    return g;
+  }},
 }};
 
 const balc = new THREE.Group(); balc.name = 'furniture-balconies';

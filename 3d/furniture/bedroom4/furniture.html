@@ -3,7 +3,7 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-const PIECES = [{"id": "b4-rug", "product": "Covor modern pufos crem-bej cu textură organică, 200x150 cm (desenat din cod)", "rot_deg": 0, "x": 5.2, "y": 1.95, "lift": 0.002, "kind": "modern-rug", "dims_mm": {"w": 2000, "d": 1500, "h": 16}, "colors": {"base": "#e8dfd6", "border": "#a89585", "stripe": "#f0e7de"}}, {"id": "b4-desk-wall", "product": "Perete accent birou cu riflaje stejar afumat & 2 polițe plutitoare cu benzi LED calde (desenat din cod)", "rot_deg": 180, "x": 4.72, "y": 0.505, "kind": "desk-feature-wall", "dims_mm": {"w": 1680, "d": 220, "h": 2680}}, {"id": "b4-desk", "product": "JYSK Birou STAUNING 80x160 cm, negru mat (cod 3601336, desenat din cod)", "rot_deg": 180, "x": 4.72, "y": 0.91, "kind": "standing-desk", "dims_mm": {"w": 1600, "d": 800, "h": 750}, "colors": {"top": "#191a1d", "frame": "#121316", "led": "#ffe0b8"}}, {"id": "b4-setup", "product": "Setup office ultrawide 34\" curbat + Desktop PC alb cu sticlă + periferice (desenat din cod)", "rot_deg": 0, "parent": "b4-desk", "local": [0, 0.75, 0], "kind": "desk-setup"}, {"id": "b4-vinsetto", "product": "Vinsetto Dulap de Birou cu 2 Sertare pentru Dosare & 2 Rafturi Deschise, mânere oțel, roți blocabile, 80x40x66 cm, negru (924-056V80BK)", "rot_deg": 180, "x": 6.02, "y": 0.71, "kind": "vinsetto-cabinet", "dims_mm": {"w": 800, "d": 400, "h": 660}}, {"id": "b4-lamp", "product": "Lampadar modern negru mat cu 3 globuri calde (desenat din cod)", "rot_deg": 315, "x": 6.76, "y": 0.72, "kind": "arc-lamp", "dims_mm": {"w": 360, "d": 550, "h": 1780}}, {"id": "b4-gallery-wall", "product": "Zonă accent perete est: oglindă înaltă arcuită cu LED perimetral, consolă plutitoare subțire cașmir & polițe stejar (desenată din cod)", "rot_deg": 270, "x": 7.095, "y": 1.66, "kind": "mirror-console-wall", "dims_mm": {"w": 1260, "d": 260, "h": 2680}}, {"id": "b4-chair", "product": "Scaun ergonomic de birou crem bouclé cu bază auriu satinat (desenat din cod)", "rot_deg": 0, "x": 4.76, "y": 1.56, "kind": "cozy-chair", "dims_mm": {"w": 640, "d": 640, "h": 1020}, "colors": {"fabric": "#f0e8dd", "metal": "#c9a875"}}, {"id": "b4-couch", "product": "Canapea extensibilă textil albastru închis cu perne & pernă crem cu franjuri, 154x88 cm (desenată din cod)", "rot_deg": 0, "x": 5.28, "y": 2.96, "kind": "blue-sofa", "dims_mm": {"w": 1540, "d": 880, "h": 860}, "colors": {"blue": "#2f4e70", "blueDark": "#243d59", "cream": "#f2ebe0"}}, {"id": "b4-art", "product": "Tablou minimalist alb texturat în relief 90x70 cm încadrat de 2 aplice moderne lineare LED auriu satinat (desenat din cod)", "rot_deg": 0, "x": 5.28, "y": 3.42, "kind": "relief-art", "dims_mm": {"w": 900, "d": 32, "h": 700}}, {"id": "b4-side-table", "product": "Măsuță laterală rotundă cașmir-stejar cu veioză ciupercă LED caldă lângă canapea (desenată din cod)", "rot_deg": 0, "x": 4.24, "y": 3.16, "kind": "side-table-lamp", "dims_mm": {"w": 380, "d": 380, "h": 760}}];
+const PIECES = [{"id": "b4-rug", "product": "Covor modern pufos crem-bej cu textură organică, 200x150 cm (desenat din cod)", "rot_deg": 0, "x": 5.2, "y": 1.95, "lift": 0.002, "kind": "modern-rug", "dims_mm": {"w": 2000, "d": 1500, "h": 16}, "colors": {"base": "#e8dfd6", "border": "#a89585", "stripe": "#f0e7de"}}, {"id": "b4-desk-wall", "product": "Perete accent birou cu riflaje stejar afumat & 2 polițe plutitoare cu benzi LED calde (desenat din cod)", "rot_deg": 180, "x": 4.72, "y": 0.505, "kind": "desk-feature-wall", "dims_mm": {"w": 1680, "d": 220, "h": 2680}}, {"id": "b4-desk", "product": "JYSK Birou STAUNING 80x160 cm, negru mat (cod 3601336, desenat din cod)", "rot_deg": 180, "x": 4.72, "y": 0.91, "kind": "standing-desk", "dims_mm": {"w": 1600, "d": 800, "h": 750}, "colors": {"top": "#191a1d", "frame": "#121316", "led": "#ffe0b8"}}, {"id": "b4-setup", "product": "Setup office laptop aluminiu pe stand ergonomic + monitor extern ultrawide 34\" + periferice wireless (desenat din cod)", "rot_deg": 0, "parent": "b4-desk", "local": [0, 0.75, 0], "kind": "desk-setup"}, {"id": "b4-vinsetto", "product": "Vinsetto Dulap de Birou cu 2 Sertare pentru Dosare & 2 Rafturi Deschise, mânere oțel, roți blocabile, 80x40x66 cm, negru (924-056V80BK)", "rot_deg": 180, "x": 6.02, "y": 0.71, "kind": "vinsetto-cabinet", "dims_mm": {"w": 800, "d": 400, "h": 660}}, {"id": "b4-lamp", "product": "Lampadar modern negru mat cu 3 globuri calde (desenat din cod)", "rot_deg": 315, "x": 6.76, "y": 0.72, "kind": "arc-lamp", "dims_mm": {"w": 360, "d": 550, "h": 1780}}, {"id": "b4-gallery-wall", "product": "Zonă accent perete est: oglindă înaltă arcuită cu LED perimetral, consolă plutitoare subțire cașmir & polițe stejar (desenată din cod)", "rot_deg": 270, "x": 7.095, "y": 1.66, "kind": "mirror-console-wall", "dims_mm": {"w": 1260, "d": 260, "h": 2680}}, {"id": "b4-chair", "product": "Scaun ergonomic de birou crem bouclé cu bază auriu satinat (desenat din cod)", "rot_deg": 0, "x": 4.76, "y": 1.56, "kind": "cozy-chair", "dims_mm": {"w": 640, "d": 640, "h": 1020}, "colors": {"fabric": "#f0e8dd", "metal": "#c9a875"}}, {"id": "b4-couch", "product": "Canapea extensibilă textil albastru închis cu perne & pernă crem cu franjuri, 154x88 cm (desenată din cod)", "rot_deg": 0, "x": 5.28, "y": 2.96, "kind": "blue-sofa", "dims_mm": {"w": 1540, "d": 880, "h": 860}, "colors": {"blue": "#2f4e70", "blueDark": "#243d59", "cream": "#f2ebe0"}}, {"id": "b4-art", "product": "Tablou minimalist alb texturat în relief 90x70 cm încadrat de 2 aplice moderne lineare LED auriu satinat (desenat din cod)", "rot_deg": 0, "x": 5.28, "y": 3.42, "kind": "relief-art", "dims_mm": {"w": 900, "d": 32, "h": 700}}, {"id": "b4-side-table", "product": "Măsuță laterală rotundă cașmir-stejar cu veioză ciupercă LED caldă lângă canapea (desenată din cod)", "rot_deg": 0, "x": 4.24, "y": 3.16, "kind": "side-table-lamp", "dims_mm": {"w": 380, "d": 380, "h": 760}}];
 const MODELS = {
 
 };
@@ -152,21 +152,29 @@ const PARAMETRIC = {
     box(mon, 0.052, 0.28, 0.02, silver, 0, 0.145, -0.08);
     add(mon, new RoundedBoxGeometry(0.32, 0.014, 0.22, 2, 0.005), silver, 0, 0.007, -0.04);
     g.add(mon);
-    // sleek white tempered-glass desktop PC tower on user's right (local x = +0.62, z = -0.02)
-    const pc = new THREE.Group(); pc.position.set(0.62, 0, -0.02);
-    const pw = 0.23, ph = 0.48, pd = 0.46, t = 0.008;
-    box(pc, pw, t, pd, white, 0, 0.016, 0);
-    box(pc, pw, t, pd, white, 0, ph - t / 2, 0);
-    box(pc, pw, ph - 0.016, t, white, 0, ph / 2 + 0.006, -pd / 2 + t / 2);
-    box(pc, t, ph - 0.016, pd, white, pw / 2 - t / 2, ph / 2 + 0.006, 0);
-    const gs1 = box(pc, 0.004, ph - 0.036, pd - 0.024, glass, -pw / 2 + 0.002, ph / 2 + 0.006, 0); gs1.castShadow = false;
-    const gs2 = box(pc, pw - 0.024, ph - 0.036, 0.004, glass, 0, ph / 2 + 0.006, pd / 2 - 0.002); gs2.castShadow = false;
-    box(pc, pw - 0.02, 0.09, pd - 0.05, std('#ece8e1', 0.6), 0, 0.065, -0.01);
-    box(pc, 0.12, 0.04, 0.26, white, 0.03, 0.19, -0.03);
-    for (let i = 0; i < 3; i++) {
-      const ring = add(pc, new THREE.TorusGeometry(0.054, 0.005, 8, 32), warmLed, 0, 0.09 + i * 0.13, pd / 2 - 0.025); ring.castShadow = false;
-    }
-    g.add(pc);
+    // Sleek open aluminum Laptop (15" ultrabook) on an angled aluminum riser stand on user's right (no desktop PC tower!)
+    const lap = new THREE.Group(); lap.position.set(0.48, 0, 0.02); lap.rotation.y = -0.34;
+    const alu = std('#d8dce2', 0.26, 0.82), keyDark = std('#1e2024', 0.55, 0.15);
+    // minimalist angled aluminum laptop stand
+    add(lap, new RoundedBoxGeometry(0.24, 0.008, 0.21, 2, 0.003), alu, 0, 0.004, 0.01);
+    const armL = box(lap, 0.022, 0.11, 0.014, alu, -0.09, 0.052, -0.04); armL.rotation.x = 0.25;
+    const armR = box(lap, 0.022, 0.11, 0.014, alu, 0.09, 0.052, -0.04); armR.rotation.x = 0.25;
+    // laptop deck tilted gently toward user
+    const deck = new THREE.Group(); deck.position.set(0, 0.092, 0.01); deck.rotation.x = 0.22;
+    add(deck, new RoundedBoxGeometry(0.34, 0.013, 0.235, 3, 0.004), alu, 0, 0, 0);
+    box(deck, 0.29, 0.003, 0.11, keyDark, 0, 0.008, -0.022);           // recessed keyboard island
+    box(deck, 0.115, 0.002, 0.072, std('#c4c9d0', 0.35, 0.5), 0, 0.0075, 0.072); // glass trackpad
+    // hinged slim display lid opened to ~110 degrees showing glowing workspace screen
+    const lid = new THREE.Group(); lid.position.set(0, 0.006, -0.114); lid.rotation.x = -0.34;
+    add(lid, new RoundedBoxGeometry(0.34, 0.225, 0.007, 2, 0.003), alu, 0, 0.112, 0);
+    box(lid, 0.33, 0.215, 0.003, keyDark, 0, 0.112, 0.003);
+    const lScr = add(lid, new THREE.PlaneGeometry(0.315, 0.198), new THREE.MeshBasicMaterial({ map: cozyScreenTex, toneMapped: false }), 0, 0.114, 0.0055);
+    lScr.castShadow = false;
+    deck.add(lid);
+    lap.add(deck);
+    // slim USB-C dock puck neatly next to laptop stand
+    add(lap, new RoundedBoxGeometry(0.11, 0.014, 0.044, 2, 0.004), std('#282b30', 0.4, 0.6), -0.18, 0.007, -0.10);
+    g.add(lap);
     // cozy oatmeal felt desk mat (80x30 cm) + white/cream mechanical keyboard + ergonomic mouse
     add(g, new RoundedBoxGeometry(0.80, 0.004, 0.30, 2, 0.002), std('#ddd4c8', 0.96), -0.10, 0.002, 0.20);
     add(g, new RoundedBoxGeometry(0.35, 0.018, 0.13, 3, 0.005), white, -0.17, 0.013, 0.20);

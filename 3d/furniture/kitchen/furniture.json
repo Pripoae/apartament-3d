@@ -1,16 +1,26 @@
 {
-  "_note": "Room 5 (Kitchen, inside x 3.757..7.110, y 6.850..9.249; north wall y 9.249 shared with Living Room; west window wall x 3.757 y 7.34..8.58 sill 0.90 m; east hall door y 7.52..8.40). L-shaped integrated Shaker kitchen: main run along the Living Room (north) wall with integrated tall fridge/freezer, built-in oven & hob + angled black hood, Shaker drawers + black-framed glass vitrine, integrated dishwasher; NW corner houses the integrated central heating unit (centrală termică) with flue & concealed manifold; L-return runs under the west window with the sink, faucet & espresso station.",
+  "_note": "Room 5 (Kitchen, west wall x 3.7572, north wall y 9.2486, south wall y 6.8497, NE pillar x 6.8786; NW pillar x 3.7572..3.8728 y 8.9306..9.2486; SW pillar x 3.7572..4.1040 y 6.8497..6.9942; west window x 3.7572 y 7.3699..8.5549 sill 0.90 m). Custom-scribed L-shaped integrated Shaker kitchen conformed flush to the west window wall and notched seamlessly around both NW and SW structural pillars all the way to the south wall; full countertop-to-ceiling NW corner boiler tower completely encloses the central heating unit and conceals all piping.",
   "room": 5,
   "pieces": [
     {
       "id": "k5-l-kitchen",
-      "product": "Bucătărie în L integrată Shaker crem-alb: frigider, cuptor/plită/hotă, mașină de spălat vase integrată, chiuvetă sub fereastră & centrală termică încorporată în colțul L-ului (desenată din cod)",
+      "product": "Bucătărie custom în L integrată Shaker crem-alb, decupată la milimetru după stâlpii și peretele ferestrei: turn centrală termică închis până în blat (țevi ascunse complet), frigider, cuptor/plită/hotă, mașină de spălat vase integrată & chiuvetă sub fereastră (desenată din cod)",
       "kind": "kitchen-L",
-      "x": 3.80,
-      "y": 9.24,
+      "x": 3.7572,
+      "y": 9.2486,
       "rot_deg": 0,
-      "placement": "origin at NW inside corner of Room 5 (x 3.80, y 9.24): main 3.06 m run goes east along the Living Room wall (x 3.80..6.86), L-return runs 2.12 m south under the west window (y 7.12..9.24), central heating unit integrated in the NW corner cabinet",
-      "dims_mm": { "w": 3060, "d": 2120, "h": 2520 }
+      "placement": "origin at exact Room 5 NW wall-plane intersection (x 3.7572, y 9.2486): main 3.120 m run goes east along Living Room wall flush to NE pillar (x 6.8772); custom-scribed 2.398 m west return conforms flush to the west window wall and wraps seamlessly around both NW and SW structural pillars all the way to the south wall (y 6.8506); full countertop-to-crown NW boiler cabinet conceals boiler and all pipes",
+      "dims_mm": { "w": 3120, "d": 2398, "h": 2520 }
+    },
+    {
+      "id": "k5-fold-table",
+      "product": "Masă pliabilă de perete (120×60 cm extinsă / 7 cm pliată) cu console metalice negre rabatabile, blat efect marmură asortat, poliță decorativă & 2 scaune pliabile moderne pe peretele spre birou",
+      "kind": "fold-table",
+      "x": 5.95,
+      "y": 6.852,
+      "rot_deg": 180,
+      "placement": "mounted flush on south kitchen wall (shared with My Office, y 6.85), centered at x 5.95 (x 5.35..6.55), extends 60 cm north when unfolded (clears kitchen doorway at y 7.54 and relocated vertical radiator at x 4.72) and folds flat against the wall with 2 folding chairs",
+      "dims_mm": { "w": 1200, "d": 600, "h": 750 }
     }
   ]
 }

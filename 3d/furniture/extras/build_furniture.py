@@ -175,6 +175,267 @@ const PARAMETRIC = {
     const m = box(w, h, d, new THREE.MeshStandardMaterial({ color: 0xb89979, roughness: 0.98 }), 0, h / 2, 0, 0.005);
     g.add(m); return g;
   },
+  // Walk-in Pantry / Utility Storage Room (Room 8: 1.46 m east-west x 1.00 m north-south, centered at x=9.87, y=8.743):
+  // Local +x = East (back wall at +0.73), -x = West (doorway at -0.73), -z = North wall (-0.50), +z = South wall (+0.50).
+  'pantry-room'(p) {
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, H = p.dims_mm.h / 1000, g = new THREE.Group();
+    const oak = std({ color: 0x8a705b, roughness: 0.58, metalness: 0.03 });
+    const cream = std({ color: 0xf1ebe2, roughness: 0.56, metalness: 0.02 });
+    const blk = std({ color: 0x1b1d20, roughness: 0.36, metalness: 0.72 });
+    const basket = std({ color: 0xb89672, roughness: 0.92, metalness: 0.01 });
+    const glassJar = new THREE.MeshPhysicalMaterial({ color: 0xf8f4ec, roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.58 });
+    const pastaCol = [0xe2c78a, 0xd88c52, 0x8d5b3e, 0xd4d0c5, 0x6b8456, 0xc95a49];
+    const boxCol = [0xe8d9c5, 0x455b70, 0xb86848, 0xd9cbb8, 0x637357];
+
+    // 1. EAST BACK WALL FULL-HEIGHT PANTRY SHELVING (local x: +0.36 .. +0.72, depth 0.36 m, span z: -0.49 .. +0.49)
+    const eDepth = 0.36, eCx = w / 2 - eDepth / 2 - 0.01;
+    // matte-black vertical uprights
+    for (const sz of [-d / 2 + 0.03, d / 2 - 0.03]) for (const sx of [w / 2 - 0.03, w / 2 - eDepth + 0.02])
+      g.add(box(0.022, H, 0.022, blk, sx, H / 2, sz));
+    const shelfYs = [0.36, 0.76, 1.16, 1.56, 1.96, 2.34];
+    for (const sy of shelfYs) g.add(box(eDepth, 0.026, d - 0.02, oak, eCx, sy, 0));
+
+    // Floor bulk crates & bottled water pack below lowest shelf
+    for (const bz of [-0.24, 0.22]) {
+      g.add(box(0.32, 0.28, 0.40, basket, eCx, 0.14, bz, 0.012));
+      g.add(box(0.10, 0.024, 0.012, blk, eCx - 0.162, 0.21, bz));
+    }
+    // Stock east shelves with dry-food glass canisters, cereal/pasta boxes, olive oil bottles & woven baskets
+    for (let sIdx = 0; sIdx < shelfYs.length; sIdx++) {
+      const sy = shelfYs[sIdx] + 0.013;
+      if (sIdx === 5) {
+        // top shelf: 2 large woven storage baskets
+        for (const bz of [-0.24, 0.24]) g.add(box(0.32, 0.22, 0.40, basket, eCx, sy + 0.11, bz, 0.012));
+      } else if (sIdx % 2 === 0) {
+        // glass food canisters with oak lids + spice jars
+        for (let j = 0; j < 5; j++) {
+          const jz = -0.36 + j * 0.18, jh = 0.17 + (j % 3) * 0.04;
+          const fill = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, jh * 0.72, 14), std({ color: pastaCol[(sIdx + j) % pastaCol.length], roughness: 0.85 }));
+          fill.position.set(eCx - 0.03, sy + jh * 0.38, jz); g.add(fill);
+          const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, jh, 16), glassJar);
+          jar.position.set(eCx - 0.03, sy + jh / 2, jz); g.add(jar);
+          const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.054, 0.018, 16), oak);
+          lid.position.set(eCx - 0.03, sy + jh + 0.009, jz); g.add(lid);
+        }
+      } else {
+        // pantry food boxes, tins & oil bottles
+        for (let b = 0; b < 4; b++) {
+          const bz = -0.34 + b * 0.22, bh = 0.22 + (b % 2) * 0.06;
+          g.add(box(0.18, bh, 0.12, std({ color: boxCol[(sIdx + b) % boxCol.length], roughness: 0.78 }), eCx, sy + bh / 2, bz, 0.005));
+        }
+        // two tall olive oil / vinegar bottles on the front-right
+        for (const bz of [0.36, 0.43]) {
+          const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.030, 0.24, 12), std({ color: 0x3b4d2b, roughness: 0.18 }));
+          bot.position.set(eCx - 0.06, sy + 0.12, bz); g.add(bot);
+        }
+      }
+    }
+
+    // 2. NORTH WALL SLIM PANTRY RETURN SHELVES (local x: -0.64 .. +0.36, local z: -0.49 .. -0.22, depth 0.27 m)
+    const nW = 0.98, nD = 0.27, nCx = -0.15, nCz = -d / 2 + nD / 2 + 0.01;
+    for (const sx of [nCx - nW / 2 + 0.02, nCx + nW / 2 - 0.02])
+      g.add(box(0.022, H - 0.65, 0.022, blk, sx, 0.65 + (H - 0.65) / 2, -d / 2 + 0.02));
+    for (let sIdx = 1; sIdx < shelfYs.length; sIdx++) {
+      const sy = shelfYs[sIdx];
+      g.add(box(nW, 0.024, nD, oak, nCx, sy, nCz));
+      const yTop = sy + 0.012;
+      if (sIdx === 5) {
+        // neatly stacked paper towel rolls on top return shelf
+        for (let r = 0; r < 5; r++) {
+          const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.22, 16), cream);
+          roll.position.set(nCx - 0.34 + r * 0.16, yTop + 0.11, nCz); g.add(roll);
+        }
+      } else {
+        // rows of tins, boxes & pantry jars
+        for (let i = 0; i < 6; i++) {
+          const ix = nCx - 0.38 + i * 0.15;
+          if ((i + sIdx) % 2 === 0) {
+            const can = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.13, 14), std({ color: pastaCol[(i + sIdx) % pastaCol.length], roughness: 0.42, metalness: 0.25 }));
+            can.position.set(ix, yTop + 0.065, nCz); g.add(can);
+          } else {
+            g.add(box(0.11, 0.21, 0.16, std({ color: boxCol[(i + sIdx) % boxCol.length], roughness: 0.78 }), ix, yTop + 0.105, nCz, 0.004));
+          }
+        }
+      }
+    }
+
+    // 3. SOUTH WALL UTILITY CORNER (local z = +0.49, facing north into aisle!):
+    // A) Wall-mounted Cordless Handheld Stick Vacuum (Dyson V15-style) on charging dock at x = +0.08, z = +0.44
+    const vac = new THREE.Group(); vac.position.set(0.08, 0, d / 2 - 0.05);
+    const vacDark = std({ color: 0x2a2d34, roughness: 0.32, metalness: 0.55 });
+    const vacPurple = std({ color: 0x5c4296, roughness: 0.28, metalness: 0.65 });
+    const vacRed = std({ color: 0xc93b3b, roughness: 0.35, metalness: 0.25 });
+    const vacGold = std({ color: 0xc8a355, roughness: 0.26, metalness: 0.78 });
+    // wall charging dock bracket
+    vac.add(box(0.11, 0.24, 0.045, vacDark, 0, 1.36, 0.022, 0.008));
+    // handheld motor unit + grip handle + clear dust cyclone bin + purple/gold accent
+    vac.add(box(0.10, 0.16, 0.14, vacDark, 0, 1.34, -0.06, 0.02));
+    const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.22, 20), glassJar);
+    bin.position.set(0, 1.15, -0.07); vac.add(bin);
+    const cyc = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.038, 0.14, 16), vacPurple);
+    cyc.position.set(0, 1.29, -0.07); vac.add(cyc);
+    vac.add(box(0.028, 0.04, 0.028, vacRed, 0, 1.30, -0.14)); // trigger button
+    // slim anodized metallic wand tube dropping cleanly to motorized cleaner head
+    const wand = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.88, 16), vacGold);
+    wand.position.set(0, 0.64, -0.07); vac.add(wand);
+    // slim motorized roller floor head hovering cleanly 6 cm off the floor
+    vac.add(box(0.25, 0.055, 0.11, vacDark, 0, 0.16, -0.07, 0.014));
+    vac.add(box(0.22, 0.022, 0.024, vacPurple, 0, 0.14, -0.11));
+    g.add(vac);
+
+    // B) Wall Utility Rail + Hanging Broom & Slim Microfiber Mop (local x: -0.46 .. -0.14, z = +0.47)
+    g.add(box(0.38, 0.04, 0.022, blk, -0.30, 1.56, d / 2 - 0.012));
+    // wooden-handled broom
+    const brStick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.28, 12), oak);
+    brStick.position.set(-0.38, 0.88, d / 2 - 0.05); g.add(brStick);
+    g.add(box(0.24, 0.12, 0.042, std({ color: 0x3a3632, roughness: 0.92 }), -0.38, 0.20, d / 2 - 0.05, 0.008));
+    // slim aluminum flat microfiber mop
+    const mopStick = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1.30, 12), chrome);
+    mopStick.position.set(-0.20, 0.89, d / 2 - 0.05); g.add(mopStick);
+    g.add(box(0.32, 0.028, 0.10, std({ color: 0x5d8499, roughness: 0.88 }), -0.20, 0.22, d / 2 - 0.05, 0.006));
+
+    return g;
+  },
+  // Modern Automatic Self-Cleaning Cat Litter Box (Litter-Robot 4 / Petkit PuraMax style) + honeycomb litter-trapping mat
+  'cat-litter-auto'(p) {
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
+    const shell = std({ color: 0xf0ece6, roughness: 0.34, metalness: 0.04 });
+    const accent = std({ color: 0xd8cfc4, roughness: 0.45, metalness: 0.04 });
+    const darkIn = std({ color: 0x1e2126, roughness: 0.72, metalness: 0.05 });
+    const matDark = std({ color: 0x3b3d42, roughness: 0.92, metalness: 0.02 });
+    const ledCyan = new THREE.MeshBasicMaterial({ color: 0x5ad2ff, toneMapped: false });
+
+    // 1. Sleek rounded waste drawer base pedestal (0 .. 0.18 m)
+    g.add(box(w * 0.86, 0.18, d * 0.88, shell, 0, 0.09, -0.02, 0.028));
+    // pull-out waste drawer front + grip recess
+    g.add(box(w * 0.56, 0.12, 0.018, accent, 0, 0.085, d * 0.43, 0.006));
+    // integrated textured front cat step
+    g.add(box(w * 0.50, 0.055, 0.12, matDark, 0, 0.028, d * 0.48, 0.012));
+
+    // 2. Signature cylindrical/globular self-cleaning drum body (centered at y = 0.39 m)
+    const R = w * 0.47;
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(R, R, d * 0.84, 32), shell);
+    drum.rotation.x = Math.PI / 2; drum.position.set(0, 0.375, -0.02); g.add(drum);
+    // crisp decorative front bezel ring + dark cozy entry opening
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(R * 0.72, 0.024, 14, 36), accent);
+    bezel.position.set(0, 0.385, d * 0.40); g.add(bezel);
+    const hole = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.67, R * 0.67, 0.05, 32), darkIn);
+    hole.rotation.x = Math.PI / 2; hole.position.set(0, 0.385, d * 0.38); g.add(hole);
+    // minimalist glowing cyan smart-status LED light bar at top of front bezel
+    const ledBar = box(0.11, 0.009, 0.008, ledCyan, 0, 0.385 + R * 0.74, d * 0.422);
+    ledBar.userData.noShadow = true; g.add(ledBar);
+
+    // 3. Honeycomb litter-trapping floor mat placed cleanly in front of the entrance step
+    g.add(box(w * 1.04, 0.010, 0.34, matDark, 0, 0.005, d * 0.56 + 0.12, 0.004));
+    return g;
+  },
+  // Full-height built-in Hallway Cubby Unit over the Cat Litter Box (Room 9: 86 x 50 x 266 cm):
+  //   0.00 .. 0.74 m: Open framed cat-litter alcove with smoked-oak side cheeks & warm under-shelf LED bar
+  //   0.74 .. 1.66 m: Modern matte-cashmere fluted 3-tier Shoe Cabinet ("Pantofar") with slim matte-black bar pulls
+  //   1.66 .. 2.66 m: Closed twin-door upper storage cabinet (with subtle top child/pet safety lock) for washing & toilet cleaning supplies
+  'cubby-shoe-chem-tower'(p) {
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, H = p.dims_mm.h / 1000, g = new THREE.Group();
+    const cash = std({ color: 0xe6d8cc, roughness: 0.62, metalness: 0.02 });
+    const cashFlute = std({ color: 0xd6c6b8, roughness: 0.68, metalness: 0.02 });
+    const cashRecess = std({ color: 0xdcd0c4, roughness: 0.66, metalness: 0.02 });
+    const oak = std({ color: 0x7a6555, roughness: 0.54, metalness: 0.04 });
+    const blk = std({ color: 0x1a1c20, roughness: 0.34, metalness: 0.76 });
+    const ledWarm = new THREE.MeshBasicMaterial({ color: 0xffd79e, toneMapped: false });
+
+    // 1. BOTTOM OPEN CAT LITTER ALCOVE (0.00 .. 0.74 m): oak side framing cheeks + bridging oak countertop + soft LED strip
+    const alcH = 0.74, topT = 0.028;
+    for (const sx of [-w / 2 + 0.012, w / 2 - 0.012]) g.add(box(0.024, alcH, d - 0.02, oak, sx, alcH / 2, -0.01));
+    g.add(box(w, topT, d, oak, 0, alcH + topT / 2, 0, 0.004));
+    const alcLed = box(w - 0.14, 0.008, 0.012, ledWarm, 0, alcH - 0.004, d / 2 - 0.07);
+    alcLed.userData.noShadow = true; g.add(alcLed);
+
+    // 2. MIDDLE BUILT-IN SHOE CABINET / PANTOFAR (0.768 .. 1.660 m): 3 sleek fluted tilt-out shoe compartments!
+    const shoeY0 = alcH + topT, shoeY1 = 1.66, shoeH = shoeY1 - shoeY0;
+    g.add(box(w, shoeH, d - 0.022, cash, 0, shoeY0 + shoeH / 2, -0.011));
+    const nTiers = 3, tierH = (shoeH - 0.024) / nTiers;
+    for (let t = 0; t < nTiers; t++) {
+      const ty = shoeY0 + 0.008 + tierH / 2 + t * (tierH + 0.006);
+      // clean tilt-out drawer door + fine modern vertical fluting + matte-black slim bar pull
+      g.add(box(w - 0.016, tierH - 0.006, 0.018, cash, 0, ty, d / 2 - 0.009, 0.003));
+      const flutes = 16, fw = (w - 0.06) / flutes;
+      for (let f = 0; f < flutes; f++)
+        g.add(box(fw * 0.52, tierH - 0.044, 0.006, cashFlute, -(w - 0.06) / 2 + (f + 0.5) * fw, ty - 0.008, d / 2 + 0.002));
+      // horizontal matte-black bar pull near top of each tilt-out shoe bin
+      g.add(box(0.18, 0.011, 0.012, blk, 0, ty + tierH * 0.34, d / 2 + 0.016));
+      for (const hx of [-0.075, 0.075]) g.add(box(0.010, 0.010, 0.016, blk, hx, ty + tierH * 0.34, d / 2 + 0.008));
+    }
+    // warm smoked-oak separator trim between pantofar & upper closed chemical cabinet
+    g.add(box(w + 0.004, 0.026, d + 0.004, oak, 0, shoeY1 + 0.013, 0.002, 0.003));
+
+    // 3. UPPER CLOSED CHEMICAL & WASHING-SUPPLY CABINET (1.686 .. 2.660 m): twin closed doors + top safety lock + ceiling trim!
+    const upY0 = shoeY1 + 0.026, crownH = 0.04, upH = H - upY0 - crownH, upCy = upY0 + upH / 2;
+    g.add(box(w, upH, d - 0.022, cash, 0, upCy, -0.011));
+    const doorW = (w - 0.018) / 2;
+    for (const s of [-1, 1]) {
+      const dx = s * (doorW / 2 + 0.003);
+      // flush framed closed cabinet door
+      g.add(box(doorW - 0.004, upH - 0.006, 0.018, cash, dx, upCy, d / 2 - 0.009, 0.003));
+      g.add(box(doorW - 0.068, upH - 0.076, 0.005, cashRecess, dx, upCy, d / 2 + 0.001));
+      // sleek vertical matte-black pull handle positioned at reachable lower-mid height
+      const hx = dx - s * (doorW / 2 - 0.036);
+      g.add(box(0.012, 0.16, 0.012, blk, hx, upY0 + 0.24, d / 2 + 0.016));
+      for (const hy of [-0.065, 0.065]) g.add(box(0.010, 0.010, 0.016, blk, hx, upY0 + 0.24 + hy, d / 2 + 0.008));
+    }
+    // subtle brushed chrome safety key-lock cylinder at door meeting seam (signals locked dangerous/cleaning goods!)
+    const lockCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 16), chrome);
+    lockCyl.rotation.x = Math.PI / 2; lockCyl.position.set(0.026, upY0 + 0.42, d / 2 + 0.002); g.add(lockCyl);
+    // crisp top ceiling infill cornice closing flush to the 2.70 m ceiling
+    g.add(box(w, crownH, d, cash, 0, H - crownH / 2, 0));
+
+    return g;
+  },
+  // Modern Cat Food & Water Feeding Station (matte-white automatic smart feeder + recirculating water fountain on silicone mat)
+  'cat-feeding-station'(p) {
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, g = new THREE.Group();
+    const white = std({ color: 0xf3f0eb, roughness: 0.32, metalness: 0.06 });
+    const matGrey = std({ color: 0xc9c2b8, roughness: 0.88, metalness: 0.01 });
+    const hopper = new THREE.MeshPhysicalMaterial({ color: 0xe6e0d8, roughness: 0.18, metalness: 0.04, transparent: true, opacity: 0.62 });
+    const kibble = std({ color: 0x6b472d, roughness: 0.90 });
+    const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x9bdcff, roughness: 0.06, metalness: 0.04, transparent: true, opacity: 0.72 });
+    const ledBlue = new THREE.MeshBasicMaterial({ color: 0x52c8ff, toneMapped: false });
+
+    // 1. Clean raised-edge silicone waterproof splash mat (62 x 30 cm)
+    g.add(box(w, 0.008, d, matGrey, 0, 0.004, 0, 0.004));
+
+    // 2. Left: Automatic Smart Dry-Food Cat Feeder (x = -0.15)
+    const fx = -0.15;
+    // base dispenser tower + translucent kibble hopper + rounded matte lid
+    g.add(box(0.17, 0.14, 0.17, white, fx, 0.078, -0.04, 0.022));
+    const kib = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.14, 20), kibble);
+    kib.position.set(fx, 0.21, -0.04); g.add(kib);
+    const hop = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.18, 22), hopper);
+    hop.position.set(fx, 0.23, -0.04); g.add(hop);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.084, 0.084, 0.022, 22), white);
+    lid.position.set(fx, 0.33, -0.04); g.add(lid);
+    // stainless steel food bowl extending cleanly in front with a scoop of kibble inside
+    const bowlBase = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.088, 0.042, 24), white);
+    bowlBase.position.set(fx, 0.029, 0.065); g.add(bowlBase);
+    const steelBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.062, 0.036, 24), chrome);
+    steelBowl.position.set(fx, 0.036, 0.065); g.add(steelBowl);
+    const foodMound = new THREE.Mesh(new THREE.SphereGeometry(0.046, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), kibble);
+    foodMound.scale.set(1.2, 0.35, 1.2); foodMound.position.set(fx, 0.044, 0.065); g.add(foodMound);
+
+    // 3. Right: Modern Recirculating Cat Water Fountain (x = +0.15)
+    const wx = 0.15;
+    g.add(box(0.19, 0.125, 0.19, white, wx, 0.070, 0.0, 0.026));
+    // stainless top drinking tray + clear water surface + tiny bubbling central spout
+    const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.076, 0.012, 24), chrome);
+    tray.position.set(wx, 0.134, 0.0); g.add(tray);
+    const water = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.006, 24), waterMat);
+    water.position.set(wx, 0.139, 0.0); g.add(water);
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.014, 0.032, 14), chrome);
+    spout.position.set(wx, 0.152, -0.02); g.add(spout);
+    // subtle glowing blue water-level LED strip on front
+    const wLed = box(0.012, 0.055, 0.005, ledBlue, wx, 0.068, 0.096);
+    wLed.userData.noShadow = true; g.add(wLed);
+
+    return g;
+  },
   // the reflective pane laid over the IKEA mirror's (dull, textured) glass: reads as a mirror from any angle
   mirror_glass(p) {
     const g = new THREE.Group();
@@ -183,6 +444,66 @@ const PARAMETRIC = {
     pane.position.y = p.dims_mm.h / 2000;
     pane.userData.noShadow = true;
     g.add(pane);
+    return g;
+  },
+  // Real single-piece integrated LG WashTower (WT1210BBF / W4WR70X6Y, 600 x 660 x 1655 mm):
+  // monolithic matte pearl-white/cashmere unibody chassis, unified black center touch control panel at chest height,
+  // twin flush tempered dark-glass porthole doors with brushed chrome trim & sleek recessed detergent drawer.
+  washtower(p) {
+    const w = p.dims_mm.w / 1000, h = p.dims_mm.h / 1000, d = p.dims_mm.d / 1000, zf = d / 2, g = new THREE.Group();
+    const bodyMat = std({ color: 0xefede9, roughness: 0.30, metalness: 0.08 });
+    const seamMat = std({ color: 0xc8c5bf, roughness: 0.45, metalness: 0.15 });
+    const panelBlack = std({ color: 0x15171b, roughness: 0.16, metalness: 0.22 });
+    const glassDoor = new THREE.MeshStandardMaterial({ color: 0x0b0e14, metalness: 0.45, roughness: 0.06, envMap: env, envMapIntensity: 0.55 });
+    const drumDark = std({ color: 0x262a31, roughness: 0.4, metalness: 0.65 });
+    // monolithic single-piece rounded unibody tower (bottom leveling feet + seamless vertical casing)
+    for (const sx of [-w / 2 + 0.05, w / 2 - 0.05]) for (const sz of [-d / 2 + 0.06, d / 2 - 0.06])
+      g.add(box(0.04, 0.022, 0.04, panelBlack, sx, 0.011, sz));
+    g.add(box(w, h - 0.022, d - 0.024, bodyMat, 0, 0.022 + (h - 0.022) / 2, -0.012, 0.014));
+    // sleek subtle top recess lip & lower service kick plate seam
+    g.add(box(w - 0.016, 0.004, 0.004, seamMat, 0, 0.095, zf - 0.010));
+    g.add(box(0.11, 0.046, 0.005, bodyMat, -w / 2 + 0.09, 0.056, zf - 0.009, 0.003));
+    // SIGNATURE LG WASHTOWER CENTER CONTROL PANEL (chest height y = 0.87 .. 0.99 m, unified touch display for both dryer & washer!)
+    const ctrlY = 0.935, ctrlH = 0.118;
+    g.add(box(w - 0.006, ctrlH, 0.014, panelBlack, 0, ctrlY, zf - 0.008, 0.004));
+    const c = document.createElement('canvas'); c.width = 512; c.height = 112;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#111317'; ctx.fillRect(0, 0, 512, 112);
+    // Dryer row (top half) & Washer row (bottom half) glowing minimalist white/cyan LED UI
+    ctx.fillStyle = '#e8f4ff'; ctx.font = 'bold 24px system-ui, sans-serif';
+    ctx.fillText('DRYER', 28, 36); ctx.fillText('WASHER', 28, 88);
+    ctx.fillStyle = '#6dd0ff'; ctx.font = 'bold 34px system-ui, sans-serif';
+    ctx.fillText('0:58', 210, 40); ctx.fillText('1:15', 210, 92);
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath(); ctx.arc(340 + i * 32, 30, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(340 + i * 32, 82, 5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#2d323b'; ctx.fillRect(16, 55, 480, 2);
+    const uiTex = new THREE.CanvasTexture(c); uiTex.colorSpace = THREE.SRGBColorSpace;
+    const uiDisp = new THREE.Mesh(
+      new THREE.PlaneGeometry(w - 0.04, ctrlH - 0.018),
+      new THREE.MeshStandardMaterial({ map: uiTex, emissive: 0xffffff, emissiveMap: uiTex, emissiveIntensity: 0.72, roughness: 0.18 })
+    );
+    uiDisp.position.set(0, ctrlY, zf + 0.0005); g.add(uiDisp);
+    // recessed detergent dispenser drawer just below center panel (left side)
+    g.add(box(0.18, 0.044, 0.010, bodyMat, -w / 2 + 0.115, 0.842, zf - 0.008, 0.003));
+    g.add(box(0.085, 0.008, 0.008, seamMat, -w / 2 + 0.115, 0.830, zf - 0.002));
+    // TWIN FLUSH TEMPERED DARK-GLASS PORTHOLE DOORS (lower washer drum at y=0.45, upper heat-pump dryer drum at y=1.32)
+    for (const cy of [0.45, 1.325]) {
+      const R = 0.228;
+      // outer brushed chrome bezel ring
+      const chromeRim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.009, 14, 64), chrome);
+      chromeRim.position.set(0, cy, zf - 0.004); g.add(chromeRim);
+      // flat-flush smoked tempered glass outer door disc (signature WashTower look!)
+      const outerDoor = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.004, R - 0.002, 0.020, 64), glassDoor);
+      outerDoor.rotation.x = Math.PI / 2; outerDoor.position.set(0, cy, zf - 0.002); g.add(outerDoor);
+      // subtle inner drum ring depth visible through glass
+      const innerRim = new THREE.Mesh(new THREE.TorusGeometry(R - 0.055, 0.006, 10, 48), drumDark);
+      innerRim.position.set(0, cy, zf + 0.007); g.add(innerRim);
+      // sleek hidden side grip recess on right rim
+      g.add(box(0.014, 0.11, 0.014, chrome, R - 0.012, cy, zf + 0.002, 0.004));
+    }
     return g;
   },
   // freestanding tumble dryer (IKEA Romania sells none): white cabinet, porthole door, control strip

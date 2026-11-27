@@ -47,12 +47,12 @@
     },
     {
       "id": "b4-setup",
-      "product": "Setup office ultrawide 34\" curbat + Desktop PC alb cu sticlă + periferice (desenat din cod)",
+      "product": "Setup office laptop aluminiu pe stand ergonomic + monitor extern ultrawide 34\" + periferice wireless (desenat din cod)",
       "kind": "desk-setup",
       "parent": "b4-desk",
       "local": [0, 0.75, 0],
       "rot_deg": 0,
-      "placement": "mounted cleanly on top of the 160 cm black JYSK STAUNING desk"
+      "placement": "mounted cleanly on top of the 160 cm black JYSK STAUNING desk (laptop setup — no desktop PC tower)"
     },
     {
       "id": "b4-vinsetto",

@@ -29,22 +29,13 @@
       "dims_mm": { "w": 840, "d": 5920, "h": 2400 }
     },
     {
-      "id": "bc13-lounge",
-      "product": "Canapea din paleți din lemn cu perne antracit, ghirlandă luminoasă Edison & plante balcon living (desenată din cod)",
-      "kind": "pallet-lounge",
+      "id": "bc13-modern-lounge",
+      "product": "Balcon living modern în ton cu livingul: fotoliu lounge cașmir pe cadru negru mat, măsuță rotundă stejar afumat, taburet asortat, covor țesut, aplică LED alamă-negru & jardinieră înaltă măslin (desenat din cod)",
+      "kind": "modern-living-balcony",
       "x": 4.62,
-      "y": 11.75,
+      "y": 11.05,
       "rot_deg": 0,
-      "dims_mm": { "w": 800, "d": 1360, "h": 760 }
-    },
-    {
-      "id": "bc13-decor",
-      "product": "Placare parapet lemn, plante & ghirlandă Edison balcon living (desenată din cod)",
-      "kind": "balcony-decor",
-      "x": 4.62,
-      "y": 11.10,
-      "rot_deg": 0,
-      "dims_mm": { "w": 820, "d": 3000, "h": 2400 }
+      "dims_mm": { "w": 840, "d": 2860, "h": 2400 }
     }
   ]
 }

@@ -93,6 +93,20 @@
         "wood": "#806d5e",
         "accent": "#cfc3b7"
       }
+    },
+    {
+      "id": "b3-airsoft-rack",
+      "product": "Suport tactic de perete tip pegboard iluminat LED cu 3 replici airsoft (carabină M4/MK18, SMG compact, pistol & încărcătoare) montat deasupra monitorului (desenat din cod)",
+      "kind": "airsoft-rack",
+      "x": 5.18,
+      "y": 6.612,
+      "rot_deg": 0,
+      "placement": "mounted on the north wall directly above the 34-inch curved ultrawide monitor (x 4.48..5.88, height 1.38..2.16 m), cleanly clear of the monitor below and the AC unit above",
+      "dims_mm": {
+        "w": 1400,
+        "d": 120,
+        "h": 780
+      }
     }
   ]
 }
