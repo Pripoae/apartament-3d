@@ -44,12 +44,18 @@
   #ptBtn { font: inherit; background: var(--panel); color: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; white-space: nowrap; cursor: pointer; }
   #ptBtn.active { background: rgba(255,176,32,.25); border-color: #ffb020; }
   #fps { position: fixed; right: 10px; bottom: 36px; font: 11px/1.3 ui-monospace, monospace; background: rgba(0,0,0,.55); color: #9fe8a8; padding: 3px 8px; border-radius: 6px; pointer-events: none; z-index: 5; }
+  #interactPrompt { position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%); display: none; pointer-events: none; z-index: 16;
+                    background: rgba(16,20,27,.90); color: #fff; border: 1px solid rgba(255,255,255,.22); border-radius: 999px;
+                    padding: 8px 16px; font: 600 13px/1.3 system-ui, sans-serif; letter-spacing: .01em; backdrop-filter: blur(8px);
+                    box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+  #interactPrompt kbd { display: inline-block; background: #ffb020; color: #14171d; font-weight: 800; padding: 1px 7px; border-radius: 5px; margin-right: 7px; }
   #hint { opacity: .75; font-size: 12px; margin-top: 6px; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="fps">GPU: init…</div>
+<div id="interactPrompt"></div>
 <div id="cam" style="position:fixed;right:10px;bottom:8px;font:12px/1.3 ui-monospace,monospace;background:rgba(0,0,0,.55);color:#fff;padding:4px 8px;border-radius:6px;user-select:all"></div>
 <div id="ptbar"><span id="ptstat">📸 Path Tracing…</span><button id="ptSave">💾 Salvează PNG</button><button id="ptExit">✕ Ieși</button></div>
 <!--__PRODUCTS__-->
@@ -67,7 +73,7 @@
     </select>
   </label>
   <button id="walk">Plimbare (WASD)</button> <button id="top">Vedere de sus</button>
-  <div id="hint">Mută: drag · rotește în jurul centrului: ⌘ + drag · zoom: rotiță<br>Shift pe o piesă: nume și preț · Shift + click: pagina produsului<br>Plimbare: W A S D · E deschide / închide ușa · Esc iese</div>
+  <div id="hint">Mută: drag · rotește în jurul centrului: ⌘ + drag · zoom: rotiță<br>Shift pe o piesă: nume și preț · Shift + click: pagina produsului<br>Plimbare: W A S D · E: uși, mese pliabile, duș & master switch · Esc iese</div>
 </div>
 <script>const DATA=/*__DATA__*/null;</script>
 <script type="importmap">
@@ -680,29 +686,87 @@ for (const [hx, hy, w, aClosed, aDrawn, glazed, shut] of DATA.doors) {
     bar(fw, lh, fw / 2, lh / 2); bar(fw, lh, lw - fw / 2, lh / 2); bar(lw, fw, lw / 2, fw / 2); bar(lw, fw, lw / 2, lh - fw / 2); bar(lw, 0.25, lw / 2, 0.125);
     const pane = new THREE.Mesh(new THREE.BoxGeometry(lw - 2 * fw, lh - fw - 0.25, 0.02), glassMat); pane.position.set(lw / 2, 0.25 + (lh - fw - 0.25) / 2, 0); leaf.add(pane);
     leaf.position.set(0.01, 0, 0);
+  } else if (glazed === 3) {
+    // STYLISH HEAVY-DUTY REINFORCED MATTE-BLACK ARMORED METAL ENTRANCE DOOR
+    const steelBlack = new THREE.MeshStandardMaterial({ color: 0x16171b, roughness: 0.34, metalness: 0.74, clippingPlanes: [cut] });
+    const steelDark = new THREE.MeshStandardMaterial({ color: 0x101114, roughness: 0.42, metalness: 0.80, clippingPlanes: [cut] });
+    const trimBronze = new THREE.MeshStandardMaterial({ color: 0x9c8264, roughness: 0.28, metalness: 0.82, clippingPlanes: [cut] });
+    const chromeSec = new THREE.MeshStandardMaterial({ color: 0xcfd4dc, roughness: 0.20, metalness: 0.90, clippingPlanes: [cut] });
+    const leafT = 0.072; // extra-thick 7.2 cm reinforced armored steel door leaf!
+    leaf = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, H.door - 0.02, leafT), steelBlack);
+    core.position.set(w / 2, (H.door - 0.02) / 2, 0);
+    core.castShadow = core.receiveShadow = true;
+    leaf.add(core);
+    // Stylish modern designer inlays on BOTH faces: 4 crisp brushed-bronze horizontal reveals + slim vertical feature strip + armored kick plate
+    for (const s of [1, -1]) {
+      const fz = s * (leafT / 2 + 0.002);
+      for (const hy of [0.48, 0.92, 1.36, 1.78]) {
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(w - 0.14, 0.011, 0.004), trimBronze);
+        strip.position.set(w / 2, hy, fz); leaf.add(strip);
+      }
+      // sleek vertical architectural recessed accent bar running top-to-bottom near handle side
+      const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.055, H.door - 0.12, 0.005), steelDark);
+      vBar.position.set(w - 0.18, (H.door - 0.02) / 2, fz); leaf.add(vBar);
+      const vLine = new THREE.Mesh(new THREE.BoxGeometry(0.007, H.door - 0.12, 0.006), trimBronze);
+      vLine.position.set(w - 0.212, (H.door - 0.02) / 2, fz); leaf.add(vLine);
+      // heavy-duty armored steel lower kick plate
+      const kick = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, 0.12, 0.005), steelDark);
+      kick.position.set(w / 2, 0.06, fz); leaf.add(kick);
+      // designer long vertical tubular steel pull bar (92 cm!) + heavy armored multipoint deadbolt escutcheons
+      const pull = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.92, 16), steelDark);
+      pull.position.set(w - 0.11, 1.12, s * (leafT / 2 + 0.046)); leaf.add(pull);
+      for (const py of [0.76, 1.48]) {
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.046, 12).rotateX(Math.PI / 2), trimBronze);
+        st.position.set(w - 0.11, py, s * (leafT / 2 + 0.023)); leaf.add(st);
+      }
+      // primary & upper armored security deadbolt shields
+      for (const ly of [0.96, 1.24]) {
+        const esc = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.030, 0.014, 20).rotateX(Math.PI / 2), chromeSec);
+        esc.position.set(w - 0.052, ly, s * (leafT / 2 + 0.006)); leaf.add(esc);
+      }
+      // precision wide-angle security peephole (vizor) at 1.56 m
+      const peep = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.010, 16).rotateX(Math.PI / 2), chromeSec);
+      peep.position.set(w / 2, 1.56, s * (leafT / 2 + 0.005)); leaf.add(peep);
+    }
+    // 3 heavy-duty cylindrical armored security barrel hinges on hinge edge
+    for (const hy of [0.28, 1.05, 1.82]) {
+      const hg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 14), steelDark);
+      hg.position.set(0.012, hy, leafT / 2 + 0.012); leaf.add(hg);
+    }
+    // Heavy reinforced matte-black steel armored frame casing + steel threshold
+    const casing = new THREE.Group();
+    casing.position.copy(W(hx, hy, 0)); casing.rotation.y = aClosed;
+    const cw = 0.068, cd = 0.25;
+    const jambL = new THREE.Mesh(new THREE.BoxGeometry(cw, H.door + cw, cd), steelDark); jambL.position.set(-cw / 2 + 0.01, (H.door + cw) / 2, 0);
+    const jambR = new THREE.Mesh(new THREE.BoxGeometry(cw, H.door + cw, cd), steelDark); jambR.position.set(w + cw / 2 - 0.01, (H.door + cw) / 2, 0);
+    const lintelC = new THREE.Mesh(new THREE.BoxGeometry(w + cw * 2, cw, cd), steelDark); lintelC.position.set(w / 2, H.door + cw / 2 - 0.01, 0);
+    const thresh = new THREE.Mesh(new THREE.BoxGeometry(w + cw, 0.020, cd), chromeSec); thresh.position.set(w / 2, 0.010, 0);
+    casing.add(jambL, jambR, lintelC, thresh); group.add(casing);
   } else {
-    // flush matte Cashmere door (Norma 3.1 Casmir Mat) or espresso walnut entry door
-    leaf = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, H.door - 0.02, 0.042), glazed === 3 ? entryMat : leafMat);
+    // flush matte Cashmere interior door (Norma 3.1 Casmir Mat)
+    leaf = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, H.door - 0.02, 0.042), leafMat);
     leaf.position.set(w / 2, (H.door - 0.02) / 2, 0);
     leaf.receiveShadow = true;
     // matching door frame casing along the jambs (stays fixed on the wall opening)
     const casing = new THREE.Group();
     casing.position.copy(W(hx, hy, 0)); casing.rotation.y = aClosed;
-    const cm = glazed === 3 ? entryMat : frameCashMat;
     const cw = 0.055, cd = 0.22;
-    const jambL = new THREE.Mesh(new THREE.BoxGeometry(cw, H.door + cw, cd), cm); jambL.position.set(-cw / 2 + 0.01, (H.door + cw) / 2, 0);
-    const jambR = new THREE.Mesh(new THREE.BoxGeometry(cw, H.door + cw, cd), cm); jambR.position.set(w + cw / 2 - 0.01, (H.door + cw) / 2, 0);
-    const lintelC = new THREE.Mesh(new THREE.BoxGeometry(w + cw * 2, cw, cd), cm); lintelC.position.set(w / 2, H.door + cw / 2 - 0.01, 0);
+    const jambL = new THREE.Mesh(new THREE.BoxGeometry(cw, H.door + cw, cd), frameCashMat); jambL.position.set(-cw / 2 + 0.01, (H.door + cw) / 2, 0);
+    const jambR = new THREE.Mesh(new THREE.BoxGeometry(cw, H.door + cw, cd), frameCashMat); jambR.position.set(w + cw / 2 - 0.01, (H.door + cw) / 2, 0);
+    const lintelC = new THREE.Mesh(new THREE.BoxGeometry(w + cw * 2, cw, cd), frameCashMat); lintelC.position.set(w / 2, H.door + cw / 2 - 0.01, 0);
     casing.add(jambL, jambR, lintelC); group.add(casing);
   }
-  // modern matte-black square lever handle + square keyhole escutcheon on both sides (Norma 3.1 style)
-  for (const s of [1, -1]) {
-    const hGrp = new THREE.Group(); hGrp.position.set(w - 0.085, 1.0, s * 0.024);
-    const rose = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.048, 0.01), handleBlackMat); hGrp.add(rose);
-    const stem = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, 0.045), handleBlackMat); stem.position.z = s * 0.022; hGrp.add(stem);
-    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.018, 0.014), handleBlackMat); lever.position.set(-0.055, 0, s * 0.044); hGrp.add(lever);
-    const lock = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.046, 0.008), handleBlackMat); lock.position.set(0, -0.085, 0); hGrp.add(lock);
-    pivot.add(hGrp);
+  // modern matte-black square lever handle + square keyhole escutcheon on interior/balcony doors (armored entry door has its own custom security hardware!)
+  if (glazed !== 3) {
+    for (const s of [1, -1]) {
+      const hGrp = new THREE.Group(); hGrp.position.set(w - 0.085, 1.0, s * 0.024);
+      const rose = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.048, 0.01), handleBlackMat); hGrp.add(rose);
+      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, 0.045), handleBlackMat); stem.position.z = s * 0.022; hGrp.add(stem);
+      const lever = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.018, 0.014), handleBlackMat); lever.position.set(-0.055, 0, s * 0.044); hGrp.add(lever);
+      const lock = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.046, 0.008), handleBlackMat); lock.position.set(0, -0.085, 0); hGrp.add(lock);
+      pivot.add(hGrp);
+    }
   }
   pivot.add(leaf);
   // plan angle a -> rotation.y = a (local +x maps to world (cos a, 0, -sin a) = plan direction a)
@@ -714,23 +778,75 @@ for (const [hx, hy, w, aClosed, aDrawn, glazed, shut] of DATA.doors) {
   group.add(pivot);
   doors.push(door);
 }
-function toggleNearestDoor() {
+const interactPromptEl = document.getElementById('interactPrompt');
+const _fwdDir = new THREE.Vector3();
+function toggleMasterLights() {
+  // Master switch next to bed: smoothly toggles room ceiling & accent lights on/off directly from bed!
+  const anyOn = roomLamps.some(l => l.visible);
+  for (const l of roomLamps) l.visible = !anyOn;
+  pendantBulbMat.emissiveIntensity = !anyOn ? 2.6 : 0.08;
+  markShadowsDirty();
+  requestRender(6);
+}
+window.__toggleMasterLights = toggleMasterLights;
+
+function findNearestInteractable() {
   const px = camera.position.x + cx, py = -camera.position.z + cy;
-  let best = null, bd = 1.8;
+  camera.getWorldDirection(_fwdDir);
+  const fx = _fwdDir.x, fy = -_fwdDir.z;
+  const fl = Math.hypot(fx, fy) || 1;
+  const fux = fx / fl, fuy = fy / fl;
+
+  const candidates = [];
+  // 1. All hinged & sliding doors (including Small Bathroom sliding door, Kitchen sliding door, entrance door, etc.)
   for (const d of doors) {
     const mx = d.hx + Math.cos(d.aClosed) * d.w / 2, my = d.hy + Math.sin(d.aClosed) * d.w / 2;
     const dist = Math.hypot(px - mx, py - my);
-    if (dist < bd) { bd = dist; best = d; }
+    if (dist < 1.85) {
+      candidates.push({
+        x: mx, y: my, dist, maxR: 1.85,
+        label: d.sliding ? 'Glisează ușa (Deschide / Închide)' : 'Deschide / Închide ușa',
+        act: () => {
+          if (d.sliding) { d.slideTarget = Math.abs(d.slideTarget) < 0.05 ? d.openPos : 0; return; }
+          const closed = Math.abs(Math.atan2(Math.sin(d.target - d.aClosed), Math.cos(d.target - d.aClosed))) < 0.05;
+          d.target = closed ? d.aOpen : d.aClosed;
+        }
+      });
+    }
   }
-  if (!best) return;
-  if (best.sliding) {
-    best.slideTarget = Math.abs(best.slideTarget) < 0.05 ? best.openPos : 0;
-    return;
+  // 2. Foldable / interactive furniture & fixtures in WASD mode!
+  const extras = [
+    { x: 5.95, y: 7.15, maxR: 2.15, label: 'Pliază / Extinde masa din bucătărie', fn: () => window.__toggleKitchenTable?.() },
+    { x: 10.15, y: 11.75, maxR: 2.35, label: 'Pliază / Extinde masa din living', fn: () => window.__toggleDiningTable?.() },
+    { x: 8.18, y: 0.85, maxR: 2.00, label: 'Pliază / Extinde dușul (Baie mică)', fn: () => window.__toggleSmallShower?.() },
+    { x: 5.80, y: 16.50, maxR: 2.00, label: 'Master Switch — Aprinde / Stinge luminile', fn: toggleMasterLights },
+    { x: 7.76, y: 16.50, maxR: 2.00, label: 'Master Switch — Aprinde / Stinge luminile', fn: toggleMasterLights },
+  ];
+  for (const it of extras) {
+    const dist = Math.hypot(px - it.x, py - it.y);
+    if (dist < it.maxR) candidates.push({ x: it.x, y: it.y, dist, maxR: it.maxR, label: it.label, act: it.fn });
   }
-  const closed = Math.abs(Math.atan2(Math.sin(best.target - best.aClosed), Math.cos(best.target - best.aClosed))) < 0.05;
-  best.target = closed ? best.aOpen : best.aClosed;
+  if (!candidates.length) return null;
+  // Pick the best candidate combining proximity and where the user is looking!
+  let best = null, bestScore = Infinity;
+  for (const c of candidates) {
+    const dx = c.x - px, dy = c.y - py, dl = Math.hypot(dx, dy) || 1;
+    const dot = (dx * fux + dy * fuy) / dl;          // +1 = looking right at it, -1 = behind
+    const score = c.dist - dot * 0.85;
+    if (score < bestScore) { bestScore = score; best = c; }
+  }
+  return best;
 }
-addEventListener('keydown', e => { if (e.code === 'KeyE' && fp.isLocked) toggleNearestDoor(); });
+function interactNearest() {
+  const best = findNearestInteractable();
+  if (!best) return false;
+  best.act();
+  requestRender(8);
+  return true;
+}
+window.__interactNearest = interactNearest;
+window.__findNearestInteractable = findNearestInteractable;
+addEventListener('keydown', e => { if (e.code === 'KeyE' && fp.isLocked) interactNearest(); });
 function doorBlocks(x, y) {          // a (nearly) closed leaf is a wall
   for (const d of doors) {
     if (d.sliding) {
@@ -748,19 +864,31 @@ function doorBlocks(x, y) {          // a (nearly) closed leaf is a wall
   return false;
 }
 
-// switches (1.05 m) and sockets (0.30 m): small white plates on the wall face, facing into the room
+// switches (1.05 m), bedside master switches (0.74 m), and sockets (0.30..1.18 m): crisp wall plates facing into the room
 const plateMat = new THREE.MeshStandardMaterial({ color: 0xf6f6f4, roughness: 0.5, clippingPlanes: [cut] });
 const darkMat = new THREE.MeshStandardMaterial({ color: 0x3b3d40, roughness: 0.6, clippingPlanes: [cut] });
+const masterFrameMat = new THREE.MeshStandardMaterial({ color: 0x181a1f, roughness: 0.25, metalness: 0.45, clippingPlanes: [cut] });
+const masterRockerMat = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.32, metalness: 0.35, clippingPlanes: [cut] });
+const masterLedMat = new THREE.MeshBasicMaterial({ color: 0xffc66d, toneMapped: false });
 function plate(x, y, nx, ny, h, kind) {
   const g = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.085, 0.012), plateMat); base.position.z = 0.006; g.add(base);
-  if (kind === 'switch') { const r = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.05, 0.008), plateMat); r.position.z = 0.015; g.add(r); }
-  else for (const dx of [-0.012, 0.012]) { const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.004, 8), darkMat); hole.rotation.x = Math.PI / 2; hole.position.set(dx, 0, 0.013); g.add(hole); }
+  if (kind === 'master') {
+    // Sleek double-gang matte-black glass-frame Master Bedside Switch with warm night-locator LED dot!
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.085, 0.012), masterFrameMat); frame.position.z = 0.006; g.add(frame);
+    for (const dx of [-0.032, 0.032]) {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.054, 0.008), masterRockerMat); r.position.set(dx, 0, 0.015); g.add(r);
+    }
+    const dot = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.004, 0.003), masterLedMat); dot.position.set(0.032, 0.016, 0.020); g.add(dot);
+  } else {
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.085, 0.012), plateMat); base.position.z = 0.006; g.add(base);
+    if (kind === 'switch') { const r = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.05, 0.008), plateMat); r.position.z = 0.015; g.add(r); }
+    else for (const dx of [-0.012, 0.012]) { const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.004, 8), darkMat); hole.rotation.x = Math.PI / 2; hole.position.set(dx, 0, 0.013); g.add(hole); }
+  }
   const p = W(x, y, h); g.position.copy(p);
   g.rotation.y = Math.atan2(nx, -ny);           // plate's +z towards the plan normal (nx, ny) -> world (nx, -ny)
   group.add(g);
 }
-for (const [x, y, nx, ny] of DATA.switches) plate(x, y, nx, ny, 1.05, 'switch');
+for (const sw of DATA.switches) plate(sw[0], sw[1], sw[2], sw[3], sw[4] ?? 1.05, sw[5] ?? 'switch');
 for (const [x, y, nx, ny, h] of DATA.sockets) plate(x, y, nx, ny, h, 'socket');
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: scene.background.clone().multiplyScalar(0.93) }));
@@ -1009,7 +1137,15 @@ renderer.setAnimationLoop(() => {
       else if (!blocked(before.x, want.z)) camera.position.set(before.x, want.y, want.z);
       else camera.position.copy(before);
     }
-  } else if (orbit.update()) active = true;
+    if (interactPromptEl) {
+      const near = findNearestInteractable();
+      if (near) { interactPromptEl.innerHTML = `<kbd>E</kbd>${near.label}`; interactPromptEl.style.display = 'block'; }
+      else interactPromptEl.style.display = 'none';
+    }
+  } else {
+    if (interactPromptEl && interactPromptEl.style.display !== 'none') interactPromptEl.style.display = 'none';
+    if (orbit.update()) active = true;
+  }
   if (window.__halo?.visible) { const k = 0.6 + 0.4 * Math.sin(performance.now() / 180); for (const m of window.__halo.children) if (m.isMesh) m.material.opacity = (m.geometry.type === 'RingGeometry' ? 0.4 : 0.22) * k; active = true; }
 
   const camMoved = !camera.matrixWorld.equals(aoCam);

@@ -28,13 +28,13 @@ An 84 m² 1985 apartment reconstructed millimeter-accurately from a cadastral fl
 | :---: | :---: |
 | ![My Office Battlestation](renders_photoreal/09_my_office_battlestation.jpg) | ![Fiancée's Office](renders_photoreal/11_fiancee_office_desk.jpg) |
 
-| Large Spa Bathroom | Small Bathroom — Pivoting Shower & Inside Sliding Door |
+| Large Spa Bathroom (Bare Floor & Laundry Cabinet) | Small Bathroom — Pivoting Shower & Inside Sliding Door |
 | :---: | :---: |
-| ![Large Bathroom](renders_photoreal/14_large_bath_full.jpg) | ![Small Bathroom](renders_photoreal/16_small_bath_full.jpg) |
+| ![Large Bathroom WC & Cabinet](renders_photoreal/15_large_bath_wc_niche.jpg) | ![Small Bathroom](renders_photoreal/16_small_bath_full.jpg) |
 
-| Hallway Cubby — Cat Litter, Shoebox & Chemical Cabinet | Walk-In Pantry & Cordless Vacuum Dock |
+| Hallway — Robot Vacuum Dock, Outlet & Cat Cubby Tower | Entryway — Black Armored Door, Radiator & Mirror |
 | :---: | :---: |
-| ![Hallway Cubby Tower](renders_photoreal/18_hallway_cubby_cat_litter.jpg) | ![Walk-In Pantry](renders_photoreal/20_walkin_pantry_vacuum.jpg) |
+| ![Hallway Cubby & Robot Vacuum](renders_photoreal/18_hallway_cubby_cat_litter.jpg) | ![Entryway Corridor](renders_photoreal/17_entryway_mirror_corridor.jpg) |
 
 | Integrated LG WashTower (60×66×165.5 cm) | Modern Small Living Balcony (Enclosed Termopan) |
 | :---: | :---: |
@@ -43,19 +43,19 @@ An 84 m² 1985 apartment reconstructed millimeter-accurately from a cadastral fl
 ### Key Architectural & Custom Features
 - **Living Room (Room 1):** Open doorway portal (no door leaf), floating matte-cashmere TV console with vertical smoked-oak acoustic slats and 77" OLED TV, IKEA BÅRSLÖV L-sectional, animated drop-leaf foldable dining table (`144 × 90 cm` unfolded / `34 cm` folded) with 4 tuck-in chairs, split AC unit, and warm 4-ring LED chandelier.
 - **Custom Kitchen (Room 5):** Top-hung hallway sliding door, custom-scribed Shaker cabinetry & veined marble countertop notched flush around both structural window-wall pillars, full countertop-to-ceiling NW corner boiler enclosure hiding all piping, wall-mounted marble fold-down breakfast table (`120 × 60 cm`) with 2 folding chairs on the south wall, and relocated vertical designer radiator.
-- **Master Bedroom (Room 2):** Olive-sage & smoked-oak backlit headboard wall, single left nightstand (wardrobe side kept clear), floor-to-ceiling 3-door mirrored sliding wardrobe, raised 55" OLED TV, and enlarged `165 × 44 × 72 cm` 4-drawer + open-cubby storage dresser.
+- **Master Bedroom (Room 2):** Olive-sage & smoked-oak backlit headboard wall, ultra-modern floating micro-fluted matte-cashmere left nightstand with smoked-oak top, LED underglow, MagSafe charging puck & brass/frosted-opal mushroom dome lamp (wardrobe side kept clear), **dual bedside matte-black Master Light Switches** flush on the wood slats on both sides of the bed, floor-to-ceiling 3-door mirrored sliding wardrobe, raised 55" OLED TV, and enlarged `165 × 44 × 72 cm` 4-drawer + open-cubby storage dresser.
 - **Offices (Rooms 3 & 4):** Both equipped with matte-black **JYSK STAUNING `160 × 80 cm`** desks and wall-mounted split AC units. Room 3 features a 34" Odyssey ultrawide, full-tower RGB PC, backlit tactical pegboard airsoft replica rack above the monitor, 42U glass-front server rack, and charcoal/oak LED storage wall. Room 4 features a sleek open aluminum laptop setup on a stand, black rolling **Vinsetto `924-056V80BK`** cabinet, backlit full-height arched mirror with slim floating console, and deep-blue tufted sofa with twin brass sconces.
-- **Bathrooms (Rooms 6 & 7):** Large spa bathroom with black-marble accent vanity, soaking tub, backlit capsule mirror, and LED towel niche. Small bathroom with top-hung sliding door tucked **inside** the 11.5 cm north recess, classic floor-standing cistern toilet, relocated black towel radiator, and an animated pivoting glass shower door on the south pillar.
-- **Hallway, Walk-In Pantry & Cat Stations (Rooms 8, 9, 11, 12):** Dark-walnut slats & backlit capsule entryway mirror, real single-piece **LG WashTower (`WT1210BBF`)** fitting cleanly inside the structural laundry niche, full-height built-in hallway cubby tower (backlit automatic cat litter alcove → 3-tier fluted shoebox/*pantofar* → closed upper cabinet with lock for cleaning supplies), separate cat smart feeder & water fountain beside the kitchen, and stocked walk-in pantry (`Room 8`) with wall-mounted cordless stick vacuum dock and broom rack.
+- **Bathrooms (Rooms 6 & 7):** Large spa bathroom with clean bare travertine tile floor (no bath mats/carpets), black-marble accent vanity, soaking tub, backlit capsule mirror, LED towel niche, and a compact fluted matte-cashmere & veined black marble laundry consumables cabinet right beside the WC beneath the heated towel rack. Small bathroom with top-hung sliding door tucked **inside** the 11.5 cm north recess, classic floor-standing cistern toilet, relocated black towel radiator, and an animated pivoting glass shower door on the south pillar.
+- **Entryway, Hallway, Walk-In Pantry & Cat/Robot Stations (Rooms 8, 9, 11, 12):** Heavy-duty **matte-black reinforced armored metal entrance door** with brushed-bronze architectural inlays, full-height matte-black pull bar & dual chrome deadbolts; dark-walnut slats & backlit capsule mirror across from the entrance; **full-height (`100 × 45 × 268 cm`) closed fluted matte-cashmere coat closet** tucked flush in the north pillar alcove; **relocated vertical designer radiator & twin wall sconces** beside the entrance door; **all-in-one self-emptying robot vacuum & mop station** with a relocated side-wall outlet in the south corner; real single-piece **LG WashTower (`WT1210BBF`)** inside the laundry niche; full-height Room 9 cubby tower (automatic cat litter alcove → 3-tier fluted shoebox/*pantofar* → closed upper chemical cabinet); separate cat smart feeder & water fountain beside the kitchen; and stocked walk-in pantry (`Room 8`) with cordless stick vacuum dock and broom rack.
 - **Enclosed Termopan Balconies (Rooms 13 & 14):** Both balconies enclosed with single-row white PVC termopan windows below a solid concrete top lintel beam—cozy pallet L-lounge on the long office balcony and a modern cashmere-and-smoked-oak lounge on the curved living balcony.
-- **Electrical & Heating Plan:** 34 curated accessible electrical outlets across all rooms plus central hydronic heating with toggleable concealed floor piping (`🔥 Țevi încălzire`).
+- **Electrical & Heating Plan:** **59 accessible electrical outlets** placed beside every sofa, bed, desk, dining/breakfast table, vanity, and balcony seat + **Master Bedroom bedside master switches** on both sides of the bed + central hydronic heating with toggleable concealed floor piping (`🔥 Țevi încălzire`).
 
 ---
 
 ## Interactive Web Viewer & Native Blender 5.3 Pipeline
 
 ### Browser Viewer (`3d/apartament3d.html`)
-- **Controls:** Drag to orbit · Right-drag to pan · Scroll to zoom · **Walk (WASD)** for first-person walkthrough · **`E`** opens/closes doors · **`Shift`** hover/click shows furniture specs.
+- **Controls:** Drag to orbit · Right-drag to pan · Scroll to zoom · **Walk (WASD)** for first-person walkthrough · **`E`** interacts with nearby doors, sliding doors, **foldable kitchen & living room tables**, **small bathroom pivoting shower**, and **master bedroom bedside switches** (with a live on-screen `[E]` prompt) · **`Shift`** hover/click shows furniture specs.
 - **Interactive Toggles:** Time-of-Day Sun Slider (`07:00–22:00`), `🍽️ Extinde/Pliază masa` (Living dining table), `🪑 Pliază/Extinde masa buc.` (Kitchen fold-down table), `🚿 Duș baie mică` (Small bathroom pivoting shower), `🔥 Țevi încălzire` (Concealed heating pipe X-ray).
 - **On-Demand PBR Rendering:** Uses `AgXToneMapping`, `4× MSAA`, N8AO, procedural PBR bump/roughness maps, real planar `Reflector` mirrors, and 0%-GPU idle rendering.
 
@@ -63,6 +63,17 @@ An 84 m² 1985 apartment reconstructed millimeter-accurately from a cadastral fl
 Built automatically from the Three.js scene via `3d/build_blender.py` + `3d/blender_setup.py`:
 - Configured for **AMD HIP / HIP-RT** GPU rendering (`Cycles` + `OpenImageDenoise`) and smooth real-time **EEVEE** walkthroughs (`Shift + ~` for WASD walk mode).
 - Includes 35 pre-placed room cameras, `MULTIPLE_SCATTERING` physical sky, AgX color management, and packed PBR textures.
+
+### Recent Update History
+- **2026-11-27 (Photorealistic Gallery + Entryway, Electrical & WASD Interaction Upgrade):**
+  - Expanded the photorealistic gallery to **17 full DSLR photorealistic angles** (adding My Office Desk, all 3 Fiancée's Office angles, both Large Bathroom angles, Small Bathroom, and Hallway Cubby/Robot Vacuum) + **5 fresh Cycles HIP-RT views** from the latest scene (`22` angles total).
+  - Upgraded the apartment entrance door to a heavy-duty matte-black armored steel security door with brushed-bronze inlays and dual deadbolts.
+  - Replaced the open coat rack/shoe bench with a floor-to-ceiling closed fluted coat closet in the north hallway alcove, relocated the vertical hallway radiator and twin sconces beside the entrance door, and added an all-in-one self-emptying robot vacuum & mop station with a relocated side-wall outlet.
+  - Removed all carpets/mats from the Large Bathroom and added a compact fluted cashmere & veined black marble laundry consumables cabinet beside the WC.
+  - Modernized the Master Bedroom nightstand & lamp into a floating fluted unit with MagSafe pad and sculptural brass/opal dome lamp, and added dual matte-black bedside **Master Switches** on both sides of the bed.
+  - Completed a whole-apartment electrical pass (**59 accessible outlets** across every sitting and working zone) and enabled unified **`E`-key interaction** in WASD walk mode for foldable tables, the small bathroom shower & sliding door, all room doors, and bedside master switches.
+- **2026-11-26 (Initial Full Redesign & GitHub Pages Launch):**
+  - Custom-scribed Shaker kitchen with enclosed NW boiler & fold-down table, LG WashTower laundry niche, enclosed single-row termopan balconies, tactical airsoft rack & laptop office upgrades, Room 9 cat litter / shoebox / chemical cubby tower, walk-in pantry, Blender 5.3 HIP-RT pipeline, and live GitHub Pages deployment.
 
 ### Rebuild Commands
 ```powershell

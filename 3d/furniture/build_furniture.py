@@ -152,20 +152,34 @@ const PARAMETRIC = {{
     const gl = add(g, new THREE.PlaneGeometry(w + 0.07, h + 0.07), bias, 0, cy, 0.002); gl.castShadow = false;
     return g;
   }},
-  'nightstand-lamp'(p) {{                             // Photo 9: fluted warm walnut 2-drawer nightstand + ceramic/linen glowing table lamp
+  'nightstand-lamp'(p) {{                             // Ultra-modern floating fluted matte-cashmere wall nightstand with smoked-oak top, warm LED underglow, MagSafe pad & sculptural brass-and-alabaster mushroom LED lamp
     const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
-    const legH = 0.08, bodyH = h - legH;
-    for (const sx of [-w / 2 + 0.04, w / 2 - 0.04]) for (const sz of [-d / 2 + 0.04, d / 2 - 0.04])
-      add(g, new THREE.CylinderGeometry(0.014, 0.01, legH, 10), espresso, sx, legH / 2, sz);
-    box(g, w, bodyH, d, walnut, 0, legH + bodyH / 2, 0);
-    for (const dy of [legH + bodyH * 0.26, legH + bodyH * 0.74]) {{
-      box(g, w - 0.02, bodyH * 0.44, 0.012, espresso, 0, dy, d / 2 + 0.004);
-      box(g, 0.09, 0.01, 0.014, bronze, 0, dy, d / 2 + 0.014);
-    }}
-    // modern ceramic cylinder table lamp with glowing warm linen shade
-    add(g, new THREE.CylinderGeometry(0.055, 0.062, 0.20, 18), cash, 0, h + 0.10, -0.02);
-    const shade = add(g, new THREE.CylinderGeometry(0.115, 0.125, 0.18, 22), new THREE.MeshStandardMaterial({{ color: 0xfbf4e8, emissive: 0xffd291, emissiveIntensity: 0.75, roughness: 0.9 }}), 0, h + 0.27, -0.02);
-    shade.castShadow = false;
+    const floatH = 0.24, bodyH = h - floatH, cy = floatH + bodyH / 2;
+    const cashFlute = std('#d5c4b6', 0.70, 0.02), brass = std('#c6a477', 0.26, 0.84), blk = std('#1a1b1e', 0.35, 0.65);
+    const opalGlow = new THREE.MeshStandardMaterial({{ color: 0xfff8ee, emissive: 0xffd598, emissiveIntensity: 0.92, roughness: 0.35, metalness: 0.02 }});
+    // sleek floating matte-cashmere drawer box with rounded modern corners & micro-fluted push-to-open front
+    add(g, new RoundedBoxGeometry(w, bodyH - 0.022, d - 0.012, 3, 0.012), cash, 0, cy - 0.011, -0.006);
+    const flutes = 14, fw = (w - 0.04) / flutes;
+    for (let i = 0; i < flutes; i++)
+      box(g, fw * 0.54, bodyH - 0.048, 0.008, cashFlute, -(w - 0.04) / 2 + (i + 0.5) * fw, cy - 0.012, d / 2 - 0.003);
+    // razor-thin dark-bronze shadow finger-pull reveal along top of drawer + smoked-oak top slab
+    box(g, w - 0.02, 0.009, 0.012, bronze, 0, h - 0.028, d / 2 - 0.004);
+    add(g, new RoundedBoxGeometry(w + 0.008, 0.022, d + 0.008, 3, 0.006), walnut, 0, h - 0.011, 0);
+    // soft warm recessed LED underglow strip underneath the floating nightstand
+    const ul = box(g, w - 0.08, 0.007, 0.012, ledWarm, 0, floatH - 0.004, -d / 2 + 0.04); ul.castShadow = false;
+    // sleek matte-black MagSafe wireless phone charging puck resting on front-right of top
+    add(g, new THREE.CylinderGeometry(0.036, 0.038, 0.008, 22), blk, 0.11, h + 0.004, 0.07);
+    add(g, new THREE.TorusGeometry(0.022, 0.0025, 8, 24).rotateX(Math.PI / 2), brass, 0.11, h + 0.009, 0.07);
+    // SCULPTURAL MODERN ARCHITECTURAL MUSHROOM / ALABASTER DOME BEDSIDE LAMP (left-center of top)
+    const lx = -0.07, lz = -0.03;
+    add(g, new THREE.CylinderGeometry(0.056, 0.062, 0.016, 28), brass, lx, h + 0.008, lz);
+    add(g, new THREE.CylinderGeometry(0.012, 0.015, 0.19, 20), brass, lx, h + 0.105, lz);
+    // glowing frosted opal-glass architectural dome shade + brushed-brass finial cap
+    const domeGeo = new THREE.SphereGeometry(0.118, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.56);
+    const dome = add(g, domeGeo, opalGlow, lx, h + 0.185, lz);
+    dome.castShadow = false;
+    add(g, new THREE.CylinderGeometry(0.016, 0.020, 0.010, 18), brass, lx, h + 0.305, lz);
+    const pt = new THREE.PointLight(0xffd699, 0.9, 2.2, 2); pt.position.set(lx, h + 0.20, lz + 0.04); g.add(pt);
     return g;
   }},
   'sliding-wardrobe'(p) {{                            // HUGE floor-to-ceiling (268 cm!) mirrored sliding-door wardrobe on bathroom wall

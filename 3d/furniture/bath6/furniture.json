@@ -39,13 +39,14 @@
       "dims_mm": { "w": 550, "d": 90, "h": 900 }
     },
     {
-      "id": "b6-mat",
-      "product": "Covoraș baie crem cu chenar dublu negru, 60x95 cm (desenat din cod)",
-      "kind": "bath-mat",
-      "x": 9.72,
-      "y": 15.42,
-      "rot_deg": 0,
-      "dims_mm": { "w": 620, "d": 940, "h": 14 }
+      "id": "b6-laundry-cabinet",
+      "product": "Dulap compact baie lângă WC pentru consumabile mașină de spălat (detergent, balsam, capsule), cașmir mat cu blat marmură neagră, 58x28x78 cm (desenat din cod)",
+      "kind": "laundry-supply-cabinet",
+      "x": 10.603,
+      "y": 14.64,
+      "rot_deg": 270,
+      "placement": "east wall directly beside the toilet (clear of door swing & neatly underneath the matte-black towel rack at h=0.90 m), storing washing machine consumables",
+      "dims_mm": { "w": 580, "d": 280, "h": 780 }
     },
     {
       "id": "b6-ceiling-led",

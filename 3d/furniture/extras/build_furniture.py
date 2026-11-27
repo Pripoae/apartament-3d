@@ -170,6 +170,129 @@ const PARAMETRIC = {
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.045, 20), clay); bowl.position.set(0.14, h + 0.022, 0); g.add(bowl);
     return g;
   },
+  // Full-height floor-to-ceiling closed entryway coat wardrobe (90 x 45 x 268 cm):
+  // twin micro-fluted matte-cashmere closed coat doors + upper push-to-open seasonal transom doors + tall matte-black architectural pulls
+  'entry-coat-closet'(p) {
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, H = p.dims_mm.h / 1000, g = new THREE.Group();
+    const cash = std({ color: 0xe6d8cc, roughness: 0.60, metalness: 0.02 });
+    const cashFlute = std({ color: 0xd5c5b6, roughness: 0.66, metalness: 0.02 });
+    const cashSide = std({ color: 0xdfd0c2, roughness: 0.64, metalness: 0.02 });
+    const oak = std({ color: 0x6f5b4c, roughness: 0.54, metalness: 0.04 });
+    const blk = std({ color: 0x17191d, roughness: 0.30, metalness: 0.80 });
+    const seam = std({ color: 0x2a2623, roughness: 0.85, metalness: 0.05 });
+
+    // 1. Recessed smoked-oak floor plinth (0 .. 0.065 m)
+    const plinthH = 0.065, crownH = 0.035;
+    g.add(box(w - 0.01, plinthH, d - 0.05, oak, 0, plinthH / 2, -0.025));
+
+    // 2. Main closed wardrobe carcass (0.065 .. H - crownH)
+    const bodyH = H - plinthH - crownH;
+    g.add(box(w, bodyH, d - 0.024, cashSide, 0, plinthH + bodyH / 2, -0.012));
+    // crisp top ceiling infill cornice closing neatly toward 2.70 m ceiling
+    g.add(box(w, crownH, d - 0.018, cash, 0, H - crownH / 2, -0.009));
+
+    // 3. Lower main full-length twin closed coat doors (0.068 .. 2.08 m) — completely conceals all coats & shoes
+    const doorW = (w - 0.012) / 2;
+    const lowY0 = plinthH + 0.004, lowY1 = 2.08, lowH = lowY1 - lowY0, lowCy = (lowY0 + lowY1) / 2;
+    const upY0 = lowY1 + 0.006, upY1 = H - crownH - 0.004, upH = upY1 - upY0, upCy = (upY0 + upY1) / 2;
+
+    // Subtle dark shadow reveal lines between doors & upper transom
+    g.add(box(0.004, bodyH - 0.01, 0.006, seam, 0, plinthH + bodyH / 2, d / 2 - 0.018));
+    g.add(box(w - 0.008, 0.004, 0.006, seam, 0, lowY1 + 0.003, d / 2 - 0.018));
+
+    for (const s of [-1, 1]) {
+      const dx = s * (doorW / 2 + 0.002);
+      // Main tall coat door panel with crisp slim perimeter frame + modern vertical micro-fluting
+      g.add(box(doorW - 0.004, lowH, 0.020, cash, dx, lowCy, d / 2 - 0.010, 0.003));
+      const flutes = 10, fw = (doorW - 0.056) / flutes;
+      for (let f = 0; f < flutes; f++) {
+        g.add(box(fw * 0.54, lowH - 0.068, 0.006, cashFlute, dx - (doorW - 0.056) / 2 + (f + 0.5) * fw, lowCy, d / 2 + 0.002));
+      }
+      // Tall slim matte-black vertical architectural pull handle (matching the armored entrance door!)
+      const hx = dx - s * (doorW / 2 - 0.036);
+      const hY = 1.24, hLen = 0.64;
+      g.add(box(0.014, hLen, 0.014, blk, hx, hY, d / 2 + 0.024, 0.004));
+      for (const sy of [-hLen / 2 + 0.06, hLen / 2 - 0.06]) {
+        g.add(box(0.012, 0.014, 0.024, blk, hx, hY + sy, d / 2 + 0.012));
+      }
+
+      // Upper push-to-open seasonal storage transom door (2.086 .. 2.64 m) — clean smooth matte-cashmere finish
+      g.add(box(doorW - 0.004, upH, 0.020, cash, dx, upCy, d / 2 - 0.010, 0.003));
+    }
+
+    // Warm subtle architectural side reveal trim on exposed south side facing the robot vacuum corner
+    g.add(box(0.012, bodyH, 0.014, oak, -w / 2 + 0.006, plinthH + bodyH / 2, d / 2 - 0.018));
+    return g;
+  },
+  // All-in-One Self-Emptying & Auto-Mop-Washing Robot Vacuum Station (Roborock S8 MaxV / Dreame X40 Ultra class, 36 x 46 x 56 cm):
+  // matte-obsidian monolithic dock tower with clean/dirty water tanks on top, central auto-empty dustbag cover,
+  // washboard ramp, subtle status LED, and docked circular LiDAR robot vacuum.
+  'robot-vacuum-station'(p) {
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, H = p.dims_mm.h / 1000, g = new THREE.Group();
+    const matteBlk = std({ color: 0x1b1d22, roughness: 0.34, metalness: 0.28 });
+    const darkTrim = std({ color: 0x121418, roughness: 0.24, metalness: 0.45 });
+    const ribbedFace = std({ color: 0x252830, roughness: 0.42, metalness: 0.25 });
+    const silver = std({ color: 0xbcc2c9, roughness: 0.24, metalness: 0.85 });
+    const cleanWater = new THREE.MeshPhysicalMaterial({ color: 0x62b9e8, roughness: 0.14, metalness: 0.05, transparent: true, opacity: 0.68 });
+    const dirtyWater = new THREE.MeshPhysicalMaterial({ color: 0x4b5158, roughness: 0.18, metalness: 0.05, transparent: true, opacity: 0.72 });
+    const ledWhite = new THREE.MeshBasicMaterial({ color: 0xd8f3ff, toneMapped: false });
+    const ledBlue = new THREE.MeshBasicMaterial({ color: 0x4cc4ff, toneMapped: false });
+
+    // Local +z = front facing west into hallway; back of tower sits at z = -d/2 (-0.23 m)
+    const towD = 0.32, towCz = -d / 2 + towD / 2;
+
+    // 1. Monolithic rounded dock tower housing clean/dirty water tanks + auto-empty vacuum bag bay (y = 0 .. 0.56 m)
+    g.add(box(w, H - 0.018, towD, matteBlk, 0, (H - 0.018) / 2, towCz, 0.022));
+    // Sleek recessed top lid cover with silver accent trim
+    g.add(box(w - 0.018, 0.018, towD - 0.018, darkTrim, 0, H - 0.009, towCz, 0.008));
+    g.add(box(w - 0.04, 0.005, 0.008, silver, 0, H - 0.016, towCz + towD / 2 - 0.006));
+
+    // Subtle translucent side/top-front level windows hinting at the twin clean & dirty water tanks inside!
+    g.add(box(0.115, 0.022, 0.13, cleanWater, -0.075, H + 0.002, towCz - 0.02, 0.006));
+    g.add(box(0.115, 0.022, 0.13, dirtyWater, 0.075, H + 0.002, towCz - 0.02, 0.006));
+    // Twin subtle tank lifting handles recessed flush on top
+    for (const tx of [-0.075, 0.075]) g.add(box(0.06, 0.008, 0.012, silver, tx, H + 0.012, towCz + 0.05));
+
+    // 2. Central removable ribbed Auto-Empty Dust Bag front cover panel (y = 0.19 .. 0.48 m)
+    const fz = towCz + towD / 2;
+    g.add(box(w - 0.044, 0.275, 0.014, ribbedFace, 0, 0.345, fz + 0.003, 0.010));
+    // Fine modern architectural vertical ribs across the dust-bag door
+    for (let i = -7; i <= 7; i++) {
+      g.add(box(0.005, 0.23, 0.006, matteBlk, i * 0.018, 0.345, fz + 0.010));
+    }
+    // Glowing minimalist smart status LED bar centered above the dust-bag cover
+    const stLed = box(0.075, 0.006, 0.006, ledWhite, 0, 0.512, fz + 0.005);
+    stLed.userData.noShadow = true; g.add(stLed);
+
+    // 3. Lower arched self-washing docking garage cavity (y = 0 .. 0.145 m) + front washboard ramp
+    g.add(box(w - 0.036, 0.135, 0.045, darkTrim, 0, 0.072, fz - 0.012, 0.012));
+    // Extended detachable ramp baseplate (runs from tower front out to z = +d/2 = +0.23 m)
+    const rampD = d - towD + 0.04;
+    g.add(box(w - 0.014, 0.018, rampD, matteBlk, 0, 0.009, fz + (d - towD) / 2 - 0.01, 0.006));
+    // Subtle sloped traction ridges on front entry ramp
+    for (let r = 0; r < 5; r++) {
+      g.add(box(w - 0.06, 0.004, 0.008, ribbedFace, 0, 0.019, d / 2 - 0.018 - r * 0.022));
+    }
+
+    // 4. Docked Circular Flagship LiDAR Robot Vacuum (Ø 33.6 cm x 9.6 cm), parked cleanly inside the charging bay!
+    const robZ = fz + 0.045, robR = 0.166, robH = 0.084;
+    const robBody = new THREE.Mesh(new THREE.CylinderGeometry(robR, robR * 0.98, robH, 36), darkTrim);
+    robBody.position.set(0, 0.022 + robH / 2, robZ); g.add(robBody);
+    // Brushed metallic upper chamfer accent ring
+    const robRing = new THREE.Mesh(new THREE.TorusGeometry(robR - 0.010, 0.004, 10, 40), silver);
+    robRing.rotation.x = Math.PI / 2; robRing.position.set(0, 0.022 + robH, robZ); g.add(robRing);
+    // Signature raised circular LiDAR navigation turret on top of the robot
+    const lidar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.024, 24), matteBlk);
+    lidar.position.set(0, 0.022 + robH + 0.012, robZ - 0.015); g.add(lidar);
+    const lidarCap = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.004, 24), silver);
+    lidarCap.position.set(0, 0.022 + robH + 0.024, robZ - 0.015); g.add(lidarCap);
+    // Glowing power/charging button LED + front AI obstacle-avoidance sensor visor
+    const pwrLed = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.003, 14), ledBlue);
+    pwrLed.position.set(0, 0.022 + robH + 0.002, robZ + 0.088); pwrLed.userData.noShadow = true; g.add(pwrLed);
+    g.add(box(0.072, 0.026, 0.010, silver, 0, 0.062, robZ + robR - 0.003, 0.004));
+
+    return g;
+  },
   'entry-mat'(p) {
     const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
     const m = box(w, h, d, new THREE.MeshStandardMaterial({ color: 0xb89979, roughness: 0.98 }), 0, h / 2, 0, 0.005);

@@ -435,54 +435,95 @@ for k, nwalls in SCONCE_ROOMS.items():
             fs.append((math.hypot(x1 - x0, y1 - y0), x0, y0, x1, y1, nx, ny))
     for L, x0, y0, x1, y1, nx, ny in sorted(fs, reverse=True)[:nwalls]:
       for t_ in ((0.5,) if L < 0.9 else (0.3, 0.7)):
-        sconces.append([round(x0 + (x1 - x0) * t_ + nx * 0.004, 3), round(y0 + (y1 - y0) * t_ + ny * 0.004, 3), round(nx, 3), round(ny, 3)])
+        sx_ = round(x0 + (x1 - x0) * t_ + nx * 0.004, 3)
+        sy_ = round(y0 + (y1 - y0) * t_ + ny * 0.004, 3)
+        # Relocate the 2 Hallway 11 east-wall sconces from the north coat-closet alcove (y 7.2..7.9)
+        # to the south entrance alcove above the relocated hallway radiator (y 4.24 & 4.78)
+        if k == 11 and sx_ > 8.8 and sy_ > 6.8:
+            continue
+        sconces.append([sx_, sy_, round(nx, 3), round(ny, 3)])
+sconces.extend([
+    [8.869, 4.24, -1.0, 0.0],
+    [8.869, 4.78, -1.0, 0.0],
+])
 
-# Curated accessible electrical outlet plan across EVERY room (clear of heavy furniture, placed at realistic heights):
+# Master Bedroom bedside master light switches (both sides of the bed, mounted flush on the headboard slats at h = 0.74 m!)
+switches.extend([
+    [5.80, 16.599, 0.0, -1.0, 0.74, 'master'],
+    [7.76, 16.599, 0.0, -1.0, 0.74, 'master'],
+])
+
+# Comprehensive accessible electrical outlet plan across EVERY room (beside couches, beds, desks, tables, lounges, consoles & work zones):
 # [x, y, nx, ny, height_m]
 sockets = [
-    # Living Room (Room 1): TV wall, beside credenza (solid wall — never in doorway!), beside BOTH sofa ends, east dining corner, and high AC outlet
-    [6.49, 9.455, 0, 1, 0.42],
-    [9.95, 9.455, 0, 1, 0.35],
-    [5.18, 12.885, 0, -1, 0.45],
+    # Living Room (Room 1): beside sofa chaise & armrest, north wall, dining table height + low corner, TV console, credenza sides, and high AC outlet
+    [5.352, 11.15, 1, 0, 0.45],
     [7.95, 12.885, 0, -1, 0.45],
-    [10.595, 10.65, -1, 0, 0.35],
+    [8.12, 12.885, 0, -1, 0.45],
+    [9.45, 12.885, 0, -1, 0.35],
+    [10.598, 12.58, -1, 0, 0.35],
+    [10.598, 11.75, -1, 0, 0.88],
+    [10.598, 10.65, -1, 0, 0.35],
+    [9.95, 9.455, 0, 1, 0.35],
+    [8.60, 9.455, 0, 1, 0.35],
+    [6.49, 9.455, 0, 1, 0.42],
     [5.42, 12.885, 0, -1, 2.34],
-    # Kitchen (Room 5): counter backsplash outlets (espresso & prep zones) + south wall table-height outlet
+    # Kitchen (Room 5): full backsplash appliance outlets (north & west counters) + BOTH sides of the fold-down breakfast table!
     [4.95, 9.244, 0, -1, 1.12],
-    [5.48, 9.244, 0, -1, 1.12],
+    [5.52, 9.244, 0, -1, 1.12],
+    [6.08, 9.244, 0, -1, 1.12],
     [3.762, 7.18, 1, 0, 1.12],
-    [6.78, 6.854, 0, 1, 0.84],
-    # Storage / Pantry Room (Room 8): charging dock outlet for cordless stick vacuum
+    [5.12, 6.854, 0, 1, 0.88],
+    [6.74, 6.854, 0, 1, 0.88],
+    # Storage / Pantry Room (Room 8): cordless stick vacuum charging dock + utility outlet
     [10.602, 8.50, -1, 0, 1.10],
-    # Master Bedroom (Room 2): left bedside, right bedside (accessible with nightstand removed), above enlarged TV console & behind TV
-    [5.68, 16.642, 0, -1, 0.68],
-    [7.75, 16.642, 0, -1, 0.68],
-    [6.15, 13.068, 0, 1, 0.86],
+    # Master Bedroom (Room 2): flush on wood slats BOTH sides of bed (under master switches + low under-nightstand), BOTH ends of TV dresser + behind TV, and west wall
+    [5.80, 16.599, 0, -1, 0.62],
+    [5.68, 16.599, 0, -1, 0.18],
+    [7.76, 16.599, 0, -1, 0.62],
+    [7.90, 16.599, 0, -1, 0.62],
+    [7.84, 16.599, 0, -1, 0.30],
+    [6.05, 13.068, 0, 1, 0.86],
+    [7.38, 13.068, 0, 1, 0.86],
     [6.72, 13.068, 0, 1, 1.44],
-    # My Office (Room 3): desk power, server rack power, storage wall, and high AC outlet
-    [5.05, 6.614, 0, -1, 0.62],
-    [6.45, 6.614, 0, -1, 0.35],
-    [4.25, 3.646, 0, 1, 0.35],
+    [5.58, 13.068, 0, 1, 0.35],
+    [5.468, 15.55, 1, 0, 0.35],
+    # My Office (Room 3): desk power bank (under & desktop-height), server rack UPS, both ends of south storage wall, east wall, west corner, and high AC
+    [4.65, 6.614, 0, -1, 0.35],
+    [5.35, 6.614, 0, -1, 0.35],
+    [5.85, 6.614, 0, -1, 0.88],
+    [6.42, 6.614, 0, -1, 0.35],
+    [4.18, 3.646, 0, 1, 0.35],
+    [6.55, 3.646, 0, 1, 0.35],
+    [7.104, 5.15, -1, 0, 0.35],
+    [3.590, 6.32, 1, 0, 0.35],
     [4.04, 6.614, 0, -1, 2.34],
-    # Fiancée's Office (Room 4): above & below laptop desk, beside blue sofa/side table, beside mirror console, and high AC outlet
-    [4.45, 0.495, 0, 1, 0.88],
-    [5.20, 0.495, 0, 1, 0.35],
-    [4.25, 3.435, 0, -1, 0.45],
-    [6.30, 3.435, 0, -1, 0.35],
-    [7.105, 2.55, -1, 0, 0.35],
+    # Fiancée's Office (Room 4): above & below laptop desk, BOTH sides of blue sofa, vanity/mirror console + arc lamp corner, and high AC
+    [4.22, 0.495, 0, 1, 0.88],
+    [5.25, 0.495, 0, 1, 0.88],
+    [4.72, 0.495, 0, 1, 0.35],
+    [4.22, 3.435, 0, -1, 0.45],
+    [6.25, 3.435, 0, -1, 0.45],
+    [7.105, 2.48, -1, 0, 0.45],
+    [7.105, 0.85, -1, 0, 0.35],
     [3.72, 3.435, 0, -1, 2.34],
-    # Large Bathroom (Room 6) & Small Bathroom (Room 7): splash-proof IP44 outlets beside vanity mirrors
+    # Large Bathroom (Room 6) & Small Bathroom (Room 7): splash-proof IP44 outlets flanking vanity mirrors
     [8.906, 15.05, 1, 0, 1.15],
+    [8.906, 15.98, 1, 0, 1.15],
     [8.890, 2.12, -1, 0, 1.18],
-    # Hallway (Room 11), Cat Station (Room 9 & west hall) & Laundry Niche (Room 12)
+    # Hallway (Room 11), Cat Station (Room 9 & west hall), Robot Vacuum Dock (relocated side outlet) & Laundry Niche (Room 12)
     [7.316, 4.60, 1, 0, 0.35],
+    [7.316, 6.45, 1, 0, 0.35],
     [7.316, 7.15, 1, 0, 0.35],
-    [8.868, 3.95, -1, 0, 0.35],
+    [8.45, 3.646, 0, 1, 0.35],
     [8.868, 3.12, -1, 0, 0.35],
     [10.12, 13.724, 0, -1, 1.15],
-    # Enclosed Balconies (Rooms 13 & 14): accessible power outlets on both balconies
-    [5.054, 9.85, -1, 0, 0.40],
-    [3.290, 3.35, -1, 0, 0.40],
+    # Enclosed Balconies (Rooms 13 & 14): accessible power outlets next to EVERY balcony lounge seating area!
+    [5.054, 9.85, -1, 0, 0.45],
+    [5.054, 12.25, -1, 0, 0.45],
+    [3.290, 1.35, -1, 0, 0.45],
+    [3.290, 3.35, -1, 0, 0.45],
+    [3.290, 5.80, -1, 0, 0.45],
 ]
 buf = io.BytesIO()
 Image.fromarray(rgba, 'RGBA').save(buf, 'PNG', optimize=True)

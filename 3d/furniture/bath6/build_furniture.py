@@ -161,6 +161,45 @@ const PARAMETRIC = {{
     box(g, 0.342, 0.014, 0.028, black, 0, 1.04, 0.072);
     return g;
   }},
+  'laundry-supply-cabinet'(p) {{                      // Compact modern bathroom cabinet beside WC for washing machine consumables (detergent, softener, pods)
+    const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
+    const legH = 0.08, topT = 0.024, bodyH = h - legH - topT;
+    const lowerH = bodyH * 0.50, cubbyH = bodyH - lowerH;
+    const cashFlute = std('#d5c5b7', 0.68, 0.02), darkIn = std('#24262b', 0.72, 0.06);
+    const detBlue = std('#3b78a8', 0.32, 0.08), detWhite = std('#f2f0ec', 0.30, 0.06), detMint = std('#78a89c', 0.35, 0.06);
+    const jarGlass = new THREE.MeshPhysicalMaterial({{ color: 0xf4f8fa, roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.56 }});
+    // 4 slim matte-black metal legs (keeps floor dry & easy to mop — no carpets!)
+    for (const sx of [-w / 2 + 0.045, w / 2 - 0.045]) for (const sz of [0.045, d - 0.045])
+      add(g, new THREE.CylinderGeometry(0.011, 0.009, legH, 12), black, sx, legH / 2, sz);
+    // lower closed drawer/door compartment (bulk detergent & cleaning supplies)
+    const lCy = legH + lowerH / 2;
+    box(g, w, lowerH, d - 0.012, cash, 0, lCy, (d - 0.012) / 2);
+    const flutes = 12, fw = (w - 0.04) / flutes;
+    for (let i = 0; i < flutes; i++)
+      box(g, fw * 0.54, lowerH - 0.036, 0.006, cashFlute, -(w - 0.04) / 2 + (i + 0.5) * fw, lCy, d - 0.004);
+    box(g, 0.14, 0.010, 0.014, black, 0, legH + lowerH - 0.028, d + 0.006);
+    // upper open washable-consumables cubby (liquid detergent jug, fabric softener, pods canister, scoop box)
+    const cY0 = legH + lowerH, cCy = cY0 + cubbyH / 2;
+    box(g, w, cubbyH, 0.012, darkIn, 0, cCy, 0.006);
+    for (const sx of [-w / 2 + 0.010, w / 2 - 0.010]) box(g, 0.020, cubbyH, d - 0.006, cash, sx, cCy, (d - 0.006) / 2);
+    // liquid detergent jug (left)
+    add(g, new RoundedBoxGeometry(0.11, 0.21, 0.085, 3, 0.018), detWhite, -0.17, cY0 + 0.11, d * 0.54);
+    add(g, new THREE.CylinderGeometry(0.020, 0.022, 0.036, 14), detBlue, -0.17, cY0 + 0.23, d * 0.54);
+    box(g, 0.075, 0.075, 0.004, detBlue, -0.17, cY0 + 0.11, d * 0.54 + 0.043);
+    // fabric softener bottle (center-left)
+    add(g, new RoundedBoxGeometry(0.085, 0.19, 0.070, 3, 0.016), detMint, -0.04, cY0 + 0.10, d * 0.54);
+    add(g, new THREE.CylinderGeometry(0.016, 0.018, 0.030, 12), detWhite, -0.04, cY0 + 0.21, d * 0.54);
+    // clear laundry-pods canister (center-right)
+    add(g, new THREE.CylinderGeometry(0.052, 0.052, 0.14, 18), jarGlass, 0.08, cY0 + 0.075, d * 0.54);
+    add(g, new THREE.CylinderGeometry(0.044, 0.044, 0.085, 14), std('#589cc4', 0.5), 0.08, cY0 + 0.052, d * 0.54);
+    add(g, new THREE.CylinderGeometry(0.054, 0.054, 0.016, 18), black, 0.08, cY0 + 0.15, d * 0.54);
+    // stain-remover / dryer sheets box (right)
+    add(g, new RoundedBoxGeometry(0.085, 0.13, 0.095, 2, 0.008), cashFlute, 0.19, cY0 + 0.07, d * 0.54);
+    // matching black veined marble top slab + neat minimalist matte-black organizer tray
+    box(g, w + 0.012, topT, d + 0.012, blackMarble, 0, h - topT / 2, d / 2);
+    add(g, new RoundedBoxGeometry(0.24, 0.032, 0.15, 2, 0.006), black, 0, h + 0.016, d * 0.52);
+    return g;
+  }},
   'bath-mat'(p) {{                                    // plush cream bath mat with crisp double black rectangular border (Photo 4!)
     const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
     const c = document.createElement('canvas'); c.width = 256; c.height = 384;
