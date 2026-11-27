@@ -48,14 +48,14 @@
     },
     {
       "id": "rad-kitchen",
-      "product": "Calorifer modern panou plat 90x60 cm, robineți negri, conectat ascuns la centrală (Bucătărie)",
-      "kind": "radiator-flat",
+      "product": "Calorifer vertical slim design cașmir/alb 44x160 cm, robineți negri, relocat pe stânga peretelui sudic pentru a face loc mesei pliabile (Bucătărie)",
+      "kind": "radiator-vertical",
       "room": 5,
-      "x": 5.65,
-      "y": 6.90,
+      "x": 4.72,
+      "y": 6.855,
       "rot_deg": 180,
-      "dims_mm": { "w": 900, "d": 100, "h": 600 },
-      "route": [[4.10, 8.94], [4.10, 7.02], [5.65, 7.02]]
+      "dims_mm": { "w": 440, "d": 95, "h": 1600 },
+      "route": [[4.10, 8.94], [4.10, 7.02], [4.72, 7.02]]
     },
     {
       "id": "rad-bath6-feed",
@@ -89,6 +89,39 @@
       "rot_deg": 270,
       "dims_mm": { "w": 440, "d": 95, "h": 1600 },
       "route": [[4.10, 8.94], [4.10, 9.10], [8.15, 9.10], [8.15, 7.45], [8.74, 7.45]]
+    },
+    {
+      "id": "ac-living",
+      "product": "Unitate interioară aer condiționat split Inverter alb mat 12000 BTU, montată sus colț canapea lângă balcon (Living)",
+      "kind": "ac-unit",
+      "room": 1,
+      "x": 5.88,
+      "y": 12.885,
+      "rot_deg": 0,
+      "lift": 2.26,
+      "dims_mm": { "w": 860, "d": 215, "h": 295 }
+    },
+    {
+      "id": "ac-office3",
+      "product": "Unitate interioară aer condiționat split Inverter alb mat 9000 BTU, montată sus colț lângă balcon (Birou 3)",
+      "kind": "ac-unit",
+      "room": 3,
+      "x": 4.48,
+      "y": 6.614,
+      "rot_deg": 0,
+      "lift": 2.26,
+      "dims_mm": { "w": 820, "d": 210, "h": 290 }
+    },
+    {
+      "id": "ac-office4",
+      "product": "Unitate interioară aer condiționat split Inverter alb mat 9000 BTU, montată sus colț canapea lângă balcon (Birou 4)",
+      "kind": "ac-unit",
+      "room": 4,
+      "x": 4.36,
+      "y": 3.434,
+      "rot_deg": 0,
+      "lift": 2.26,
+      "dims_mm": { "w": 820, "d": 210, "h": 290 }
     }
   ]
 }

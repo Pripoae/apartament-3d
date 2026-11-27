@@ -33,18 +33,18 @@
     },
     {
       "id": "b2-tv-console",
-      "product": "Consolă TV suspendată plutitoare 140 cm, cașmir mat cu blat stejar afumat, în fața patului (desenată din cod)",
+      "product": "Comodă media mare cu 4 sertare și 2 nișe deschise pentru încărcătoare, 165×44×72 cm, cașmir mat cu blat stejar afumat, în fața patului (desenată din cod)",
       "kind": "bedroom-console",
       "room": 2,
       "x": 6.72,
-      "y": 13.24,
+      "y": 13.29,
       "rot_deg": 180,
-      "placement": "against the south wall directly in front of the bed, floating 22 cm above floor (robot vacuum clearance), clear of the bedroom door swing",
-      "dims_mm": { "w": 1400, "d": 340, "h": 280 }
+      "placement": "against the south wall directly in front of the bed, larger practical storage dresser/console (165x44x72 cm) with open charger cubbies and 4 deep drawers, clear of the bedroom door swing",
+      "dims_mm": { "w": 1650, "d": 440, "h": 720 }
     },
     {
       "id": "b2-tv",
-      "product": "Televizor OLED 55\" montat pe perete în fața patului, 124x71 cm (desenat din cod)",
+      "product": "Televizor OLED 55\" montat mai sus pe perete în fața patului (centru 148 cm), 124×71 cm (desenat din cod)",
       "kind": "bedroom-tv",
       "room": 2,
       "x": 6.72,
@@ -58,16 +58,6 @@
       "kind": "nightstand-lamp",
       "room": 2,
       "x": 5.68,
-      "y": 16.40,
-      "rot_deg": 0,
-      "dims_mm": { "w": 400, "d": 380, "h": 520 }
-    },
-    {
-      "id": "nightstand-right",
-      "product": "Noptieră nuc închis (#582818) riflat cu veioză ceramică & abajur in (desenată din cod)",
-      "kind": "nightstand-lamp",
-      "room": 2,
-      "x": 7.83,
       "y": 16.40,
       "rot_deg": 0,
       "dims_mm": { "w": 400, "d": 380, "h": 520 }

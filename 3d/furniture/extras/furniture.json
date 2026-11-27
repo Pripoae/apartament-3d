@@ -33,58 +33,19 @@
       }
     },
     {
-      "id": "x-washer",
-      "product": "UDDARP Maşină de spălat, IKEA 500, 8 kg",
-      "item_no": "705.254.67",
-      "url": "https://www.ikea.com/ro/ro/p/uddarp-masina-de-spalat-ikea-500-70525467/",
-      "price_lei": 2999,
-      "model": "70525467-mini.glb",
-      "x": 9.777,
+      "id": "x-washtower",
+      "product": "LG WashTower WT1210BBF (W4WR70X6Y) — Turn spălare + uscare integrat monobloc 60×66×165.5 cm, panou central tactil unificat (încape exact în nișa structurală de 66.5 cm fără modificări)",
+      "item_no": "WT1210BBF",
+      "kind": "washtower",
+      "x": 9.775,
       "y": 13.396,
       "rot_deg": 270,
-      "placement": "laundry niche east of Oficiu 12, as deep as a 60 cm machine goes: back 2 cm off the step at x 10.116 (east of it the niche is only 0.549 m wide), 3 cm clear of the side walls (y 13.064 / 13.728); door faces west, towards Oficiu and the bedroom-2 door",
+      "placement": "fits cleanly inside the existing 66.5 cm structural laundry niche (y 13.064..13.728, 3.2 cm clear on both walls, back 1 cm clear of the x 10.116 structural step with rear recess behind for hoses & outlet; zero structural walls touched)",
       "dims_mm": {
-        "w": 595,
-        "d": 628,
-        "h": 855
+        "w": 600,
+        "d": 660,
+        "h": 1655
       }
-    },
-    {
-      "id": "x-stack-kit",
-      "product": "TYKARP Set stivuire mașină spălat/uscător (desenat din cod: modelul IKEA arată piesele desfăcute)",
-      "item_no": "606.014.66",
-      "url": "https://www.ikea.com/ro/ro/p/tykarp-set-stivuire-masina-spalat-uscator-60601466/",
-      "kind": "stack_kit",
-      "parent": "x-washer",
-      "local": [
-        0,
-        0.844,
-        -0.02
-      ],
-      "rot_deg": 0,
-      "dims_mm": {
-        "w": 596,
-        "d": 590,
-        "h": 60
-      }
-    },
-    {
-      "id": "x-dryer",
-      "product": "Uscător de rufe 60 cm (desenat din cod: IKEA România nu vinde uscătoare)",
-      "kind": "dryer",
-      "parent": "x-washer",
-      "local": [
-        0,
-        0.904,
-        -0.015
-      ],
-      "rot_deg": 0,
-      "dims_mm": {
-        "w": 596,
-        "d": 600,
-        "h": 845
-      },
-      "placement": "on the stacking kit, cabinet front flush with the washer's (washer front 0.285 m ahead of its centre, probed by raycast); top at 1.75 m, under the wall light at 1.95 m"
     },
     {
       "id": "x-shoe-cabinet",
@@ -174,6 +135,62 @@
         "w": 340,
         "d": 90,
         "h": 640
+      }
+    },
+    {
+      "id": "x-pantry",
+      "product": "Cămară / Debara organizată complet (Room 8): rafturi L din podea până în tavan pline cu borcane, conserve & coșuri, aspirator vertical cordless pe dock de încărcare & suport mătură/mop (desenată din cod)",
+      "kind": "pantry-room",
+      "x": 9.87,
+      "y": 8.743,
+      "rot_deg": 0,
+      "placement": "inside Room 8 storage/pantry (x 9.133..10.607, y 8.237..9.249): L-shaped shelving on east & north walls + wall-mounted cordless stick vacuum dock & broom rack on south wall",
+      "dims_mm": {
+        "w": 1460,
+        "d": 1000,
+        "h": 2520
+      }
+    },
+    {
+      "id": "x-cat-litter",
+      "product": "Litieră automată autocurățare pisici (tip Litter-Robot 4 / Petkit PuraMax) cu covoraș captare nisip, integrată în baza nișei din hol lângă baia mică (desenată din cod)",
+      "kind": "cat-litter-auto",
+      "x": 8.60,
+      "y": 3.01,
+      "rot_deg": 270,
+      "placement": "centered inside the bottom open alcove of the full-height Room 9 hallway cubby outside Small Bath 7 (x 8.353..8.873, y 2.572..3.439), facing west",
+      "dims_mm": {
+        "w": 520,
+        "d": 540,
+        "h": 620
+      }
+    },
+    {
+      "id": "x-cubby-tower",
+      "product": "Corp pe comandă în nișa holului peste litieră (86×50×266 cm): nișă inferioară LED pentru litieră, pantofar riflat 3 compartimente la mijloc & dulap superior închis cu uși și încuietoare pentru detergenți/substanțe curățenie (desenat din cod)",
+      "kind": "cubby-shoe-chem-tower",
+      "x": 8.62,
+      "y": 3.006,
+      "rot_deg": 270,
+      "placement": "built flush floor-to-ceiling inside the freed Room 9 hallway cubby (x 8.353..8.873, y 2.572..3.439) right above the automatic litter box: middle shoe cabinet (pantofar) + upper closed chemical/washing supply cabinet",
+      "dims_mm": {
+        "w": 860,
+        "d": 500,
+        "h": 2660
+      }
+    },
+    {
+      "id": "x-cat-feeder",
+      "product": "Stație hrănire pisici: dispenser automat hrană uscată + fântână apă filtrată pe covoraș siliconic (desenată din cod)",
+      "kind": "cat-feeding-station",
+      "x": 7.47,
+      "y": 7.15,
+      "rot_deg": 90,
+      "placement": "tucked neatly along the free west hallway wall beside the kitchen (x 7.312, y 6.84..7.46), separated from the litter box and leaving all existing hallway furniture untouched",
+      "dims_mm": {
+        "w": 620,
+        "d": 300,
+        "h": 340
       }
     }
   ]

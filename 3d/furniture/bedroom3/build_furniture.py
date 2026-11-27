@@ -284,6 +284,105 @@ const PARAMETRIC = {{
     add(g, new RoundedBoxGeometry(w, h, d, 2, 0.005), new THREE.MeshStandardMaterial({{ map: tx, roughness: 0.96 }}), 0, h / 2, 0);
     return g;
   }},
+  'airsoft-rack'(p) {{                                // Illuminated tactical matte-black steel pegboard & smoked-oak framed wall gun rack with detailed airsoft replicas above monitor!
+    const w = p.dims_mm.w / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
+    const y0 = 1.38, cy = y0 + h / 2;                 // bottom 1.38 m (16 cm above monitor!), top 2.16 m (10 cm below AC!)
+    const frameWood = std('#786455', 0.52, 0.05);
+    const pegBlack = std('#1a1c20', 0.44, 0.58);
+    const gunBlack = std('#16181c', 0.34, 0.68);
+    const gunMetal = std('#32363f', 0.32, 0.78);
+    const fdeTan = std('#8c785c', 0.58, 0.08);        // Flat Dark Earth tactical polymer accent
+    const ledHalo = new THREE.MeshBasicMaterial({{ color: 0xffb86b, toneMapped: false }});
+    const redDot = new THREE.MeshBasicMaterial({{ color: 0xff3b30, toneMapped: false }});
+
+    // 1. Tactical pegboard canvas texture (perforated matte-black steel grid)
+    const pegTex = (() => {{
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1b1d22'; ctx.fillRect(0, 0, 512, 256);
+      ctx.fillStyle = '#0c0d10';
+      for (let py = 10; py < 256; py += 16) for (let px = 10; px < 512; px += 16) {{
+        ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill();
+      }}
+      const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({{ map: tx, roughness: 0.45, metalness: 0.55 }});
+    }})();
+
+    // Recessed warm amber perimeter LED backlight + matte-black steel pegboard + slim smoked-oak border frame
+    const halo = box(g, w + 0.024, h + 0.024, 0.006, ledHalo, 0, cy, 0.005); halo.castShadow = false;
+    box(g, w - 0.036, h - 0.036, 0.018, pegTex, 0, cy, 0.020);
+    // smoked-oak perimeter frame rails
+    for (const sy of [y0 + 0.012, y0 + h - 0.012]) box(g, w, 0.024, 0.034, frameWood, 0, sy, 0.022);
+    for (const sx of [-w / 2 + 0.012, w / 2 - 0.012]) box(g, 0.024, h, 0.034, frameWood, sx, cy, 0.022);
+    // bottom slim tactical gear shelf (holds speedloader, BB bottle & gloves!)
+    box(g, w - 0.08, 0.016, 0.095, pegBlack, 0, y0 + 0.055, 0.068);
+
+    // Helper: twin horizontal steel rifle J-hooks
+    const hooks = (hx1, hx2, hy) => {{
+      for (const hx of [hx1, hx2]) {{
+        box(g, 0.014, 0.026, 0.062, gunMetal, hx, hy, 0.056);
+        box(g, 0.014, 0.028, 0.010, gunMetal, hx, hy + 0.012, 0.084);
+      }}
+    }};
+
+    // 2. REPLICA 1 (TOP ROW, y = y0 + 0.57 m): Tactical M4 / MK18 Carbine Airsoft Rifle (~0.90 m long, facing right +x!)
+    const r1 = new THREE.Group(); r1.position.set(-0.04, y0 + 0.57, 0.064);
+    hooks(-0.28, 0.16, y0 + 0.545);
+    // collapsible tactical buttstock + buffer tube (left, -x)
+    box(r1, 0.17, 0.032, 0.032, gunMetal, -0.31, 0.010, 0);
+    box(r1, 0.12, 0.115, 0.038, gunBlack, -0.37, -0.018, 0);
+    // upper & lower receiver + top Picatinny rail
+    box(r1, 0.21, 0.072, 0.038, gunBlack, -0.12, 0.004, 0);
+    box(r1, 0.48, 0.012, 0.026, gunMetal, 0.01, 0.044, 0);
+    // M-LOK ventilated tactical handguard + inner barrel + matte-black mock suppressor (right, +x)
+    box(r1, 0.27, 0.052, 0.040, fdeTan, 0.12, 0.010, 0);
+    add(r1, new THREE.CylinderGeometry(0.010, 0.010, 0.12, 12).rotateZ(Math.PI / 2), gunMetal, 0.29, 0.012, 0);
+    add(r1, new THREE.CylinderGeometry(0.019, 0.019, 0.16, 16).rotateZ(Math.PI / 2), gunBlack, 0.40, 0.012, 0);
+    // holographic red-dot optic + lens glint on top rail
+    box(r1, 0.085, 0.052, 0.036, gunBlack, -0.10, 0.074, 0);
+    const rd1 = box(r1, 0.008, 0.012, 0.012, redDot, -0.058, 0.076, 0); rd1.castShadow = false;
+    // angled pistol grip + curved PMAG magazine + vertical foregrip
+    const grip1 = box(r1, 0.034, 0.105, 0.030, gunBlack, -0.19, -0.070, 0); grip1.rotation.z = -0.32;
+    const mag1 = box(r1, 0.056, 0.145, 0.026, fdeTan, -0.06, -0.090, 0); mag1.rotation.z = 0.16;
+    box(r1, 0.026, 0.085, 0.026, gunBlack, 0.14, -0.052, 0);
+    g.add(r1);
+
+    // 3. REPLICA 2 (MIDDLE-LEFT, y = y0 + 0.30 m): Compact CQB SMG / Tactical Carbine (~0.64 m long, matte black + gunmetal)
+    const r2 = new THREE.Group(); r2.position.set(-0.24, y0 + 0.30, 0.064);
+    hooks(-0.42, -0.06, y0 + 0.275);
+    // folding skeleton PDW stock
+    box(r2, 0.16, 0.014, 0.022, gunMetal, -0.24, 0.016, 0);
+    box(r2, 0.16, 0.014, 0.022, gunMetal, -0.24, -0.026, 0);
+    box(r2, 0.022, 0.095, 0.032, gunBlack, -0.32, -0.010, 0);
+    // compact receiver + handguard + compact flash hider
+    box(r2, 0.24, 0.064, 0.036, gunBlack, -0.04, 0.004, 0);
+    box(r2, 0.16, 0.048, 0.036, gunMetal, 0.15, 0.008, 0);
+    add(r2, new THREE.CylinderGeometry(0.012, 0.012, 0.075, 12).rotateZ(Math.PI / 2), gunBlack, 0.265, 0.010, 0);
+    // micro red-dot sight + slim curved SMG magazine + grip
+    box(r2, 0.052, 0.038, 0.028, gunBlack, -0.03, 0.056, 0);
+    const grip2 = box(r2, 0.030, 0.095, 0.028, gunBlack, -0.12, -0.062, 0); grip2.rotation.z = -0.28;
+    const mag2 = box(r2, 0.032, 0.155, 0.024, gunBlack, 0.02, -0.092, 0); mag2.rotation.z = 0.24;
+    g.add(r2);
+
+    // 4. REPLICA 3 (MIDDLE-RIGHT, x = +0.34, y = y0 + 0.32 m): Tactical Two-Tone Airsoft Sidearm Pistol + 3 Spare Magazines!
+    const pis = new THREE.Group(); pis.position.set(0.32, y0 + 0.33, 0.062); pis.rotation.z = 0.12;
+    hooks(0.26, 0.38, y0 + 0.28);
+    box(pis, 0.185, 0.034, 0.028, gunMetal, 0.02, 0.022, 0);            // machined metal slide
+    box(pis, 0.175, 0.020, 0.026, fdeTan, 0.015, -0.004, 0);           // FDE polymer lower frame
+    const pg = box(pis, 0.042, 0.105, 0.026, fdeTan, -0.045, -0.056, 0); pg.rotation.z = -0.26;
+    g.add(pis);
+
+    // 3 spare curved rifle magazines mounted neatly vertically on right side + BB bottle & speedloader on lower tray
+    for (let m = 0; m < 3; m++)
+      box(g, 0.042, 0.145, 0.022, m === 1 ? fdeTan : gunBlack, 0.50 + m * 0.065, y0 + 0.31, 0.052);
+    // BB bottle + tactical speedloader resting on the lower pegboard gear tray
+    add(g, new THREE.CylinderGeometry(0.032, 0.032, 0.12, 14), std('#e6e2da', 0.45), -0.48, y0 + 0.125, 0.072);
+    add(g, new THREE.CylinderGeometry(0.018, 0.020, 0.026, 12), gunBlack, -0.48, y0 + 0.195, 0.072);
+    box(g, 0.095, 0.052, 0.042, gunBlack, -0.32, y0 + 0.090, 0.072);
+    box(g, 0.13, 0.034, 0.055, fdeTan, 0.46, y0 + 0.080, 0.072);
+
+    return g;
+  }},
 }};
 
 const furniture = new THREE.Group(); furniture.name = 'furniture-bedroom3';

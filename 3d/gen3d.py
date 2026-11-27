@@ -304,13 +304,38 @@ d_slat = np.where(deck_tile, yy % 6 == 0, xx % 6 == 0)
 d_tone = rng.uniform(-8, 8, size=(Hpx // 30 + 2, Wpx // 30 + 2))[yy // 30, xx // 30]
 stone = np.stack([176 + d_tone, 128 + d_tone * 0.8, 84 + d_tone * 0.6], -1)
 stone[d_slat] = (92, 62, 38)
+# PBR roughness & height maps for floor (herringbone satin oak + glossy travertine tiles + matte grout/joints)
+rough_par = np.clip(112 + (tone * -0.9) + grain * 2.5, 84, 148)
+rough_par[joint] = 228
+height_par = np.clip(210 + grain * 5.0, 175, 240)
+height_par[joint] = 68
+
+tile_grout = (xx % 60 <= 1) | (yy % 60 <= 1)
+rough_tile = np.clip(58 + tile_var * 2.0 + vein * 2.5, 42, 85)
+rough_tile[tile_grout] = 235
+height_tile = np.clip(225 + vein * 1.5, 200, 245)
+height_tile[tile_grout] = 52
+
+rough_stone = np.clip(188 + d_tone * 1.5, 160, 215)
+rough_stone[d_slat] = 242
+height_stone = np.full_like(rough_stone, 220.0)
+height_stone[d_slat] = 45.0
+
 rgb = par
+rough_map = rough_par.copy()
+height_map = height_par.copy()
 for k, kind in KIND.items():
     sel = ((room_map == k) | (nd.binary_dilation(room_map == k, iterations=16) & room_barrier))   # tiles run on under the door threshold
     rgb[sel] = (tile if kind == 'tile' else stone)[sel]
+    rough_map[sel] = (rough_tile if kind == 'tile' else rough_stone)[sel]
+    height_map[sel] = (height_tile if kind == 'tile' else height_stone)[sel]
 rgba = np.zeros((Hpx, Wpx, 4), np.uint8)
 rgba[..., :3] = np.clip(rgb, 0, 255).astype(np.uint8)
 rgba[..., 3] = np.where(inside, 255, 0)
+rbuf = io.BytesIO(); Image.fromarray(np.clip(rough_map, 0, 255).astype(np.uint8), 'L').save(rbuf, 'PNG', optimize=True)
+floor_rough_png = base64.b64encode(rbuf.getvalue()).decode()
+hbuf = io.BytesIO(); Image.fromarray(np.clip(height_map, 0, 255).astype(np.uint8), 'L').save(hbuf, 'PNG', optimize=True)
+floor_bump_png = base64.b64encode(hbuf.getvalue()).decode()
 # ceiling: over all indoor rooms AND enclosed termopan balconies (rooms 1..14)
 ceil = np.where(nd.binary_dilation(np.isin(room_map, list(range(1, 15))), iterations=30) & inside, 255, 0).astype(np.uint8)   # rooms + enclosed balconies + 30 cm into walls
 cbuf = io.BytesIO(); Image.fromarray(ceil, 'L').save(cbuf, 'PNG', optimize=True)
@@ -379,8 +404,15 @@ for e in arcs:
     sides = [{room_at(*(mid + nn * sgn * dd)) for dd in (0.3, 0.45, 0.6)} - {0} for sgn in (1, -1)]
     both = sides[0] | sides[1]
     glazed = 1 if both & {13, 14} else 4 if 5 in both else 5 if 7 in both else 2 if 6 in both else 3 if (not sides[0] or not sides[1]) else 0
-    door_leaves.append([round(c[0], 4), round(c[1], 4), round(float(e.dxf.radius), 4),
-                        round(math.atan2(closed[1] - c[1], closed[0] - c[0]), 4), round(math.atan2(tip[1] - c[1], tip[0] - c[0]), 4), glazed, int(glazed == 3 or 8 in both)])
+    # Remove interior Living Room hall door (Room 1 <-> Hall 11 = open portal passage!)
+    # For Room 8 (Pantry), hinge at south jamb opening flat toward the south hallway wall so NEITHER the Living Room portal NOR the Pantry is blocked!
+    if not (1 in both and 11 in both):
+        if 8 in both:
+            # South jamb of Room 8 opening: (8.873, 8.382), leaf width 0.72 m, closed pointing north (+pi/2), opened flat south (-pi/2 + 0.12)
+            door_leaves.append([8.8728, 8.3815, 0.72, round(math.pi / 2, 4), round(-math.pi / 2 + 0.14, 4), 0, 0])
+        else:
+            door_leaves.append([round(c[0], 4), round(c[1], 4), round(float(e.dxf.radius), 4),
+                                round(math.atan2(closed[1] - c[1], closed[0] - c[0]), 4), round(math.atan2(tip[1] - c[1], tip[0] - c[0]), 4), glazed, int(glazed == 3)])
     u = (closed - c) / np.hypot(*(closed - c))
     side = tip - c - u * np.dot(tip - c, u); side /= np.hypot(*side)      # towards the room the door opens into
     p = closed + u * 0.18                                                  # into the jamb, 18 cm past the opening
@@ -405,23 +437,53 @@ for k, nwalls in SCONCE_ROOMS.items():
       for t_ in ((0.5,) if L < 0.9 else (0.3, 0.7)):
         sconces.append([round(x0 + (x1 - x0) * t_ + nx * 0.004, 3), round(y0 + (y1 - y0) * t_ + ny * 0.004, 3), round(nx, 3), round(ny, 3)])
 
-sockets = []
-for k in BATH:
-    sc = [q for q in sconces if room_at(q[0] + q[2] * 0.1, q[1] + q[3] * 0.1) == k]
-    if sc:
-        x, y, nx, ny = sc[0]
-        tx, ty = -ny, nx                                   # along the wall
-        sockets.append([round(x + tx * 0.45, 3), round(y + ty * 0.45, 3), nx, ny, 1.10])
-by_room = {}
-for x0, y0, x1, y1, nx, ny in segs:
-    L = math.hypot(x1 - x0, y1 - y0)
-    k = room_at((x0 + x1) / 2 + nx * 0.06, (y0 + y1) / 2 + ny * 0.06)
-    if k and k not in (6, 7, 9, 10, 13, 14) and L >= 0.9:
-        by_room.setdefault(k, []).append((L, x0, y0, x1, y1, nx, ny))
-for k, fs in by_room.items():
-    for L, x0, y0, x1, y1, nx, ny in sorted(fs, reverse=True)[:2 if k not in (1, 11) else 3]:
-        x, y = x0 + (x1 - x0) / 3, y0 + (y1 - y0) / 3
-        sockets.append([round(x + nx * 0.004, 3), round(y + ny * 0.004, 3), round(nx, 3), round(ny, 3), 0.30])
+# Curated accessible electrical outlet plan across EVERY room (clear of heavy furniture, placed at realistic heights):
+# [x, y, nx, ny, height_m]
+sockets = [
+    # Living Room (Room 1): TV wall, beside credenza (solid wall — never in doorway!), beside BOTH sofa ends, east dining corner, and high AC outlet
+    [6.49, 9.455, 0, 1, 0.42],
+    [9.95, 9.455, 0, 1, 0.35],
+    [5.18, 12.885, 0, -1, 0.45],
+    [7.95, 12.885, 0, -1, 0.45],
+    [10.595, 10.65, -1, 0, 0.35],
+    [5.42, 12.885, 0, -1, 2.34],
+    # Kitchen (Room 5): counter backsplash outlets (espresso & prep zones) + south wall table-height outlet
+    [4.95, 9.244, 0, -1, 1.12],
+    [5.48, 9.244, 0, -1, 1.12],
+    [3.762, 7.18, 1, 0, 1.12],
+    [6.78, 6.854, 0, 1, 0.84],
+    # Storage / Pantry Room (Room 8): charging dock outlet for cordless stick vacuum
+    [10.602, 8.50, -1, 0, 1.10],
+    # Master Bedroom (Room 2): left bedside, right bedside (accessible with nightstand removed), above enlarged TV console & behind TV
+    [5.68, 16.642, 0, -1, 0.68],
+    [7.75, 16.642, 0, -1, 0.68],
+    [6.15, 13.068, 0, 1, 0.86],
+    [6.72, 13.068, 0, 1, 1.44],
+    # My Office (Room 3): desk power, server rack power, storage wall, and high AC outlet
+    [5.05, 6.614, 0, -1, 0.62],
+    [6.45, 6.614, 0, -1, 0.35],
+    [4.25, 3.646, 0, 1, 0.35],
+    [4.04, 6.614, 0, -1, 2.34],
+    # Fiancée's Office (Room 4): above & below laptop desk, beside blue sofa/side table, beside mirror console, and high AC outlet
+    [4.45, 0.495, 0, 1, 0.88],
+    [5.20, 0.495, 0, 1, 0.35],
+    [4.25, 3.435, 0, -1, 0.45],
+    [6.30, 3.435, 0, -1, 0.35],
+    [7.105, 2.55, -1, 0, 0.35],
+    [3.72, 3.435, 0, -1, 2.34],
+    # Large Bathroom (Room 6) & Small Bathroom (Room 7): splash-proof IP44 outlets beside vanity mirrors
+    [8.906, 15.05, 1, 0, 1.15],
+    [8.890, 2.12, -1, 0, 1.18],
+    # Hallway (Room 11), Cat Station (Room 9 & west hall) & Laundry Niche (Room 12)
+    [7.316, 4.60, 1, 0, 0.35],
+    [7.316, 7.15, 1, 0, 0.35],
+    [8.868, 3.95, -1, 0, 0.35],
+    [8.868, 3.12, -1, 0, 0.35],
+    [10.12, 13.724, 0, -1, 1.15],
+    # Enclosed Balconies (Rooms 13 & 14): accessible power outlets on both balconies
+    [5.054, 9.85, -1, 0, 0.40],
+    [3.290, 3.35, -1, 0, 0.40],
+]
 buf = io.BytesIO()
 Image.fromarray(rgba, 'RGBA').save(buf, 'PNG', optimize=True)
 floor_png = base64.b64encode(buf.getvalue()).decode()
@@ -438,7 +500,7 @@ data = {
     'gaps': gaps,
     'rails': [[[round(x, 4), round(y, 4)] for x, y in p] for p in rails if len(p) >= 2],
     'start': start,
-    'floor': {'png': floor_png, 'x0': X0, 'y0': Y0, 'x1': X1, 'y1': Y1},
+    'floor': {'png': floor_png, 'rough': floor_rough_png, 'bump': floor_bump_png, 'x0': X0, 'y0': Y0, 'x1': X1, 'y1': Y1},
 }
 print(f'sconces {len(sconces)}, lamps {len(lamps)}, switches {len(switches)}, sockets {len(sockets)}')
 print(f'walls {len(walls)} loops, gaps: {sum(g["k"] == "door" for g in gaps)} doors, '
