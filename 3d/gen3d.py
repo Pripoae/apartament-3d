@@ -422,7 +422,8 @@ for e in arcs:
         if not wall_at(*q):
             room = room_at(*(q + side * 0.05))
             if room and room not in (13, 14):
-                switches.append([round(q[0], 3), round(q[1], 3), round(side[0], 3), round(side[1], 3)])
+                sw_room = 8 if 8 in both else (11 if room == 9 else room)
+                switches.append([round(q[0], 3), round(q[1], 3), round(side[0], 3), round(side[1], 3), 1.05, 'switch', sw_room])
             break
 
 # sockets: on the two longest faces of every room, 30 cm above the floor, a third along the face
@@ -441,26 +442,29 @@ for k, nwalls in SCONCE_ROOMS.items():
         # to the south entrance alcove above the relocated hallway radiator (y 4.24 & 4.78)
         if k == 11 and sx_ > 8.8 and sy_ > 6.8:
             continue
-        sconces.append([sx_, sy_, round(nx, 3), round(ny, 3)])
+        sconces.append([sx_, sy_, round(nx, 3), round(ny, 3), 11 if k == 9 else k])
 sconces.extend([
-    [8.869, 4.24, -1.0, 0.0],
-    [8.869, 4.78, -1.0, 0.0],
+    [8.869, 4.24, -1.0, 0.0, 11],
+    [8.869, 4.78, -1.0, 0.0, 11],
 ])
 
-# Master Bedroom bedside master light switches (both sides of the bed, mounted flush on the headboard slats at h = 0.74 m!)
+# Master Bedroom bedside master light switches + North Hallway & Balcony switches (every zone gets a physical wall switch!)
 switches.extend([
-    [5.80, 16.599, 0.0, -1.0, 0.74, 'master'],
-    [7.76, 16.599, 0.0, -1.0, 0.74, 'master'],
+    [5.80, 16.599, 0.0, -1.0, 0.74, 'master', 0],
+    [7.76, 16.599, 0.0, -1.0, 0.74, 'master', 0],
+    [9.56, 13.068, 0.0, 1.0, 1.05, 'switch', 10],   # North Hallway / WashTower switch
+    [5.355, 9.72, 1.0, 0.0, 1.05, 'switch', 13],    # Living Balcony switch (beside balcony door)
+    [3.600, 3.78, 1.0, 0.0, 1.05, 'switch', 14],    # Long Balcony switch (beside office balcony door)
 ])
 
 # Comprehensive accessible electrical outlet plan across EVERY room (beside couches, beds, desks, tables, lounges, consoles & work zones):
 # [x, y, nx, ny, height_m]
 sockets = [
-    # Living Room (Room 1): beside sofa chaise & armrest, north wall, dining table height + low corner, TV console, credenza sides, and high AC outlet
+    # Living Room (Room 1): beside sofa chaise & armrest, north wall (flush on solid wall clear of Master passage!), dining table height + low corner, TV console, credenza sides, and high AC outlet
     [5.352, 11.15, 1, 0, 0.45],
-    [7.95, 12.885, 0, -1, 0.45],
-    [8.12, 12.885, 0, -1, 0.45],
-    [9.45, 12.885, 0, -1, 0.35],
+    [7.95, 12.888, 0, -1, 0.45],
+    [8.12, 12.888, 0, -1, 0.45],
+    [9.68, 12.888, 0, -1, 0.35],
     [10.598, 12.58, -1, 0, 0.35],
     [10.598, 11.75, -1, 0, 0.88],
     [10.598, 10.65, -1, 0, 0.35],
@@ -486,8 +490,8 @@ sockets = [
     [6.05, 13.068, 0, 1, 0.86],
     [7.38, 13.068, 0, 1, 0.86],
     [6.72, 13.068, 0, 1, 1.44],
-    [5.58, 13.068, 0, 1, 0.35],
-    [5.468, 15.55, 1, 0, 0.35],
+    [5.80, 13.068, 0, 1, 0.35],
+    [5.350, 15.55, 1, 0, 0.35],
     # My Office (Room 3): desk power bank (under & desktop-height), server rack UPS, both ends of south storage wall, east wall, west corner, and high AC
     [4.65, 6.614, 0, -1, 0.35],
     [5.35, 6.614, 0, -1, 0.35],
@@ -506,11 +510,11 @@ sockets = [
     [6.25, 3.435, 0, -1, 0.45],
     [7.105, 2.48, -1, 0, 0.45],
     [7.105, 0.85, -1, 0, 0.35],
-    [3.72, 3.435, 0, -1, 2.34],
+    [4.05, 3.435, 0, -1, 2.34],
     # Large Bathroom (Room 6) & Small Bathroom (Room 7): splash-proof IP44 outlets flanking vanity mirrors
     [8.906, 15.05, 1, 0, 1.15],
     [8.906, 15.98, 1, 0, 1.15],
-    [8.890, 2.12, -1, 0, 1.18],
+    [8.890, 2.32, -1, 0, 1.18],
     # Hallway (Room 11), Cat Station (Room 9 & west hall), Robot Vacuum Dock (relocated side outlet) & Laundry Niche (Room 12)
     [7.316, 4.60, 1, 0, 0.35],
     [7.316, 6.45, 1, 0, 0.35],

@@ -121,72 +121,68 @@ const PARAMETRIC = {{
     add(g, new THREE.CylinderGeometry(0.024, 0.026, 0.068, 14), std('#947664', 0.52), 0.14, 1.285, 0.07);
     return g;
   }},
-  'shower-niche'(p) {{                                // SW Alcove (y=0.59..0.85, x=7.32..8.00): concealed matte-black rain shower column + mixer + shelves + linear floor drain
+  'shower-niche'(p) {{                                // SW Alcove: concealed mixer, handheld wand & shelves + ceiling-mounted center rain head at 256 cm!
     const g = new THREE.Group();
-    // Vertical matte-black shower riser + thermostatic mixer bar + compact 20 cm rain shower arm (tucks completely behind y=0.85 glass!)
-    add(g, new THREE.CylinderGeometry(0.012, 0.012, 1.18, 14), black, 0, 1.56, 0.055);
-    box(g, 0.26, 0.042, 0.055, black, 0, 1.04, 0.055);
-    for (const sx of [-0.11, 0.11]) add(g, new THREE.CylinderGeometry(0.02, 0.02, 0.035, 14).rotateZ(Math.PI / 2), black, sx, 1.04, 0.065);
-    box(g, 0.022, 0.022, 0.16, black, 0, 2.13, 0.12);
-    box(g, 0.20, 0.014, 0.19, black, 0, 2.115, 0.155);                          // square rain head cleanly inside the 25 cm alcove!
-    // Slim handheld shower wand & mount
-    add(g, new THREE.CylinderGeometry(0.012, 0.01, 0.20, 12), black, 0.16, 1.38, 0.065);
-    box(g, 0.032, 0.028, 0.045, black, 0.16, 1.32, 0.035);
-    // Two slim matte-black recessed shampoo shelves + soap bottles inside the alcove
+    box(g, 0.26, 0.044, 0.055, black, 0, 1.06, 0.045);
+    for (const sx of [-0.11, 0.11]) add(g, new THREE.CylinderGeometry(0.02, 0.02, 0.035, 14).rotateZ(Math.PI / 2), black, sx, 1.06, 0.058);
+    add(g, new THREE.CylinderGeometry(0.012, 0.01, 0.20, 12), black, 0.16, 1.38, 0.062);
+    box(g, 0.032, 0.028, 0.045, black, 0.16, 1.32, 0.032);
+    add(g, new THREE.CylinderGeometry(0.038, 0.038, 0.014, 18), black, -0.084, 2.692, 0.585);
+    add(g, new THREE.CylinderGeometry(0.011, 0.011, 0.27, 14), black, -0.084, 2.558, 0.585);
+    box(g, 0.28, 0.014, 0.28, black, -0.084, 2.420, 0.585);
+    box(g, 0.22, 0.004, 0.22, chrome, -0.084, 2.411, 0.585);
     for (const sy of [1.18, 1.46]) {{
       box(g, 0.22, 0.014, 0.11, black, -0.20, sy, 0.06);
       add(g, new THREE.CylinderGeometry(0.024, 0.024, 0.12, 12), std(sy > 1.3 ? '#947664' : '#e4d6c8', 0.48), -0.24, sy + 0.068, 0.06);
       add(g, new THREE.CylinderGeometry(0.022, 0.022, 0.10, 12), black, -0.16, sy + 0.058, 0.06);
     }}
-    // Recessed matte-black linear stainless floor drain inside shower floor
     box(g, 0.56, 0.008, 0.065, black, 0, 0.004, 0.16);
     box(g, 0.52, 0.009, 0.022, chrome, 0, 0.005, 0.16);
     return g;
   }},
-  'pivoting-shower-door'(p) {{                        // ANIMATED black-framed pivoting glass panel on South Pillar: t=0 hides SW shower alcove; t=1 swings 90 deg North + unfolds splash wing blocking toilet & sink!
-    const wMain = p.dims_mm.w / 1000;                 // 0.855 m (spans cleanly from South Pillar x=8.18 to West wall x=7.325!)
-    const wWing = p.dims_mm.d / 1000;                 // 0.320 m (splash extension unfolds straight North to y=2.03 when showering!)
-    const H = p.dims_mm.h / 1000;                     // 2.02 m
+  'pivoting-shower-door'(p) {{                        // ANIMATED 2-piece 90° folding square shower enclosure: t=0 folds flat across SW niche; t=1 swings 90° North + unfolds second panel 90° West to seal flush against West wall!
+    const wMain = p.dims_mm.w / 1000;
+    const wWing = p.dims_mm.d / 1000;
+    const H = p.dims_mm.h / 1000;
     const ft = 0.024, fd = 0.022;
     const root = new THREE.Group();
 
-    // Fixed matte-black vertical wall-mount pivot jamb anchored onto the South Pillar face
-    box(root, 0.028, H, 0.032, black, 0.012, H / 2, 0);
+    box(root, 0.030, H, 0.044, black, 0.012, H / 2, 0.014);
     for (const hy of [0.28, H - 0.28]) box(root, 0.048, 0.06, 0.036, black, 0.004, hy, 0);
+    box(root, 0.016, H, 0.026, black, -0.855, H / 2, -0.847);
 
-    // Main pivoting black-framed glass leaf (local -x from 0 to -wMain)
     const mainPivot = new THREE.Group(); root.add(mainPivot);
-    const addFramedLeaf = (parent, len) => {{
-      // Slim matte-black metal perimeter frame (top, bottom, left, right) + subtle modern horizontal muntin bar
-      box(parent, len, ft, fd, black, -len / 2, H - ft / 2, 0);
-      box(parent, len, ft, fd, black, -len / 2, ft / 2, 0);
-      box(parent, ft, H, fd, black, -ft / 2, H / 2, 0);
-      box(parent, ft, H, fd, black, -len + ft / 2, H / 2, 0);
-      box(parent, len - ft * 2, 0.012, fd * 0.8, black, -len / 2, H * 0.52, 0);
+    const addFramedLeaf = (parent, len, depth = fd) => {{
+      box(parent, len, ft, depth, black, -len / 2, H - ft / 2, 0);
+      box(parent, len, ft, depth, black, -len / 2, ft / 2, 0);
+      box(parent, ft, H, depth, black, -ft / 2, H / 2, 0);
+      box(parent, ft, H, depth, black, -len + ft / 2, H / 2, 0);
+      box(parent, len - ft * 2, 0.012, depth * 0.8, black, -len / 2, H * 0.52, 0);
       const gl = box(parent, len - ft * 2, H - ft * 2, 0.008, frostedGlass, -len / 2, H / 2, 0);
       gl.castShadow = false;
     }};
-    addFramedLeaf(mainPivot, wMain);
-    // Sleek matte-black vertical pull handle on BOTH sides of the main glass panel
+    addFramedLeaf(mainPivot, wMain, fd);
     for (const s of [-1, 1]) {{
       box(mainPivot, 0.016, 0.28, 0.016, black, -wMain + 0.09, 1.05, s * 0.032);
       for (const dy of [-0.11, 0.11]) box(mainPivot, 0.014, 0.014, 0.028, black, -wMain + 0.09, 1.05 + dy, s * 0.016);
     }}
+    for (const hy of [0.28, H - 0.28]) box(mainPivot, 0.034, 0.056, 0.032, black, -wMain + 0.006, hy, 0.012);
 
-    // Hinged 32 cm splash extension wing at the far tip (-wMain), folds flat behind main leaf inside shower niche when t=0!
     const wingPivot = new THREE.Group();
-    wingPivot.position.set(-wMain, 0, 0.024);
+    wingPivot.position.set(-wMain, 0, 0.022);
     mainPivot.add(wingPivot);
-    addFramedLeaf(wingPivot, wWing);
+    addFramedLeaf(wingPivot, wWing, 0.018);
+    box(wingPivot, 0.014, 0.18, 0.014, black, -wWing + 0.075, 1.05, -0.026);
+    for (const dy of [-0.07, 0.07]) box(wingPivot, 0.012, 0.012, 0.022, black, -wWing + 0.075, 1.05 + dy, -0.013);
 
-    // Smooth choreographed pivot animation (t=0: closed over shower alcove; t=1: swung 90° North into shower-in-use mode!)
     const ss = (a, b, x) => {{ const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); }};
     const applyPose = t => {{
-      const pMain = ss(0.0, 0.78, t);
-      const pWing = ss(0.32, 1.0, t);
-      mainPivot.rotation.y = -pMain * (Math.PI / 2);          // 0° (across y=0.85 hiding shower) -> -90° (North along x=8.18!)
-      wingPivot.rotation.y = (1 - pWing) * Math.PI;           // 180° (tucked flat inside shower) -> 0° (straight North to y=2.03!)
-      wingPivot.position.z = (1 - pWing) * 0.024;             // aligns dead flush with main frame when unfolded!
+      const pMain = ss(0.0, 0.62, t);
+      const pWing = ss(0.42, 1.0, t);
+      mainPivot.rotation.y = -pMain * (Math.PI / 2);
+      wingPivot.rotation.y = Math.PI - pWing * (Math.PI / 2);
+      wingPivot.position.x = -wMain + pWing * 0.008;
+      wingPivot.position.z = 0.022 - pWing * 0.011;
     }};
 
     let state = 0, target = 0, raf = 0, lastT = 0;
@@ -203,16 +199,20 @@ const PARAMETRIC = {{
       if (state < target) state = Math.min(target, state + step);
       else if (state > target) state = Math.max(target, state - step);
       applyPose(state);
-      window.__app.markShadowsDirty?.();
+      window.__requestRender?.(2);
       if (Math.abs(state - target) > 1e-4) raf = requestAnimationFrame(tick);
-      else raf = 0;
+      else {{
+        raf = 0;
+        window.__app.markShadowsDirty?.(root.getWorldPosition(new THREE.Vector3()), 4.5, false);
+      }}
     }};
     const setOpen = (open, instant = false) => {{
       target = open ? 1 : 0;
       syncBtn();
       if (instant) {{
         if (raf) {{ cancelAnimationFrame(raf); raf = 0; }}
-        state = target; applyPose(state); window.__app.markShadowsDirty?.();
+        state = target; applyPose(state);
+        window.__app.markShadowsDirty?.(root.getWorldPosition(new THREE.Vector3()), 4.5, false);
         return;
       }}
       if (!raf) {{ lastT = performance.now(); raf = requestAnimationFrame(tick); }}

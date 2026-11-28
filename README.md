@@ -3,8 +3,9 @@
 An 84 m² 1985 apartment reconstructed millimeter-accurately from a cadastral floorplan (`plan.dxf`) and completely redesigned in a cohesive modern palette of **light matte cashmere (`#e4d3c6`)**, **smoked oak (`#756152`)**, **muted clay (`#947664`)**, and **matte black** hardware.
 
 - **Live Portal (GitHub Pages):** https://pripoae.github.io/apartament-3d/
+- **Interactive 3D ULTRA & Quest 3 VR Viewer:** https://pripoae.github.io/apartament-3d/3d/apartament3d_ultra.html
+- **Interactive 3D Standard Walkthrough:** https://pripoae.github.io/apartament-3d/3d/apartament3d.html
 - **Photorealistic Photo Gallery (No GPU needed):** https://pripoae.github.io/apartament-3d/renders_photoreal/
-- **Interactive 3D Walkthrough (Three.js):** https://pripoae.github.io/apartament-3d/3d/apartament3d.html
 
 ![Living Room — DSLR Photorealistic Render](renders_photoreal/01_living_sofa_tv.jpg)
 
@@ -45,19 +46,20 @@ An 84 m² 1985 apartment reconstructed millimeter-accurately from a cadastral fl
 - **Custom Kitchen (Room 5):** Top-hung hallway sliding door, custom-scribed Shaker cabinetry & veined marble countertop notched flush around both structural window-wall pillars, full countertop-to-ceiling NW corner boiler enclosure hiding all piping, wall-mounted marble fold-down breakfast table (`120 × 60 cm`) with 2 folding chairs on the south wall, and relocated vertical designer radiator.
 - **Master Bedroom (Room 2):** Olive-sage & smoked-oak backlit headboard wall, ultra-modern floating micro-fluted matte-cashmere left nightstand with smoked-oak top, LED underglow, MagSafe charging puck & brass/frosted-opal mushroom dome lamp (wardrobe side kept clear), **dual bedside matte-black Master Light Switches** flush on the wood slats on both sides of the bed, floor-to-ceiling 3-door mirrored sliding wardrobe, raised 55" OLED TV, and enlarged `165 × 44 × 72 cm` 4-drawer + open-cubby storage dresser.
 - **Offices (Rooms 3 & 4):** Both equipped with matte-black **JYSK STAUNING `160 × 80 cm`** desks and wall-mounted split AC units. Room 3 features a 34" Odyssey ultrawide, full-tower RGB PC, backlit tactical pegboard airsoft replica rack above the monitor, 42U glass-front server rack, and charcoal/oak LED storage wall. Room 4 features a sleek open aluminum laptop setup on a stand, black rolling **Vinsetto `924-056V80BK`** cabinet, backlit full-height arched mirror with slim floating console, and deep-blue tufted sofa with twin brass sconces.
-- **Bathrooms (Rooms 6 & 7):** Large spa bathroom with clean bare travertine tile floor (no bath mats/carpets), black-marble accent vanity, soaking tub, backlit capsule mirror, LED towel niche, and a compact fluted matte-cashmere & veined black marble laundry consumables cabinet right beside the WC beneath the heated towel rack. Small bathroom with top-hung sliding door tucked **inside** the 11.5 cm north recess, classic floor-standing cistern toilet, relocated black towel radiator, and an animated pivoting glass shower door on the south pillar.
+- **Bathrooms (Rooms 6 & 7):** Large spa bathroom with clean bare travertine tile floor (no bath mats/carpets), black-marble accent vanity with stocked drawers, **sculpted hollow 42 cm deep soaking bathtub** (with beveled acrylic rim, reclined backrest, pop-up drain, overflow rosette, tub filler spout, elevated `228 cm` rain shower head & `150 cm` glass screen for 190 cm headroom), backlit capsule mirror, LED towel niche, and a compact fluted matte-cashmere & veined black marble laundry consumables cabinet right beside the WC beneath the heated towel rack. Small bathroom with top-hung sliding door tucked **inside** the 11.5 cm north recess, classic floor-standing cistern toilet, relocated black towel radiator, **two-piece 90° folding square glass shower enclosure** latching flush into a magnetic West-wall seal (keeping the main door zone dry), and a **ceiling-mounted `242 cm` center rain shower head** above the cabin.
 - **Entryway, Hallway, Walk-In Pantry & Cat/Robot Stations (Rooms 8, 9, 11, 12):** Heavy-duty **matte-black reinforced armored metal entrance door** with brushed-bronze architectural inlays, full-height matte-black pull bar & dual chrome deadbolts; dark-walnut slats & backlit capsule mirror across from the entrance; **full-height (`100 × 45 × 268 cm`) closed fluted matte-cashmere coat closet** tucked flush in the north pillar alcove; **relocated vertical designer radiator & twin wall sconces** beside the entrance door; **all-in-one self-emptying robot vacuum & mop station** with a relocated side-wall outlet in the south corner; real single-piece **LG WashTower (`WT1210BBF`)** inside the laundry niche; full-height Room 9 cubby tower (automatic cat litter alcove → 3-tier fluted shoebox/*pantofar* → closed upper chemical cabinet); separate cat smart feeder & water fountain beside the kitchen; and stocked walk-in pantry (`Room 8`) with cordless stick vacuum dock and broom rack.
 - **Enclosed Termopan Balconies (Rooms 13 & 14):** Both balconies enclosed with single-row white PVC termopan windows below a solid concrete top lintel beam—cozy pallet L-lounge on the long office balcony and a modern cashmere-and-smoked-oak lounge on the curved living balcony.
-- **Electrical & Heating Plan:** **59 accessible electrical outlets** placed beside every sofa, bed, desk, dining/breakfast table, vanity, and balcony seat + **Master Bedroom bedside master switches** on both sides of the bed + central hydronic heating with toggleable concealed floor piping (`🔥 Țevi încălzire`).
+- **Electrical, Interactive Lighting & Heating Plan:** **59 flush recessed European Schuko electrical outlets** (3.5 mm wall-flush profile with circular recessed well & earth clips) placed beside every sofa, bed, desk, dining/breakfast table, vanity, and balcony seat + **14 interactive wall & dual bedside Master Light Switches** controlling per-room lighting with realistic windowless-room darkness and pooled doorway light spill + central hydronic heating with toggleable concealed floor piping (`🔥 Țevi încălzire`).
+- **Human-Scale Ergonomic Figures (Toggleable):** 6 anatomically proportioned architectural mannequins (**`190 cm / 130 kg`** & **`159 cm / fit`**) seated at both office desks, lying full-length side-by-side on the `160 × 200 cm` Master Bed, and lounging on the Living Room BÅRSLÖV couch & chaise—toggleable with one click (`🧍 Ascunde siluete`).
 
 ---
 
-## Interactive Web Viewer & Native Blender 5.3 Pipeline
+## Interactive Web Viewers & Native Blender 5.3 Pipeline
 
-### Browser Viewer (`3d/apartament3d.html`)
-- **Controls:** Drag to orbit · Right-drag to pan · Scroll to zoom · **Walk (WASD)** for first-person walkthrough · **`E`** interacts with nearby doors, sliding doors, **foldable kitchen & living room tables**, **small bathroom pivoting shower**, and **master bedroom bedside switches** (with a live on-screen `[E]` prompt) · **`Shift`** hover/click shows furniture specs.
-- **Interactive Toggles:** Time-of-Day Sun Slider (`07:00–22:00`), `🍽️ Extinde/Pliază masa` (Living dining table), `🪑 Pliază/Extinde masa buc.` (Kitchen fold-down table), `🚿 Duș baie mică` (Small bathroom pivoting shower), `🔥 Țevi încălzire` (Concealed heating pipe X-ray).
-- **On-Demand PBR Rendering:** Uses `AgXToneMapping`, `4× MSAA`, N8AO, procedural PBR bump/roughness maps, real planar `Reflector` mirrors, and 0%-GPU idle rendering.
+### Browser Viewers (`3d/apartament3d_ultra.html` & `3d/apartament3d.html`)
+- **Controls:** Drag to orbit · Right-drag to pan · Scroll to zoom · **Walk (WASD)** for first-person walkthrough · **Click or press `E`** on any aimed door, sliding door, window, cabinet, drawer, appliance, **all 14 room & bedside light switches**, **foldable kitchen & living room tables**, or **small bathroom 90° folding shower** (with live amber aim highlight & `[E]` prompt) · **`M`** for 3D laser tape measure · **`H`** for presentation mode · **`Shift`** hover/click shows furniture specs.
+- **Interactive Toggles:** Time-of-Day Sun Slider (`07:00–22:00`) + lighting mood presets, `🥽 Enter VR (Quest 3)` (Ultra edition), `🍽️ Extinde/Pliază masa` (Living dining table), `🪑 Pliază/Extinde masa buc.` (Kitchen fold-down table), `🚿 Duș baie mică` (Small bathroom 90° square folding shower), `🧍 Ascunde siluete` (6 human-scale ergonomic figures), `🔥 Țevi încălzire` (Concealed heating pipe X-ray), `⚡ Electrical X-Ray`.
+- **Smooth Performance & PBR Rendering:** Uses `AgXToneMapping`, `4× MSAA`, adaptive N8AO, procedural PBR normal/bump/roughness maps, real planar `Reflector` mirrors, fixed 14-light GPU budget (zero shader-recompilation freezes on switch flips), deferred localized shadow refreshes (locked 60 FPS during door & cabinet animations), and 0%-GPU idle rendering.
 
 ### Native Blender 5.3 Scene (`blender/apartament.blend`)
 Built automatically from the Three.js scene via `3d/build_blender.py` + `3d/blender_setup.py`:
@@ -65,20 +67,26 @@ Built automatically from the Three.js scene via `3d/build_blender.py` + `3d/blen
 - Includes 35 pre-placed room cameras, `MULTIPLE_SCATTERING` physical sky, AgX color management, and packed PBR textures.
 
 ### Recent Update History
-- **2026-11-27 (Photorealistic Gallery + Entryway, Electrical & WASD Interaction Upgrade):**
-  - Expanded the photorealistic gallery to **17 full DSLR photorealistic angles** (adding My Office Desk, all 3 Fiancée's Office angles, both Large Bathroom angles, Small Bathroom, and Hallway Cubby/Robot Vacuum) + **5 fresh Cycles HIP-RT views** from the latest scene (`22` angles total).
-  - Upgraded the apartment entrance door to a heavy-duty matte-black armored steel security door with brushed-bronze inlays and dual deadbolts.
-  - Replaced the open coat rack/shoe bench with a floor-to-ceiling closed fluted coat closet in the north hallway alcove, relocated the vertical hallway radiator and twin sconces beside the entrance door, and added an all-in-one self-emptying robot vacuum & mop station with a relocated side-wall outlet.
-  - Removed all carpets/mats from the Large Bathroom and added a compact fluted cashmere & veined black marble laundry consumables cabinet beside the WC.
-  - Modernized the Master Bedroom nightstand & lamp into a floating fluted unit with MagSafe pad and sculptural brass/opal dome lamp, and added dual matte-black bedside **Master Switches** on both sides of the bed.
-  - Completed a whole-apartment electrical pass (**59 accessible outlets** across every sitting and working zone) and enabled unified **`E`-key interaction** in WASD walk mode for foldable tables, the small bathroom shower & sliding door, all room doors, and bedside master switches.
+- **2026-11-28 (Interactive 14-Switch Lighting, Zero-Lag Door Animations, Hollow Tub, 90° Square Shower & Human-Scale Figures):**
+  - Made **all 14 wall & bedside light switches** interactive with tilting rockers, warm night-locator LEDs, realistic windowless-room darkness, pooled doorway light spill, and a fixed 14-light GPU budget (eliminating WebGL shader-recompilation stalls).
+  - Replaced protruding outlet blocks with **59 ultra-slim flush recessed European Schuko electrical sockets** (`3.5 mm` profile with shaded circular well & earth clips) and snapped offset living/bedroom/office/bath sockets flush to walls.
+  - Eliminated door & cabinet opening lag by deferring localized shadow map refreshes until motion settles, downscaling interior point-light shadow cubemaps (`512×512`), skipping shadow casting on tiny interior props, and running half-res N8AO during animations (verified locked 60 FPS in Chrome D3D11).
+  - Re-engineered the Small Bathroom shower into a **2-piece 90° folding square glass enclosure** latching flush into a magnetic West-wall seal (`64 cm` dry entry zone) and upgraded the rain shower to a **ceiling-mounted `242 cm` center fixture**.
+  - Sculpted the Big Bathroom bathtub into a **true hollow 42 cm deep soaking basin** with beveled acrylic rim, sloped backrest, pop-up drain, overflow rosette, filler spout, elevated `228 cm` rain shower head, and `150 cm` glass bath screen.
+  - Added **6 toggleable human-scale ergonomic figures** (`190 cm / 130 kg` & `159 cm / fit`) across both offices, the Master Bed, and the Living Room couch & chaise (`🧍 Ascunde siluete`).
+- **2026-11-27 (Ultra Quest 3 VR Edition, Stocked Hollow Cabinetry, Photorealistic Gallery & Entryway Upgrade):**
+  - Added the **ULTRA & Meta Quest 3 WebXR Edition** (`3d/apartament3d_ultra.html`) with Touch controllers, arc teleport, wrist HUD, foveated desktop rendering, and **93 interactive openable windows, cabinets, drawers & appliances** with stocked hollow interiors.
+  - Expanded the photorealistic gallery to **17 full DSLR photorealistic angles** + **5 fresh Cycles HIP-RT views** (`22` angles total), upgraded the entrance to a matte-black armored door, added the closed hallway coat closet, robot vacuum dock, Large Bath laundry cabinet, and relocated kitchen radiator.
 - **2026-11-26 (Initial Full Redesign & GitHub Pages Launch):**
   - Custom-scribed Shaker kitchen with enclosed NW boiler & fold-down table, LG WashTower laundry niche, enclosed single-row termopan balconies, tactical airsoft rack & laptop office upgrades, Room 9 cat litter / shoebox / chemical cubby tower, walk-in pantry, Blender 5.3 HIP-RT pipeline, and live GitHub Pages deployment.
 
 ### Rebuild Commands
 ```powershell
-# Rebuild furniture modules & single-file 3D HTML viewer
-apartament-3d\.venv\Scripts\python.exe -X utf8 apartament-3d\3d\gen3d.py apartament-3d\plan.dxf apartament-3d\3d\apartament3d.html
+# Rebuild Standard 3D HTML viewer
+$env:GEN3D_TEMPLATE='template.html'; apartament-3d\.venv\Scripts\python.exe -X utf8 apartament-3d\3d\gen3d.py apartament-3d\plan.dxf apartament-3d\3d\apartament3d.html
+
+# Rebuild ULTRA & Quest 3 VR HTML viewer
+$env:GEN3D_TEMPLATE='template_ultra.html'; apartament-3d\.venv\Scripts\python.exe -X utf8 apartament-3d\3d\gen3d.py apartament-3d\plan.dxf apartament-3d\3d\apartament3d_ultra.html
 
 # Re-export GLB and regenerate native Blender 5.3 scene
 apartament-3d\.venv\Scripts\python.exe -X utf8 apartament-3d\3d\build_blender.py

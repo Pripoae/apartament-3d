@@ -57,26 +57,103 @@ const mirrorMat = new THREE.MeshStandardMaterial({{ color: 0xf4f4f2, metalness: 
 const PARAMETRIC = {{
   'tub-modern'(p) {{
     const w = p.dims_mm.w / 1000, d = p.dims_mm.d / 1000, h = p.dims_mm.h / 1000, g = new THREE.Group();
-    // built-in beige tiled front apron matching walls + crisp white tub rim & inner basin
-    box(g, w, h - 0.035, 0.06, beigeTile, 0, (h - 0.035) / 2, d / 2 - 0.03);
-    box(g, w, 0.04, d, ceramic, 0, h - 0.02, 0);
-    // hollow basin visual (slightly recessed glossy acrylic well)
-    box(g, w - 0.14, 0.02, d - 0.14, std('#eef1f3', 0.18), 0, h - 0.035, 0);
-    // frameless clear glass bath screen with slim matte-black wall/bottom trim (left/west side matching photo)
-    const sw = 0.82, sh = 1.42, sx = -w / 2 + sw / 2 + 0.02, sz = d / 2 - 0.035;
+    const tubAcrylic = std('#fbfaf8', 0.14, 0.03);
+    const chrome = std('#cfd4dc', 0.22, 0.88);
+    const rimT = 0.034;
+    box(g, w, h - rimT, 0.055, beigeTile, 0, (h - rimT) / 2, d / 2 - 0.0275);
+    box(g, w, h - rimT, 0.025, beigeTile, 0, (h - rimT) / 2, -d / 2 + 0.0125);
+    box(g, 0.025, h - rimT, d, beigeTile, -w / 2 + 0.0125, (h - rimT) / 2, 0);
+    box(g, 0.025, h - rimT, d, beigeTile, w / 2 - 0.0125, (h - rimT) / 2, 0);
+
+    const rrectPts = (x0, x1, z0, z1, r, seg = 6) => {{
+      const rr = Math.min(r, (x1 - x0) * 0.45, (z1 - z0) * 0.45);
+      const corners = [
+        [x1 - rr, z1 - rr, 0, Math.PI / 2],
+        [x0 + rr, z1 - rr, Math.PI / 2, Math.PI],
+        [x0 + rr, z0 + rr, Math.PI, Math.PI * 1.5],
+        [x1 - rr, z0 + rr, Math.PI * 1.5, Math.PI * 2],
+      ];
+      const pts = [];
+      for (const [cx_, cz_, a0, a1] of corners) {{
+        for (let i = 0; i <= seg; i++) {{
+          const a = a0 + (a1 - a0) * (i / seg);
+          pts.push([cx_ + Math.cos(a) * rr, cz_ + Math.sin(a) * rr]);
+        }}
+      }}
+      return pts;
+    }};
+
+    const rimL = 0.075, rimR = 0.105, rimFB = 0.072;
+    const ix0 = -w / 2 + rimL, ix1 = w / 2 - rimR, iz0 = -d / 2 + rimFB, iz1 = d / 2 - rimFB;
+    const deckShape = new THREE.Shape();
+    deckShape.moveTo(-w / 2, -d / 2); deckShape.lineTo(w / 2, -d / 2);
+    deckShape.lineTo(w / 2, d / 2); deckShape.lineTo(-w / 2, d / 2); deckShape.closePath();
+    const holePts = rrectPts(ix0, ix1, iz0, iz1, 0.095, 6);
+    const holePath = new THREE.Path();
+    holePts.forEach(([px, pz], idx) => idx === 0 ? holePath.moveTo(px, -pz) : holePath.lineTo(px, -pz));
+    holePath.closePath();
+    deckShape.holes.push(holePath);
+    const deckGeo = new THREE.ExtrudeGeometry(deckShape, {{ depth: rimT - 0.008, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 2 }});
+    deckGeo.rotateX(-Math.PI / 2);
+    add(g, deckGeo, tubAcrylic, 0, h - rimT + 0.004, 0);
+
+    const topY = h - 0.012, botY = 0.145;
+    const levels = [
+      [topY,         0.000, 0.000, 0.000, 0.095],
+      [topY - 0.04,  0.008, 0.022, 0.010, 0.095],
+      [topY - 0.14,  0.022, 0.078, 0.022, 0.100],
+      [topY - 0.26,  0.036, 0.148, 0.034, 0.105],
+      [topY - 0.35,  0.052, 0.205, 0.048, 0.110],
+      [botY + 0.045, 0.068, 0.242, 0.064, 0.115],
+      [botY + 0.015, 0.090, 0.268, 0.084, 0.115],
+      [botY,         0.115, 0.292, 0.105, 0.110],
+    ];
+    const rings = levels.map(([ly, iL, iR, iFB, r]) => ({{ y: ly, pts: rrectPts(ix0 + iL, ix1 - iR, iz0 + iFB, iz1 - iFB, r, 6) }}));
+    const N = rings[0].pts.length;
+    const pos = [], idx = [];
+    for (const rg of rings) for (const [px, pz] of rg.pts) pos.push(px, rg.y, pz);
+    for (let j = 0; j < rings.length - 1; j++) {{
+      const a = j * N, b = (j + 1) * N;
+      for (let i = 0; i < N; i++) {{
+        const i2 = (i + 1) % N;
+        idx.push(a + i, b + i, a + i2, a + i2, b + i, b + i2);
+      }}
+    }}
+    const fcx = (ix0 + levels[levels.length - 1][1] + ix1 - levels[levels.length - 1][2]) * 0.5;
+    const centerIdx = pos.length / 3;
+    pos.push(fcx, botY, 0);
+    const baseOff = (rings.length - 1) * N;
+    for (let i = 0; i < N; i++) {{
+      const i2 = (i + 1) % N;
+      idx.push(centerIdx, baseOff + i2, baseOff + i);
+    }}
+    const basinGeo = new THREE.BufferGeometry();
+    basinGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    basinGeo.setIndex(idx);
+    basinGeo.computeVertexNormals();
+    const basinMat = tubAcrylic.clone(); basinMat.side = THREE.DoubleSide;
+    const basinMesh = new THREE.Mesh(basinGeo, basinMat);
+    g.add(basinMesh);
+
+    const drainX = ix0 + 0.24;
+    add(g, new THREE.CylinderGeometry(0.036, 0.036, 0.004, 20), chrome, drainX, botY + 0.002, 0);
+    add(g, new THREE.CylinderGeometry(0.025, 0.025, 0.007, 18), black, drainX, botY + 0.005, 0);
+    add(g, new THREE.CylinderGeometry(0.026, 0.026, 0.010, 20).rotateZ(Math.PI / 2), black, ix0 + 0.019, h - 0.115, 0);
+    add(g, new THREE.CylinderGeometry(0.015, 0.015, 0.012, 16).rotateZ(Math.PI / 2), chrome, ix0 + 0.020, h - 0.115, 0);
+
+    const sw = 0.82, sh = 1.50, sx = -w / 2 + sw / 2 + 0.02, sz = d / 2 - 0.035;
     box(g, 0.024, sh, 0.026, black, -w / 2 + 0.014, h + sh / 2, sz);
     box(g, sw, 0.018, 0.022, black, sx, h + 0.009, sz);
     const gl = box(g, sw - 0.02, sh - 0.02, 0.008, clearGlass, sx + 0.01, h + sh / 2, sz); gl.castShadow = false;
-    // matte-black shower column + rain head on west wall inside tub
     const shX = -w / 2 + 0.03;
-    add(g, new THREE.CylinderGeometry(0.012, 0.012, 1.32, 14), black, shX + 0.05, h + 0.72, 0);
-    box(g, 0.30, 0.022, 0.022, black, shX + 0.19, h + 1.36, 0);
-    box(g, 0.24, 0.014, 0.24, black, shX + 0.29, h + 1.34, 0);
+    add(g, new THREE.CylinderGeometry(0.012, 0.012, 1.48, 14), black, shX + 0.05, h + 0.98, 0);
+    box(g, 0.34, 0.022, 0.022, black, shX + 0.21, h + 1.72, 0);
+    box(g, 0.26, 0.014, 0.26, black, shX + 0.33, h + 1.70, 0);
     box(g, 0.05, 0.04, 0.24, black, shX + 0.05, h + 0.26, 0);
-    // two matte-black soap bottles sitting on the right tub corner (matching photo!)
-    for (const bx of [w / 2 - 0.14, w / 2 - 0.22]) {{
-      add(g, new THREE.CylinderGeometry(0.028, 0.028, 0.13, 14), black, bx, h + 0.065, d / 2 - 0.08);
-      add(g, new THREE.CylinderGeometry(0.006, 0.006, 0.03, 8), black, bx, h + 0.14, d / 2 - 0.08);
+    box(g, 0.16, 0.018, 0.028, black, shX + 0.12, h + 0.24, 0);
+    for (const bz of [d / 2 - 0.11, d / 2 - 0.20]) {{
+      add(g, new THREE.CylinderGeometry(0.028, 0.028, 0.13, 14), black, w / 2 - 0.052, h + 0.065, bz);
+      add(g, new THREE.CylinderGeometry(0.006, 0.006, 0.03, 8), black, w / 2 - 0.052, h + 0.14, bz);
     }}
     return g;
   }},

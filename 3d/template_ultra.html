@@ -278,7 +278,7 @@ orbit.maxPolarAngle = Math.PI * 0.49;
 // Anything added later (IKEA GLBs, boxes) is classified automatically: opaque meshes cast + receive; glass,
 // transparent, emissive light fittings and lines never cast. Shadow maps are static: re-rendered only when the
 // scene changes (object added/removed, a door swinging): no shadow passes per frame, only the sampling cost.
-const LIGHT = { hemi: 0.34, env: 0.26, lamp: 8.5, lampDecay: 1.55, lampColor: 0xffe4c2, lampRange: 9.5, lampRangeUnshadowed: 3.4, sun: 2.35, aoRadius: 0.62, aoIntensity: 2.05 };
+const LIGHT = { hemi: 0.14, env: 0.12, lamp: 8.5, lampDecay: 1.55, lampColor: 0xffe4c2, lampRange: 9.5, lampRangeUnshadowed: 2.0, sun: 2.45, aoRadius: 0.62, aoIntensity: 2.05 };
 const hemi = new THREE.HemisphereLight(0xf8f5ef, 0x9b8269, LIGHT.hemi); scene.add(hemi);
 { const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = LIGHT.env; pmrem.dispose(); }
@@ -291,20 +291,34 @@ const texCount = m => { let n = m.envMap ? 0 : 1; for (const k in m) if (m[k] &&
 const shadowSlots = () => Math.max(1, renderer.capabilities.maxTextures - maxMatTex - 6);
 const roomLamps = [];
 let lampFocus = null;
-function assignLampShadows(force = false) {          // the N lamps nearest the view focus cast; re-ranked when the focus moves 0.5 m
+function assignLampShadows(force = false) {          // ALWAYS keep an EXACT constant count of shadow-casting point lights (ZERO shader recompiles on switch flip!)
   const focus = (fp.isLocked ? camera.position : orbit.target).clone().setY(0);
   if (!force && lampFocus && lampFocus.distanceTo(focus) < 0.5) return;
   lampFocus = focus;
-  const n = shadowSlots() - (sun.castShadow ? 1 : 0);
+  const n = Math.min(roomLamps.length, Math.max(1, shadowSlots() - (sun.castShadow ? 1 : 0)));
   const d = l => Math.hypot(l.position.x - focus.x, l.position.z - focus.z);
-  [...roomLamps].sort((a, b) => d(a) - d(b)).forEach((l, i) => { const on = i < n; if (l.castShadow !== on) { l.castShadow = on; l.shadow.needsUpdate = true; }
-    l.distance = on ? LIGHT.lampRange : LIGHT.lampRangeUnshadowed; });   // an unshadowed lamp shines through walls: keep it short
+  // Prioritize currently lit rooms first, then pad remaining slots with nearest off rooms so NUM_POINT_LIGHT_SHADOWS stays strictly constant!
+  const sorted = [...roomLamps].sort((a, b) => {
+    const aOn = (a.intensity > 0.01 || (a.userData.room && roomZones[a.userData.room]?.on)) ? 0 : 1;
+    const bOn = (b.intensity > 0.01 || (b.userData.room && roomZones[b.userData.room]?.on)) ? 0 : 1;
+    return (aOn - bOn) || (d(a) - d(b));
+  });
+  const litSet = new Set(sorted.slice(0, n));
+  for (const l of roomLamps) {
+    const on = litSet.has(l);
+    if (l.castShadow !== on) { l.castShadow = on; if (on) l.shadow.needsUpdate = true; }
+    l.distance = on ? LIGHT.lampRange : LIGHT.lampRangeUnshadowed;
+  }
 }
 let _dirtyFrames = 12;
 function requestRender(n = 3) { _dirtyFrames = Math.max(_dirtyFrames, n); }
-function markShadowsDirty(near, radius = Infinity) {      // near: world point (e.g. a door) -> only lights that reach it
-  for (const l of shadowLights) if (!near || l.isDirectionalLight || l.position.distanceTo(near) < Math.min(radius, l.distance || Infinity))
-    l.shadow.needsUpdate = true;
+function markShadowsDirty(near, radius = Infinity, includeSun = true) {      // near: world point (e.g. a door) -> only active lights that reach it
+  for (const l of shadowLights) {
+    if (l.isDirectionalLight) { if (includeSun) l.shadow.needsUpdate = true; continue; }
+    if (!l.castShadow || l.intensity <= 0.01) continue;
+    if (!near || l.position.distanceTo(near) < Math.min(radius, l.distance || Infinity))
+      l.shadow.needsUpdate = true;
+  }
   requestRender(4);
 }
 function staticShadow(light) { light.shadow.autoUpdate = false; light.shadow.needsUpdate = true; shadowLights.push(light); return light; }
@@ -428,21 +442,112 @@ function enhancePBR(o) {
     m.needsUpdate = true;
   }
 }
-// automatic shadow policy, applied to everything that is ever added to the scene
+// ================= Per-Room Dynamic Lighting & Windowless Darkness Engine =================
+const ROOM_META = {
+  1:  { name: 'Living Room',        windowed: true,  box: [5.30, 9.44, 10.62, 13.04] },
+  2:  { name: 'Master Bedroom',     windowed: true,  box: [5.32, 13.06, 8.70, 16.68] },
+  3:  { name: 'My Office',          windowed: true,  box: [3.56, 3.64, 7.14, 6.64] },
+  4:  { name: "Fiancée's Office",   windowed: true,  box: [3.54, 0.48, 7.15, 3.46] },
+  5:  { name: 'Kitchen',            windowed: true,  box: [3.72, 6.84, 7.14, 9.28] },
+  6:  { name: 'Big Bathroom',       windowed: false, box: [8.89, 14.24, 10.62, 16.68] },
+  7:  { name: 'Small Bathroom',     windowed: false, box: [7.30, 0.56, 8.92, 2.46] },
+  8:  { name: 'Walk-In Pantry',     windowed: false, box: [8.90, 8.24, 10.62, 9.28] },
+  10: { name: 'North Hallway',      windowed: false, box: [8.55, 12.92, 10.62, 14.25] },
+  11: { name: 'Hallway & Entryway', windowed: false, box: [7.14, 2.46, 8.92, 9.45] },
+  13: { name: 'Living Balcony',     windowed: true,  box: [4.05, 9.40, 5.30, 13.10] },
+  14: { name: 'Long Balcony',       windowed: true,  box: [2.45, 0.48, 3.56, 6.50] },
+};
+const roomZones = {};
+for (const [k, meta] of Object.entries(ROOM_META)) {
+  roomZones[k] = { id: +k, ...meta, on: !meta.windowed, level: meta.windowed ? 0 : 1, lights: [], emissives: [], matSet: new Set(), rockers: [], spill: 0, spillWarm: 0.5 };
+}
+function roomAtPlan(px, py) {
+  for (const id of [6, 7, 8, 10, 11, 2, 1, 5, 3, 4, 13, 14]) {
+    const [x0, y0, x1, y1] = ROOM_META[id].box;
+    if (px >= x0 && px <= x1 && py >= y0 && py <= y1) return id;
+  }
+  return 0;
+}
+const _tmpWP = new THREE.Vector3();
+function roomAtWorld(wp) { return roomAtPlan(wp.x + cx, cy - wp.z); }
+function registerRoomLight(rk, light, baseIntensity, isAccent = false) {
+  const z = roomZones[rk]; if (!z) return;
+  light.userData.room = rk;
+  light.userData.baseIntensity = baseIntensity;
+  light.userData.isAccent = isAccent;
+  light.userData.roomLightBound = true;
+  z.lights.push(light);
+  light.visible = true;
+  light.intensity = baseIntensity * z.level;
+}
+function registerRoomEmissive(rk, mat, opts = {}) {
+  const z = roomZones[rk]; if (!z || !mat || z.matSet.has(mat)) return;
+  z.matSet.add(mat);
+  const em = {
+    mat,
+    isBasic: !!mat.isMeshBasicMaterial,
+    baseColor: mat.color ? mat.color.clone() : new THREE.Color(0xffffff),
+    offColor: new THREE.Color(opts.offHex ?? 0x262422),
+    baseEmissive: mat.emissiveIntensity ?? 1.0,
+    offEmissive: opts.offEmissive ?? 0.0,
+  };
+  z.emissives.push(em);
+  if (em.isBasic) em.mat.color.copy(em.offColor).lerp(em.baseColor, z.level);
+  else em.mat.emissiveIntensity = em.offEmissive + (em.baseEmissive - em.offEmissive) * z.level;
+}
+function setRoomLight(rk, state, instant = false) {
+  const z = roomZones[rk]; if (!z) return;
+  z.on = !!state;
+  if (instant) z.level = z.on ? 1 : 0;
+  assignLampShadows(true);
+  requestRender(18);
+}
+function toggleRoomLight(rk) {
+  const z = roomZones[rk]; if (!z) return;
+  setRoomLight(rk, !z.on, false);
+}
+window.__setRoomLight = setRoomLight;
+window.__toggleRoomLight = toggleRoomLight;
+window.__roomZones = roomZones;
+
+// automatic shadow policy & automatic furniture LED room binding (14-light fixed GPU budget: disable redundant furniture micro-PointLights!)
 const mats = o => [].concat(o.material).filter(Boolean);
 function autoShadow(o) {
-  if (o.isPointLight && !roomLamps.includes(o) && !o.userData.tuned) {
-    // Gently soften furniture accent point lights (mirror halos, bedside lamps) so they don't burn white hotspots onto walls
-    o.userData.tuned = true;
-    o.decay = Math.min(o.decay || 2, 1.75);
-    o.intensity = Math.min(o.intensity, 1.35);
+  if (o.isPointLight) {
+    if (!o.userData.isCoreLight) {
+      // Keep NUM_POINT_LIGHTS strictly fixed at 14 (0 shader recompiles & 4x faster shading!); room ceiling lights & emissives handle room illumination
+      o.visible = false;
+      o.intensity = 0;
+    }
     return;
   }
   if (!o.isMesh) return;
   enhancePBR(o);
+  // Automatically bind warm/white room lighting LEDs & glowing lamp shades inside furniture to their room switch!
+  if (!o.userData.isLocatorLed && o.name !== 'aim-highlight' && o.name !== 'shadow-shell') {
+    for (const m of mats(o)) {
+      if (m.userData?.noRoomBind) continue;
+      const isWarmBasic = m.isMeshBasicMaterial && m.toneMapped === false && !m.map && m.color && (m.color.r > 0.85 && m.color.g > 0.65 && m.color.b > 0.30);
+      const isWarmShade = m.isMeshStandardMaterial && !m.map && m.emissive && m.emissiveIntensity >= 0.35 && (m.emissive.r > 0.82 && m.emissive.g > 0.62);
+      if (isWarmBasic || isWarmShade) {
+        o.updateWorldMatrix(true, false);
+        o.getWorldPosition(_tmpWP);
+        const rk = roomAtWorld(_tmpWP);
+        if (rk) registerRoomEmissive(rk, m, { offHex: isWarmBasic ? 0x35322e : 0xd8d2c8, offEmissive: 0.0 });
+      }
+    }
+  }
   for (const m of mats(o)) { const n = texCount(m); if (n > maxMatTex) { maxMatTex = n; lampFocus = null; } }   // fewer lamp shadows if needed
   o.receiveShadow = o.userData.receiveShadow ?? true;
   if (o.userData.castShadow !== undefined) { o.castShadow = o.userData.castShadow; return; }
+  if (o.geometry) {
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    const bs = o.geometry.boundingSphere;
+    if (bs) {
+      const maxS = Math.max(Math.abs(o.scale.x), Math.abs(o.scale.y), Math.abs(o.scale.z));
+      if (bs.radius * maxS < 0.16) { o.castShadow = false; return; }   // tiny props/hardware use N8AO contact shadows instead of costly 6-face cubemap passes
+    }
+  }
   o.castShadow = !mats(o).some(m => m.colorWrite === false || m.transmission > 0 || (m.transparent && m.opacity < 0.95)
     || (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() !== 0));   // glowing shade/glass: the bulb is inside it
 }
@@ -646,6 +751,7 @@ function registerInteractable(cfg) {
   );
   const item = {
     mesh: cfg.mesh, pivot, label: cfg.label || 'Item', kind: cfg.kind || 'custom',
+    promptVerb: cfg.promptVerb || '',
     closedVal, openVal: cfg.openVal ?? 0, val: closedVal, target: closedVal,
     speed: cfg.speed ?? 4.8,
     isOpen: cfg.isOpen || (() => Math.abs(item.target - item.closedVal) > Math.abs(item.openVal - item.closedVal) * 0.5),
@@ -658,6 +764,8 @@ function registerInteractable(cfg) {
   interactables.push(item);
   return item;
 }
+let _interWasMoving = false, _interMovedSun = false;
+const _interPos = new THREE.Vector3();
 function updateInteractables(dt) {
   let moving = false;
   for (const it of interactables) {
@@ -669,10 +777,18 @@ function updateInteractables(dt) {
       else if (it.kind === 'hingeX') it.pivot.rotation.x = it.val;
       else if (it.kind === 'slideX') it.pivot.position.x = it.val;
       else if (it.kind === 'slideZ') it.pivot.position.z = it.val;
+      it.pivot.getWorldPosition(_interPos);
+      if (it.label && it.label.includes('Window')) _interMovedSun = true;
       moving = true;
     }
   }
-  if (moving && !renderer.xr.isPresenting) markShadowsDirty();
+  if (moving) {
+    _interWasMoving = true;
+  } else if (_interWasMoving) {
+    _interWasMoving = false;
+    const hadSun = _interMovedSun; _interMovedSun = false;
+    if (!renderer.xr.isPresenting) markShadowsDirty(_interPos, 4.2, hadSun);
+  }
   return moving;
 }
 
@@ -883,34 +999,53 @@ group.add(ceiling);
 ceiling.userData.castShadow = true;             // always: the sun gets in only through the windows (BackSide -> its top face is what casts)
 
 // ceiling lights: room-specific modern fixtures (4-ring LED in living, Puff 400 feather cloud in master bedroom, sleek pendants elsewhere)
-const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff0d4, emissive: 0xffd99e, emissiveIntensity: 0.85, roughness: 0.45, clippingPlanes: [cut] });
-const pendantBulbMat = bulbMat.clone();   // the room pendants are switched off by day; sconces (bulbMat) stay on
+const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff0d4, emissive: 0xffd99e, emissiveIntensity: 1.15, roughness: 0.45, clippingPlanes: [cut] });
 const metalMat = new THREE.MeshStandardMaterial({ color: 0x8c8f94, metalness: 0.8, roughness: 0.3, clippingPlanes: [cut] });
-const featherMat = new THREE.MeshStandardMaterial({ color: 0xfbf8f2, emissive: 0xfff0d4, emissiveIntensity: 0.28, roughness: 0.96, clippingPlanes: [cut] });
+const featherBaseMat = new THREE.MeshStandardMaterial({ color: 0xfbf8f2, emissive: 0xfff0d4, emissiveIntensity: 0.28, roughness: 0.96, clippingPlanes: [cut] });
 const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.85, roughness: 0.2, clippingPlanes: [cut] });
+function makeShadowPoint(wx, wy, wz, rk, intensity, color = LIGHT.lampColor) {
+  const light = new THREE.PointLight(color, intensity, LIGHT.lampRange, LIGHT.lampDecay);
+  light.position.set(wx, wy, wz);
+  light.shadow.mapSize.set(512, 512);
+  light.shadow.camera.near = 0.12;
+  light.shadow.bias = -0.0015;
+  light.shadow.normalBias = 0.024;
+  light.shadow.radius = 4.0;
+  light.userData.tuned = true;
+  light.userData.isCoreLight = true;
+  light.userData.lampColor = new THREE.Color(color);
+  roomLamps.push(staticShadow(light));
+  registerRoomLight(rk, light, intensity, false);
+  group.add(light);
+  return light;
+}
 for (const [x, y, rk] of DATA.lamps) {
   const p = W(x, y);
   const fix = new THREE.Group(); fix.position.set(p.x, H.wall, p.z);
+  const roomBulb = bulbMat.clone(); roomBulb.userData.noRoomBind = true;
+  registerRoomEmissive(rk, roomBulb, { offEmissive: 0.02 });
   const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.035, 24), chromeMat); canopy.position.y = -0.018; fix.add(canopy);
   if (rk === 1) {
     // Living room: modern 4-ring glowing LED ceiling chandelier (reference photo)
     const rings = [[0.20, 0.0, 0.22, -0.09], [-0.21, 0.02, 0.20, -0.10], [0.02, -0.18, 0.16, -0.11], [0.0, 0.04, 0.13, -0.07]];
     for (const [rx, rz, rad, ry] of rings) {
-      const r = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.014, 12, 36), pendantBulbMat);
+      const r = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.014, 12, 36), roomBulb);
       r.rotation.x = Math.PI / 2; r.position.set(rx, ry, rz); fix.add(r);
     }
   } else if (rk === 2) {
     // Master bedroom: Candelabru cu pene naturale Puff 400 (fluffy feather cloud chandelier)
+    const fMat = featherBaseMat.clone(); fMat.userData.noRoomBind = true;
+    registerRoomEmissive(rk, fMat, { offEmissive: 0.0 });
     for (const a of [0, 2.094, 4.188]) {
       const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.42, 6), chromeMat);
       wire.position.set(Math.cos(a) * 0.07, -0.22, Math.sin(a) * 0.07); fix.add(wire);
     }
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.19, 20, 14), pendantBulbMat);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.19, 20, 14), roomBulb);
     core.scale.set(1.25, 0.62, 1.25); core.position.y = -0.44; fix.add(core);
     for (let i = 0; i < 28; i++) {
       const phi = (i / 28) * Math.PI * 2, tier = i % 3;
       const rad = 0.23 - tier * 0.035, ry = -0.42 + (tier - 1) * 0.065;
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.075 + (i % 4) * 0.012, 12, 10), featherMat);
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.075 + (i % 4) * 0.012, 12, 10), fMat);
       puff.position.set(Math.cos(phi) * rad, ry, Math.sin(phi) * rad);
       puff.scale.set(1.15, 0.78, 1.15); fix.add(puff);
     }
@@ -920,7 +1055,7 @@ for (const [x, y, rk] of DATA.lamps) {
     for (const [rad, ry, tilt] of [[0.28, -0.26, 0.08], [0.18, -0.40, -0.10]]) {
       const ringGrp = new THREE.Group(); ringGrp.position.y = ry; ringGrp.rotation.z = tilt;
       const rim = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.011, 12, 42), goldMat); rim.rotation.x = Math.PI / 2; ringGrp.add(rim);
-      const glow = new THREE.Mesh(new THREE.TorusGeometry(rad - 0.006, 0.009, 10, 42), pendantBulbMat); glow.rotation.x = Math.PI / 2; glow.position.y = -0.006; ringGrp.add(glow);
+      const glow = new THREE.Mesh(new THREE.TorusGeometry(rad - 0.006, 0.009, 10, 42), roomBulb); glow.rotation.x = Math.PI / 2; glow.position.y = -0.006; ringGrp.add(glow);
       fix.add(ringGrp);
       for (const a of [0, 2.094, 4.188]) {
         const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, -ry, 6), goldMat);
@@ -930,31 +1065,53 @@ for (const [x, y, rk] of DATA.lamps) {
   } else {
     // Offices & kitchen: modern minimal glowing ring / opal pendant
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.36, 8), metalMat); stem.position.y = -0.19; fix.add(stem);
-    const shade = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.018, 12, 36), pendantBulbMat); shade.rotation.x = Math.PI / 2; shade.position.y = -0.37; fix.add(shade);
+    const shade = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.018, 12, 36), roomBulb); shade.rotation.x = Math.PI / 2; shade.position.y = -0.37; fix.add(shade);
   }
-  const light = new THREE.PointLight(LIGHT.lampColor, LIGHT.lamp, LIGHT.lampRange, LIGHT.lampDecay); light.position.set(p.x, H.wall - 0.80, p.z);
-  light.shadow.mapSize.set(1024, 1024);
-  light.shadow.camera.near = 0.12;
-  light.shadow.bias = -0.0015;
-  light.shadow.normalBias = 0.024;
-  light.shadow.radius = 5.0;
-  roomLamps.push(staticShadow(light));
-  group.add(fix, light);
+  group.add(fix);
+  makeShadowPoint(p.x, H.wall - 0.80, p.z, rk, LIGHT.lamp);
 }
 
-// bathroom & hallway wall sconces: chrome back plate + warm frosted opal glass cylinder (soft wash, zero star blowout)
-const frostMat = new THREE.MeshStandardMaterial({ color: 0xfff7ea, emissive: 0xffe2b2, emissiveIntensity: 0.55, roughness: 0.65, clippingPlanes: [cut] });
-for (const [x, y, nx, ny] of DATA.sconces) {
+// Primary shadow-casting ceiling lights for windowless interior rooms (so walls & closed doors physically block light!)
+for (const [px, py, pz, rk, inten, col] of [
+  [9.75, 15.65, 2.38, 6,  6.8, 0xfff0dc],  // Big Bathroom ceiling LED
+  [8.02,  1.50, 2.38, 7,  5.2, 0xfff0dc],  // Small Bathroom ceiling LED
+  [9.65,  8.75, 2.36, 8,  4.4, 0xffe8c6],  // Walk-In Pantry ceiling wash
+  [9.25, 13.45, 2.38, 10, 5.0, 0xffe6c2],  // North Hallway / WashTower zone
+  [8.05,  6.20, 2.40, 11, 7.2, 0xffe6c2],  // Main Hallway & Entryway corridor
+]) {
+  const wp = W(px, py, pz);
+  makeShadowPoint(wp.x, wp.y, wp.z, rk, inten, col);
+}
+// 2 dedicated balcony core lights (Rooms 13 & 14)
+for (const [px, py, pz, rk, inten] of [[4.65, 11.20, 2.25, 13, 3.2], [3.00, 3.50, 2.25, 14, 3.4]]) {
+  const bl = new THREE.PointLight(0xffd699, inten, 4.8, 1.65);
+  bl.position.copy(W(px, py, pz));
+  bl.userData.isCoreLight = true;
+  bl.userData.tuned = true;
+  bl.userData.lampColor = new THREE.Color(0xffd699);
+  registerRoomLight(rk, bl, inten, false);
+  group.add(bl);
+}
+
+// bathroom & hallway wall sconces: chrome back plate + warm frosted opal glass cylinder (emissives switch live per room, zero extra PointLight cost!)
+const frostBaseMat = new THREE.MeshStandardMaterial({ color: 0xfff7ea, emissive: 0xffe2b2, emissiveIntensity: 0.85, roughness: 0.65, clippingPlanes: [cut] });
+const sconceMats = {};
+for (const sc of DATA.sconces) {
+  const [x, y, nx, ny] = sc;
+  const srk = sc[4] ?? roomAtPlan(x + nx * 0.25, y + ny * 0.25);
+  if (!sconceMats[srk]) {
+    sconceMats[srk] = frostBaseMat.clone();
+    sconceMats[srk].userData.noRoomBind = true;
+    registerRoomEmissive(srk, sconceMats[srk], { offEmissive: 0.0 });
+  }
   const g = new THREE.Group();
   const back = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.015), metalMat); back.position.z = 0.008; g.add(back);
   const arm = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.06), metalMat); arm.position.z = 0.04; g.add(arm);
-  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.30, 20), frostMat);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.30, 20), sconceMats[srk]);
   glass.rotation.z = Math.PI / 2; glass.position.z = 0.075; g.add(glass);
   g.position.copy(W(x, y, 1.95));
   g.rotation.y = Math.atan2(nx, -ny);
-  const light = new THREE.PointLight(0xffe9c8, 1.5, 3.6, 1.65);   // gentle falloff: even warm wash instead of clipped white hot spot
-  light.position.copy(W(x + nx * 0.58, y + ny * 0.58, 1.75));
-  group.add(g, light);
+  group.add(g);
 }
 
 // doors: HDF Norma 3.1 Casmir Mat interior doors with matte black square lever handles (reference photo)
@@ -1104,7 +1261,7 @@ for (const [hx, hy, w, aClosed, aDrawn, glazed, shut] of DATA.doors) {
   const d = Math.atan2(Math.sin(aDrawn - aClosed), Math.cos(aDrawn - aClosed));
   const aOpen = aClosed + Math.sign(d) * Math.PI / 2;
   const a0 = shut ? aClosed : aOpen;                     // entrance and pantry doors start closed, the rest wide open
-  const door = { pivot, hx, hy, w, aClosed, aOpen, angle: a0, target: a0 };   // start wide open, against the wall; E toggles
+  const door = { pivot, hx, hy, w, aClosed, aOpen, angle: a0, target: a0, glazed };   // start wide open, against the wall; E toggles
   pivot.rotation.y = door.angle;
   group.add(pivot);
   doors.push(door);
@@ -1137,11 +1294,15 @@ const _aimBox = new THREE.Box3(), _aimSize = new THREE.Vector3(), _aimCtr = new 
 let aimedItem = null, orbitHoverActive = false;
 
 function toggleMasterLights() {
-  const anyOn = roomLamps.some(l => l.visible);
-  for (const l of roomLamps) l.visible = !anyOn;
-  pendantBulbMat.emissiveIntensity = !anyOn ? 1.15 : 0.12;
-  markShadowsDirty();
-  requestRender(6);
+  const zones = Object.values(roomZones);
+  const anyOn = zones.some(z => z.on);
+  if (anyOn) {
+    for (const z of zones) z.on = false;
+  } else {
+    for (const id of [2, 10, 11]) if (roomZones[id]) roomZones[id].on = true;
+  }
+  assignLampShadows(true);
+  requestRender(18);
 }
 window.__toggleMasterLights = toggleMasterLights;
 
@@ -1180,7 +1341,9 @@ function updateAimHighlight() {
 
 function findNearestInteractable() {
   if (aimedItem) {
-    const verb = aimedItem.isOpen() ? 'Close' : 'Open';
+    const verb = aimedItem.promptVerb === 'light'
+      ? (aimedItem.isOpen() ? 'Turn Off' : 'Turn On')
+      : (aimedItem.isOpen() ? 'Close' : 'Open');
     return { item: aimedItem, label: `${verb} ${aimedItem.label}`, act: () => aimedItem.toggle() };
   }
   return null;
@@ -1189,8 +1352,8 @@ function findNearestInteractable() {
 function triggerAimed() {
   if (!aimedItem) return false;
   aimedItem.toggle();
-  playSfx(aimedItem.label.includes('Switch') ? 'click' : 'whoosh');
-  requestRender(10);
+  playSfx((aimedItem.promptVerb === 'light' || aimedItem.label.includes('Switch')) ? 'click' : 'whoosh');
+  requestRender(14);
   return true;
 }
 window.__interactNearest = triggerAimed;
@@ -1237,38 +1400,73 @@ function doorBlocks(x, y) {          // a (nearly) closed leaf is a wall
   return false;
 }
 
-// switches (1.05 m), bedside master switches (0.74 m), and sockets (0.30..1.18 m): crisp wall plates facing into the room
-const plateMat = new THREE.MeshStandardMaterial({ color: 0xf6f6f4, roughness: 0.5, clippingPlanes: [cut] });
-const darkMat = new THREE.MeshStandardMaterial({ color: 0x3b3d40, roughness: 0.6, clippingPlanes: [cut] });
+// switches (1.05 m), bedside master switches (0.74 m), and sockets (0.30..1.18 m): EVERY light switch is interactive with tilting rocker & night-locator LED!
+const plateMat = new THREE.MeshStandardMaterial({ color: 0xf6f6f4, roughness: 0.48, clippingPlanes: [cut] });
+const wellMat = new THREE.MeshStandardMaterial({ color: 0xd9d6ce, roughness: 0.72, clippingPlanes: [cut] });
+const wellRimMat = new THREE.MeshStandardMaterial({ color: 0x9b9890, roughness: 0.80, clippingPlanes: [cut] });
+const darkMat = new THREE.MeshStandardMaterial({ color: 0x222428, roughness: 0.7, clippingPlanes: [cut] });
+const clipMat = new THREE.MeshStandardMaterial({ color: 0xbcc0c7, roughness: 0.28, metalness: 0.85, clippingPlanes: [cut] });
 const masterFrameMat = new THREE.MeshStandardMaterial({ color: 0x181a1f, roughness: 0.25, metalness: 0.45, clippingPlanes: [cut] });
 const masterRockerMat = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.32, metalness: 0.35, clippingPlanes: [cut] });
-const masterLedMat = new THREE.MeshBasicMaterial({ color: 0xffc66d, toneMapped: false });
-function plate(x, y, nx, ny, h, kind) {
+const masterLedMat = new THREE.MeshBasicMaterial({ color: 0xffb85c, toneMapped: false });
+const swLocOffMat = new THREE.MeshBasicMaterial({ color: 0xffb85c, toneMapped: false });
+const swLocOnMat = new THREE.MeshStandardMaterial({ color: 0x8a8780, roughness: 0.6 });
+const masterRockers = [];
+function plate(x, y, nx, ny, h, kind, rk = 0) {
   const g = new THREE.Group();
+  let rocker = null, locLed = null;
   if (kind === 'master') {
     // Sleek double-gang matte-black glass-frame Master Bedside Switch with warm night-locator LED dot!
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.085, 0.012), masterFrameMat); frame.position.z = 0.006; g.add(frame);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.085, 0.007), masterFrameMat); frame.position.z = 0.0035; g.add(frame);
+    const rGrp = new THREE.Group(); rGrp.position.z = 0.009;
     for (const dx of [-0.032, 0.032]) {
-      const r = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.054, 0.008), masterRockerMat); r.position.set(dx, 0, 0.015); g.add(r);
+      const r = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.054, 0.006), masterRockerMat); r.position.x = dx; rGrp.add(r);
     }
-    const dot = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.004, 0.003), masterLedMat); dot.position.set(0.032, 0.016, 0.020); g.add(dot);
+    const dot = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.004, 0.002), masterLedMat);
+    dot.position.set(0.032, 0.016, 0.0035); dot.userData.isLocatorLed = true; rGrp.add(dot);
+    g.add(rGrp); rocker = rGrp; locLed = dot;
+  } else if (kind === 'switch') {
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.084, 0.084, 0.006), plateMat); base.position.z = 0.003; g.add(base);
+    const r = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.050, 0.006), plateMat); r.position.z = 0.008;
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.0035, 0.002), swLocOffMat);
+    led.position.set(0, 0.016, 0.0035); led.userData.isLocatorLed = true; r.add(led);
+    g.add(r); rocker = r; locLed = led;
   } else {
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.085, 0.012), plateMat); base.position.z = 0.006; g.add(base);
-    if (kind === 'switch') { const r = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.05, 0.008), plateMat); r.position.z = 0.015; g.add(r); }
-    else for (const dx of [-0.012, 0.012]) { const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.004, 8), darkMat); hole.rotation.x = Math.PI / 2; hole.position.set(dx, 0, 0.013); g.add(hole); }
+    // Ultra-slim flush recessed European Schuko electrical socket (only 3.5 mm proud of wall, recessed circular well + pin holes + earth clips)
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.082, 0.0035), plateMat); bezel.position.z = 0.0018; g.add(bezel);
+    const rim = new THREE.Mesh(new THREE.RingGeometry(0.0195, 0.0235, 24), wellRimMat); rim.position.z = 0.0038; g.add(rim);
+    const well = new THREE.Mesh(new THREE.CircleGeometry(0.020, 24), wellMat); well.position.z = 0.0037; g.add(well);
+    for (const dx of [-0.010, 0.010]) {
+      const hole = new THREE.Mesh(new THREE.CircleGeometry(0.0030, 12), darkMat); hole.position.set(dx, 0, 0.0041); g.add(hole);
+    }
+    for (const dy of [-0.0185, 0.0185]) {
+      const clip = new THREE.Mesh(new THREE.BoxGeometry(0.0045, 0.0045, 0.0012), clipMat); clip.position.set(0, dy, 0.0042); g.add(clip);
+    }
   }
   const p = W(x, y, h); g.position.copy(p);
   g.rotation.y = Math.atan2(nx, -ny);           // plate's +z towards the plan normal (nx, ny) -> world (nx, -ny)
   group.add(g);
   if (kind === 'master') {
+    masterRockers.push({ rocker, locLed });
     registerInteractable({
-      mesh: g, pivot: g, label: 'Master Light Switch', kind: 'custom',
-      isOpen: () => roomLamps.some(l => l.visible),
+      mesh: g, pivot: g, label: 'All Lights (Master Switch)', kind: 'custom', promptVerb: 'light',
+      isOpen: () => Object.values(roomZones).some(z => z.on),
       toggle: toggleMasterLights
     });
+  } else if (kind === 'switch') {
+    const targetRoom = rk || roomAtPlan(x + nx * 0.20, y + ny * 0.20) || 11;
+    const z = roomZones[targetRoom];
+    if (z) {
+      z.rockers.push({ rocker, locLed });
+      registerInteractable({
+        mesh: g, pivot: g, label: `${z.name} Lights`, kind: 'custom', promptVerb: 'light',
+        isOpen: () => z.on,
+        toggle: () => toggleRoomLight(targetRoom)
+      });
+    }
   }
 }
-for (const sw of DATA.switches) plate(sw[0], sw[1], sw[2], sw[3], sw[4] ?? 1.05, sw[5] ?? 'switch');
+for (const sw of DATA.switches) plate(sw[0], sw[1], sw[2], sw[3], sw[4] ?? 1.05, sw[5] ?? 'switch', sw[6] ?? 0);
 for (const [x, y, nx, ny, h] of DATA.sockets) plate(x, y, nx, ny, h, 'socket');
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshStandardMaterial({ color: 0xb9c3cb, roughness: 0.95 }));
@@ -1313,35 +1511,28 @@ const exteriorSkyline = new THREE.Group(); exteriorSkyline.name = 'exterior-skyl
   scene.add(exteriorSkyline);
 }
 
-// Soft West-Window Daylight Bounce Fills (driven dynamically by Time-of-Day so natural sun & sky pour across oak floors!)
-const windowFills = [
-  { pos: W(5.65, 11.40, 1.55), range: 6.2 },  // Living Room west balcony window
-  { pos: W(5.75, 14.35, 1.55), range: 5.2 },  // Master Bedroom west window
-  { pos: W(4.15, 5.10, 1.55), range: 5.0 },   // My Office west balcony opening
-  { pos: W(4.15, 2.15, 1.55), range: 5.0 },   // Fiancée's Office west balcony opening
-].map(cfg => {
-  const l = new THREE.PointLight(0xfff4e6, 2.2, cfg.range, 1.45);
-  l.position.copy(cfg.pos);
+// Pooled Dynamic Doorway Light-Spill System (EXACTLY 2 pooled PointLights serve ALL 9 doorways -> fixed 14-light GPU budget, ZERO shader recompiles!)
+const spillPool = [0, 1].map(() => {
+  const l = new THREE.PointLight(0xffe6c4, 0, 3.0, 1.75);
   l.userData.tuned = true;
+  l.userData.isCoreLight = true;
+  l.userData.roomLightBound = true;
   scene.add(l);
   return l;
 });
-
-// Architectural Warm Grazing Accent Lights (zero D3D11 RectAreaLight FXC shader-compile stall -> instant 90–120 Hz VR!)
-const rectAreaLights = [
-  { pos: [6.05, 9.65, 1.38], range: 3.4, col: 0xffd59c, base: 1.5 },  // Living TV wall left slat graze
-  { pos: [6.95, 9.65, 1.38], range: 3.4, col: 0xffd59c, base: 1.5 },  // Living TV wall right slat graze
-  { pos: [7.55, 5.56, 1.42], range: 3.2, col: 0xffd79e, base: 1.8 },  // Entryway backlit capsule mirror halo
-  { pos: [9.18, 15.52, 1.48], range: 2.8, col: 0xffe6c4, base: 2.0 }, // Large Bath backlit vanity mirror
-  { pos: [4.65, 8.20, 1.32], range: 2.6, col: 0xffe4bd, base: 1.5 },  // Kitchen under-cabinet LED strip
-  { pos: [6.75, 16.25, 1.38], range: 3.2, col: 0xffd296, base: 1.4 }, // Master Bedroom headboard warm wash
+const doorSpills = [
+  { a: 6,  b: 10, posA: [9.30, 14.65, 1.30], posB: [9.28, 13.85, 1.30], dhx: 8.940, dhy: 14.244, range: 2.8 }, // Big Bath <-> North Hall
+  { a: 7,  b: 11, posA: [7.80,  2.05, 1.25], posB: [7.80,  2.85, 1.25], dhx: 7.318, dhy:  2.454, range: 2.6 }, // Small Bath <-> Hallway
+  { a: 8,  b: 11, posA: [9.30,  8.75, 1.30], posB: [8.48,  8.75, 1.30], dhx: 8.873, dhy:  8.382, range: 2.4 }, // Pantry <-> Hallway
+  { a: 2,  b: 10, posA: [8.12, 13.60, 1.35], posB: [8.96, 13.60, 1.35], dhx: 8.540, dhy: 13.194, range: 2.8 }, // Master <-> North Hall
+  { a: 5,  b: 11, posA: [6.72,  7.95, 1.35], posB: [7.55,  7.95, 1.35], dhx: 7.146, dhy:  7.546, range: 2.8 }, // Kitchen <-> Hallway
+  { a: 3,  b: 11, posA: [6.72,  4.25, 1.35], posB: [7.55,  4.25, 1.35], dhx: 7.147, dhy:  3.818, range: 2.8 }, // My Office <-> Hallway
+  { a: 4,  b: 11, posA: [6.72,  3.00, 1.35], posB: [7.55,  3.00, 1.35], dhx: 7.153, dhy:  3.439, range: 2.8 }, // Fiancée's Office <-> Hallway
+  { a: 1,  b: 11, posA: [8.05,  9.85, 1.50], posB: [8.05,  8.95, 1.50], alwaysOpen: true, range: 3.4 },         // Living <-> Hallway open portal
+  { a: 1,  b: 10, posA: [9.10, 12.60, 1.50], posB: [9.10, 13.38, 1.50], alwaysOpen: true, range: 3.0 },         // Living <-> North Hall passage
 ].map(cfg => {
-  const rl = new THREE.PointLight(cfg.col, cfg.base * 0.45, cfg.range, 1.6);
-  rl.position.copy(W(...cfg.pos));
-  rl.userData.base = cfg.base;
-  rl.userData.tuned = true;
-  scene.add(rl);
-  return rl;
+  const door = cfg.alwaysOpen ? null : doors.find(d => Math.hypot(d.hx - cfg.dhx, d.hy - cfg.dhy) < 0.35);
+  return { ...cfg, door, wA: W(...cfg.posA), wB: W(...cfg.posB) };
 });
 
 // Synthesized Subtle WebAudio Tactile Feedback (0 KB external files — clicks, door whooshes, VR haptics companion!)
@@ -1496,10 +1687,142 @@ function applyQuality(mode) {
 }
 document.getElementById('qualSel')?.addEventListener('change', e => applyQuality(e.target.value));
 
-// ================= Physical Sky + Time-of-Day Sun Engine (07:00 .. 22:00) =================
+// ================= Physical Sky + Time-of-Day Sun Engine + Per-Room Dynamic Lighting =================
 const sunVec = new THREE.Vector3();
 const skyDay = new THREE.Color(0xcfe0ee), skyGolden = new THREE.Color(0xf0b585), skyNight = new THREE.Color(0x141d2e);
-let curHour = 15.5;
+const spillDayCol = new THREE.Color(0xfff1dc), spillWarmCol = new THREE.Color(0xffd7a0);
+const winDayCol = new THREE.Color(0xfff5e8), winGoldCol = new THREE.Color(0xffb470);
+let curHour = 15.5, baseHemi = 0.24, baseEnv = 0.20, daylightFactor = 1.0, daylightWarmth = 0.0, camAmbScale = 1.0, lastShadowRankHash = '';
+
+function doorOpenFraction(d) {
+  if (!d) return 1.0;
+  if (d.sliding) return Math.min(1, Math.abs(d.slidePos) / Math.max(0.1, Math.abs(d.openPos)));
+  return Math.min(1, Math.abs(Math.atan2(Math.sin(d.angle - d.aClosed), Math.cos(d.angle - d.aClosed))) / 1.05);
+}
+
+function updateLighting(dt = 0.016, instant = false) {
+  let moving = false;
+  const ramp = instant ? 1 : Math.min(1, dt * 8.5);
+  let hash = '';
+  const curDayCol = winDayCol.clone().lerp(winGoldCol, daylightWarmth);
+  for (const z of Object.values(roomZones)) {
+    const tgt = z.on ? 1 : 0;
+    if (Math.abs(z.level - tgt) > 1e-3) {
+      z.level = instant ? tgt : z.level + (tgt - z.level) * ramp;
+      if (Math.abs(z.level - tgt) < 2e-3) z.level = tgt;
+      moving = true;
+    }
+    hash += (z.level > 0.05 ? '1' : '0');
+    const lv = z.level;
+    // Update every PointLight via intensity/color uniforms ONLY (visible=true ALWAYS -> ZERO shader recompiles!)
+    // Windowed indoor rooms (1..5) reuse their own shadow-casting light for natural daytime window bounce when switched OFF!
+    const dayBounce = (z.windowed && z.id <= 5) ? daylightFactor * 3.8 * (1 - lv) : 0;
+    for (const l of z.lights) {
+      const artInt = (l.userData.baseIntensity ?? 1.5) * lv;
+      const totInt = artInt + dayBounce;
+      l.intensity = totInt;
+      if (l.userData.lampColor) {
+        if (dayBounce > 0.01 && artInt > 0.01) {
+          l.color.copy(curDayCol).lerp(l.userData.lampColor, artInt / totInt);
+        } else if (dayBounce > 0.01) {
+          l.color.copy(curDayCol);
+        } else {
+          l.color.copy(l.userData.lampColor);
+        }
+      }
+    }
+    // Update every emissive bulb / LED strip / mirror halo in this room
+    for (const em of z.emissives) {
+      if (em.isBasic) {
+        em.mat.color.copy(em.offColor).lerp(em.baseColor, lv);
+      } else {
+        em.mat.emissiveIntensity = em.offEmissive + (em.baseEmissive - em.offEmissive) * lv;
+      }
+    }
+    // Physical switch rocker tilt + night-locator LED (glows when room is OFF so you find it in the dark!)
+    const rot = z.on ? -0.22 : 0.22;
+    for (const rkObj of z.rockers) {
+      if (rkObj.rocker) rkObj.rocker.rotation.x = rot;
+      if (rkObj.locLed) rkObj.locLed.material = z.on ? swLocOnMat : swLocOffMat;
+    }
+    z.spill = 0; z.spillWarm = 0.5;
+  }
+  // Master bedside switch rockers
+  const anyRoomOn = Object.values(roomZones).some(z => z.on);
+  for (const mr of masterRockers) {
+    if (mr.rocker) mr.rocker.rotation.x = anyRoomOn ? -0.18 : 0.18;
+    if (mr.locLed) mr.locLed.visible = !anyRoomOn;
+  }
+  if (hash !== lastShadowRankHash) { lastShadowRankHash = hash; assignLampShadows(true); }
+
+  // 2-Pass Physically-Based Doorway Light Spill -> routed dynamically to our 2 pooled spill PointLights!
+  const roomBright = id => {
+    const z = roomZones[id]; if (!z) return 0;
+    const nat = z.windowed ? daylightFactor * 0.95 : 0;
+    return Math.min(1.15, Math.max(nat, z.level * 0.95) + z.spill * 0.55);
+  };
+  const roomWarmth = id => {
+    const z = roomZones[id]; if (!z) return 0.5;
+    const nat = z.windowed ? daylightFactor * 0.95 : 0;
+    return z.level * 0.95 >= nat ? 0.95 : 0.15;
+  };
+  const activeSpills = [];
+  for (let pass = 0; pass < 2; pass++) {
+    for (const sp of doorSpills) {
+      const openR = sp.alwaysOpen ? 1.0 : doorOpenFraction(sp.door);
+      const openCurve = openR < 0.04 ? 0 : openR * openR;
+      const bA = roomBright(sp.a), bB = roomBright(sp.b);
+      const diff = Math.abs(bA - bB);
+      const spillAmt = openCurve * Math.max(0, diff - 0.04);
+      if (bA > bB) {
+        roomZones[sp.b].spill = Math.max(roomZones[sp.b].spill, spillAmt * 0.58);
+        roomZones[sp.b].spillWarm = roomWarmth(sp.a);
+      } else if (bB > bA) {
+        roomZones[sp.a].spill = Math.max(roomZones[sp.a].spill, spillAmt * 0.58);
+        roomZones[sp.a].spillWarm = roomWarmth(sp.b);
+      }
+      if (pass === 1 && spillAmt > 0.015) {
+        const fromA = bA > bB;
+        const pos = fromA ? sp.wB : sp.wA;
+        const distSq = camera.position.distanceToSquared(pos);
+        activeSpills.push({ pos, range: sp.range, warmth: roomWarmth(fromA ? sp.a : sp.b), inten: Math.min(1.65, spillAmt * 1.45), distSq });
+      }
+    }
+  }
+  activeSpills.sort((u, v) => u.distSq - v.distSq);
+  for (let i = 0; i < spillPool.length; i++) {
+    const sl = spillPool[i], rec = activeSpills[i];
+    if (rec) {
+      sl.position.copy(rec.pos);
+      sl.distance = rec.range;
+      sl.color.copy(spillDayCol).lerp(spillWarmCol, rec.warmth);
+      sl.intensity = rec.inten;
+    } else {
+      sl.intensity = 0;
+    }
+  }
+
+  // Realistic Dark-Room Ambient Adaptation: sealed windowless rooms with lights OFF drop truly dark (no fake sky bleed through walls!)
+  const probe = (fp.isLocked || renderer.xr.isPresenting) ? camera.position : (camera.position.y < H.wall + 0.3 ? camera.position : orbit.target);
+  const camRoom = roomAtWorld(probe);
+  let targetAmb = 1.0;
+  if (camRoom && roomZones[camRoom]) {
+    const illum = roomBright(camRoom);
+    targetAmb = 0.03 + 0.97 * Math.min(1, illum / 0.65);
+  }
+  const ambStep = instant ? 1 : Math.min(1, dt * 5.0);
+  if (Math.abs(camAmbScale - targetAmb) > 2e-3) {
+    camAmbScale += (targetAmb - camAmbScale) * ambStep;
+    if (Math.abs(camAmbScale - targetAmb) <= 2e-3) camAmbScale = targetAmb;
+    else moving = true;
+  } else {
+    camAmbScale = targetAmb;
+  }
+  hemi.intensity = Math.max(0.004, baseHemi * camAmbScale);
+  scene.environmentIntensity = Math.max(0.004, baseEnv * camAmbScale);
+  return moving;
+}
+
 function setSunHour(hour) {
   curHour = Math.max(7, Math.min(22, hour));
   const isNight = curHour >= 20.0;
@@ -1507,41 +1830,42 @@ function setSunHour(hour) {
   const hh = Math.floor(curHour), mm = Math.round((curHour - hh) * 60);
   const sunV = document.getElementById('sunv'); if (sunV) sunV.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   const sunIn = document.getElementById('sunHour'); if (sunIn && Math.abs(+sunIn.value - curHour) > 0.01) sunIn.value = curHour;
-  // Sun arc: morning East -> midday South-High -> afternoon/sunset West (pours directly through the enclosed west termopan balconies!)
-  const t = Math.max(0, Math.min(1, (curHour - 7) / 13));           // 0 at 07:00, 0.5 at 13:30, 1 at 20:00
+  const t = Math.max(0, Math.min(1, (curHour - 7) / 13));
   const elevDeg = isNight ? 18 : Math.max(4, Math.sin(t * Math.PI) * 56);
-  const azimDeg = 100 - t * 200;                                     // +100° (E) -> 0° (S) -> -100° (W)
+  const azimDeg = 100 - t * 200;
   const phi = THREE.MathUtils.degToRad(90 - elevDeg), theta = THREE.MathUtils.degToRad(azimDeg);
   sunVec.setFromSphericalCoords(1, phi, theta);
   sky.material.uniforms.sunPosition.value.copy(sunVec);
   sky.visible = !isNight;
   sun.position.copy(sunVec).multiplyScalar(18);
   if (isNight) {
-    sun.intensity = 0.18; sun.color.set(0x8fa8db);
-    hemi.intensity = LIGHT.hemi; scene.environmentIntensity = LIGHT.env;
+    daylightFactor = 0.0; daylightWarmth = 0.0;
+    sun.intensity = 0.16; sun.color.set(0x8fa8db);
+    baseHemi = 0.03; baseEnv = 0.035;
     scene.background.copy(skyNight);
     if (scene.fog) scene.fog.color.copy(skyNight);
-    for (const wf of windowFills) wf.intensity = 0.0;
   } else if (isGolden) {
     const g = (curHour - 17.25) / 2.75;
+    daylightFactor = Math.max(0.12, 0.85 - g * 0.72); daylightWarmth = Math.min(1, 0.4 + g * 0.6);
     sun.intensity = 2.45 - g * 0.9; sun.color.set(0xffb56b).lerp(new THREE.Color(0xff8442), g * 0.6);
-    hemi.intensity = 0.48 - g * 0.12; scene.environmentIntensity = 0.38;
+    baseHemi = 0.12 - g * 0.07; baseEnv = 0.11 - g * 0.06;
     sky.material.uniforms.turbidity.value = 6.5; sky.material.uniforms.rayleigh.value = 2.6;
     scene.background.copy(skyGolden);
     if (scene.fog) scene.fog.color.copy(skyGolden);
-    for (const wf of windowFills) { wf.color.set(0xffb470); wf.intensity = Math.max(0.2, 2.4 * (1 - g * 0.85)); }
   } else {
-    sun.intensity = 2.35; sun.color.set(0xfff1dc);
-    hemi.intensity = 0.58; scene.environmentIntensity = 0.48;
+    daylightFactor = 1.0; daylightWarmth = 0.0;
+    sun.intensity = 2.55; sun.color.set(0xfff1dc);
+    baseHemi = 0.14; baseEnv = 0.12;
     sky.material.uniforms.turbidity.value = 3.2; sky.material.uniforms.rayleigh.value = 1.3;
     scene.background.copy(skyDay);
     if (scene.fog) scene.fog.color.copy(skyDay);
-    for (const wf of windowFills) { wf.color.set(0xfff5e8); wf.intensity = 2.2; }
   }
-  const lampsOn = isNight || curHour >= 18.25;
-  for (const l of roomLamps) l.visible = lampsOn;
-  for (const rl of rectAreaLights) rl.intensity = rl.userData.base * (isNight ? 1.15 : isGolden ? 0.92 : 0.42);
-  pendantBulbMat.emissiveIntensity = lampsOn ? 1.15 : 0.12;
+  const eveningOn = isNight || curHour >= 18.25;
+  for (const z of Object.values(roomZones)) {
+    // By day: windowed rooms rely on natural sun/windows (OFF by default); windowless rooms (bathrooms/pantry/hallway) start ON
+    z.on = z.windowed ? eveningOn : true;
+  }
+  updateLighting(0.016, true);
   ground.material.color.copy(scene.background).multiplyScalar(0.85);
   lampFocus = null; markShadowsDirty();
   const btn = document.getElementById('daynight');
@@ -2307,26 +2631,37 @@ resize();
 renderer.setAnimationLoop((time) => {
   timer.update(time);
   const dt = Math.min(timer.getDelta(), 0.05);
-  let active = false;
-  for (const d of doors) {                       // animate hinged & sliding doors smoothly
+  let active = false, animMoving = false;
+  for (const d of doors) {                       // animate hinged & sliding doors smoothly (defer shadow refresh until settled -> 0 mid-swing stalls!)
     if (d.sliding) {
       const sd = d.slideTarget - d.slidePos;
-      if (Math.abs(sd) > 1e-3) { d.slidePos += Math.sign(sd) * Math.min(Math.abs(sd), 1.6 * dt); d.pivot.position.x = d.slidePos;
-        if (!renderer.xr.isPresenting) markShadowsDirty(W(d.hx, d.hy, 1), LIGHT.lampRange); active = true; }
+      if (Math.abs(sd) > 1e-3) {
+        d.slidePos += Math.sign(sd) * Math.min(Math.abs(sd), 1.6 * dt); d.pivot.position.x = d.slidePos;
+        d._moving = true; active = true; animMoving = true;
+      } else if (d._moving) {
+        d._moving = false;
+        if (!renderer.xr.isPresenting) markShadowsDirty(W(d.hx, d.hy, 1), 4.8, false);
+      }
       continue;
     }
     const diff = Math.atan2(Math.sin(d.target - d.angle), Math.cos(d.target - d.angle));
-    if (Math.abs(diff) > 1e-3) { d.angle += Math.sign(diff) * Math.min(Math.abs(diff), 2.2 * dt); d.pivot.rotation.y = d.angle;
-      if (!renderer.xr.isPresenting) markShadowsDirty(d.pivot.position, LIGHT.lampRange); active = true; }
+    if (Math.abs(diff) > 1e-3) {
+      d.angle += Math.sign(diff) * Math.min(Math.abs(diff), 2.2 * dt); d.pivot.rotation.y = d.angle;
+      d._moving = true; active = true; animMoving = true;
+    } else if (d._moving) {
+      d._moving = false;
+      if (!renderer.xr.isPresenting) markShadowsDirty(W(d.hx, d.hy, 1), 4.8, d.glazed === 1);
+    }
   }
   if (sunAnim) {
     sunAnim.t = Math.min(1, sunAnim.t + dt / sunAnim.dur);
     const e = 1 - Math.pow(1 - sunAnim.t, 3);
     setSunHour(sunAnim.h0 + (sunAnim.h1 - sunAnim.h0) * e);
-    active = true;
+    active = true; animMoving = true;
     if (sunAnim.t >= 1) sunAnim = null;
   }
-  if (updateInteractables(dt)) active = true;
+  if (updateInteractables(dt)) { active = true; animMoving = true; }
+  if (updateLighting(dt)) active = true;
   // Native WebXR Stereo Path (Runs BEFORE OrbitControls/desktop HUD, zero per-frame shadow stalls!)
   if (renderer.xr.isPresenting) {
     vrFrameCount++;
@@ -2403,10 +2738,10 @@ renderer.setAnimationLoop((time) => {
   if (window.__halo?.visible) { const k = 0.6 + 0.4 * Math.sin(performance.now() / 180); for (const m of window.__halo.children) if (m.isMesh) m.material.opacity = (m.geometry.type === 'RingGeometry' ? 0.4 : 0.22) * k; active = true; }
 
   const camMoved = !camera.matrixWorld.equals(aoCam);
-  if (camMoved) { stillFor = 0; refinedStill = false; aoCam.copy(camera.matrixWorld); active = true; }
+  if (camMoved || animMoving) { stillFor = 0; refinedStill = false; if (camMoved) aoCam.copy(camera.matrixWorld); active = true; }
   else stillFor += dt;
 
-  // One final crisp Ultra full-res frame right after camera stops moving, then sleep at 0% GPU!
+  // One final crisp Ultra full-res frame right after camera/doors stop moving, then sleep at 0% GPU!
   if (!active && !refinedStill && stillFor > 0.14) {
     refinedStill = true;
     _dirtyFrames = Math.max(_dirtyFrames, 2);
@@ -2419,7 +2754,7 @@ renderer.setAnimationLoop((time) => {
   if (fpsEl) fpsEl.dataset.idle = '';
 
   assignLampShadows(); updateMirrors();
-  const fastMove = camMoved || fp.isLocked;
+  const fastMove = camMoved || fp.isLocked || animMoving;
   if (foveatedOn && (fastMove || foveaRingOn)) {
     renderDesktopFoveated();
   } else {

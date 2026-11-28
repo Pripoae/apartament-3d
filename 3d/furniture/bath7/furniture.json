@@ -31,12 +31,12 @@
     },
     {
       "id": "b7-shower-door",
-      "product": "Paravan / ușă duș din sticlă cu ramă metalică neagră pivotantă pe stâlp — animată (buton '🚿 Duș baie mică')",
+      "product": "Paravan / cabină duș pliabilă din sticlă cu ramă neagră în 2 segmente la 90° — se pliază peste nișă și se închide pătrat etanș la perete (buton '🚿 Duș baie mică')",
       "kind": "pivoting-shower-door",
-      "x": 8.18,
-      "y": 0.852,
+      "x": 8.175,
+      "y": 0.874,
       "rot_deg": 0,
-      "dims_mm": { "w": 855, "d": 320, "h": 2020 }
+      "dims_mm": { "w": 855, "d": 842, "h": 2020 }
     },
     {
       "id": "b7-ceiling-led",

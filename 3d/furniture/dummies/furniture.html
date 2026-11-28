@@ -1,0 +1,269 @@
+<!-- dummies: 6 anatomically scaled architectural mannequins (Him 190 cm / 130 kg & Her 159 cm / fit) in My Office, Fiancée's Office, Master Bed & Living Room Couch -->
+<script type="module">
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+while (!window.__ready) await new Promise(r => setTimeout(r, 50));
+const { THREE, W, group } = window.__app;
+
+const std = (color, roughness = 0.62, metalness = 0.04) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+const matHim = std('#4c5a6a', 0.64, 0.06);
+const matHer = std('#c58d7a', 0.62, 0.05);
+const matJoint = std('#b89b74', 0.34, 0.52);
+
+// Anthropometric profiles (all units in metres, accurately scaled to real human proportions!)
+const PROFILES = {
+  him: {
+    // 190 cm tall, 130 kg broad-shouldered solidly built adult male
+    mat: matHim,
+    pelvisW: 0.44, pelvisD: 0.31, pelvisH: 0.19,
+    bellyW: 0.44, bellyD: 0.33, bellyH: 0.21,
+    chestW: 0.50, chestD: 0.31, chestH: 0.25,
+    shoulderX: 0.28,
+    neckR: 0.066, neckH: 0.075,
+    headW: 0.176, headH: 0.240, headD: 0.210,
+    hipX: 0.135,
+    thighL: 0.46, thighR1: 0.104, thighR2: 0.076,
+    shinL: 0.45, shinR1: 0.068, shinR2: 0.045,
+    footW: 0.112, footH: 0.078, footL: 0.290,
+    uArmL: 0.34, uArmR1: 0.068, uArmR2: 0.055,
+    fArmL: 0.29, fArmR1: 0.052, fArmR2: 0.038,
+    handW: 0.095, handH: 0.036, handL: 0.185,
+  },
+  her: {
+    // 159 cm tall, fit / slender athletic adult female
+    mat: matHer,
+    pelvisW: 0.33, pelvisD: 0.20, pelvisH: 0.145,
+    bellyW: 0.23, bellyD: 0.17, bellyH: 0.165,
+    chestW: 0.31, chestD: 0.20, chestH: 0.205,
+    shoulderX: 0.185,
+    neckR: 0.046, neckH: 0.065,
+    headW: 0.148, headH: 0.210, headD: 0.176,
+    hipX: 0.095,
+    thighL: 0.38, thighR1: 0.068, thighR2: 0.048,
+    shinL: 0.37, shinR1: 0.047, shinR2: 0.032,
+    footW: 0.084, footH: 0.058, footL: 0.230,
+    uArmL: 0.28, uArmR1: 0.042, uArmR2: 0.034,
+    fArmL: 0.24, fArmR1: 0.033, fArmR2: 0.024,
+    handW: 0.072, handH: 0.026, handL: 0.155,
+  },
+};
+
+const add = (p, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); p.add(m); return m; };
+
+// Limb segment helper: builds a smooth tapered capsule/limb from origin down along local -Y by len
+function limbSeg(parent, len, rTop, rBot, mat, jointR = 0) {
+  if (jointR > 0) add(parent, new THREE.SphereGeometry(jointR, 14, 12), matJoint, 0, 0, 0);
+  add(parent, new THREE.CylinderGeometry(rTop, rBot, len, 14), mat, 0, -len / 2, 0);
+}
+
+/**
+ * Build an articulated architectural scale figure.
+ * Local +Z = forward facing direction. Origin (0, 0, 0) = bottom center of pelvis (seat contact plane).
+ * pose: { torsoPitch, headPitch, headYaw, hipPitch, hipSplay, kneeBend, anklePitch, shPitch, shAbduct, elbowBend, forearmIn }
+ */
+function buildFigure(profileKey, pose) {
+  const P = PROFILES[profileKey];
+  const m = P.mat;
+  const root = new THREE.Group();
+
+  // 1. Pelvis / Seat Base (sits cleanly at y = 0 -> P.pelvisH)
+  const pel = add(root, new RoundedBoxGeometry(P.pelvisW, P.pelvisH, P.pelvisD, 4, Math.min(P.pelvisH, P.pelvisD) * 0.38), m, 0, P.pelvisH / 2, 0);
+
+  // 2. Articulated Upper Body (pivots from top of pelvis)
+  const torso = new THREE.Group();
+  torso.position.set(0, P.pelvisH * 0.85, 0);
+  torso.rotation.x = pose.torsoPitch ?? -0.08; // negative = lean slightly back (-Z)
+  root.add(torso);
+
+  // Mid-torso / waist / abdomen
+  add(torso, new RoundedBoxGeometry(P.bellyW, P.bellyH, P.bellyD, 4, Math.min(P.bellyW, P.bellyD) * 0.35), m, 0, P.bellyH / 2, 0.01);
+  // Ribcage / upper chest
+  const chestY = P.bellyH * 0.85 + P.chestH / 2;
+  add(torso, new RoundedBoxGeometry(P.chestW, P.chestH, P.chestD, 4, Math.min(P.chestH, P.chestD) * 0.38), m, 0, chestY, 0);
+
+  // Neck + Sculpted Head (with subtle brow/nose ridge so facing direction reads instantly!)
+  const neckY = P.bellyH * 0.85 + P.chestH;
+  const headGrp = new THREE.Group();
+  headGrp.position.set(0, neckY, 0);
+  headGrp.rotation.x = pose.headPitch ?? 0.06;
+  headGrp.rotation.y = pose.headYaw ?? 0;
+  torso.add(headGrp);
+  add(headGrp, new THREE.CylinderGeometry(P.neckR * 0.92, P.neckR * 1.05, P.neckH, 14), matJoint, 0, P.neckH / 2, 0);
+  const head = add(headGrp, new THREE.SphereGeometry(0.5, 18, 14), m, 0, P.neckH + P.headH * 0.48, 0.01);
+  head.scale.set(P.headW, P.headH, P.headD);
+  // Subtle geometric face/nose bridge indicating exact forward gaze
+  add(headGrp, new RoundedBoxGeometry(P.headW * 0.16, P.headH * 0.22, P.headD * 0.14, 2, 0.008), matJoint, 0, P.neckH + P.headH * 0.45, P.headD * 0.50);
+
+  // 3. Arms (Left = +X, Right = -X when facing +Z!)
+  const shY = P.bellyH * 0.85 + P.chestH - P.uArmR1 * 0.85;
+  for (const s of [-1, 1]) {
+    const sh = new THREE.Group();
+    sh.position.set(s * P.shoulderX, shY, 0);
+    sh.rotation.x = pose.shPitch ?? -0.55;         // negative = raise arm forward (+Z)
+    sh.rotation.z = s * (pose.shAbduct ?? 0.16);   // slight outward clearance from ribcage
+    torso.add(sh);
+    limbSeg(sh, P.uArmL, P.uArmR1, P.uArmR2, m, P.uArmR1 * 0.96);
+
+    const elb = new THREE.Group();
+    elb.position.set(0, -P.uArmL, 0);
+    elb.rotation.x = pose.elbowBend ?? -1.15;      // negative = bend forearm forward (+Z)
+    elb.rotation.y = -s * (pose.forearmIn ?? 0.15);
+    sh.add(elb);
+    limbSeg(elb, P.fArmL, P.fArmR1, P.fArmR2, m, P.fArmR1 * 0.95);
+    add(elb, new RoundedBoxGeometry(P.handW, P.handL, P.handH, 3, 0.012), m, 0, -P.fArmL - P.handL * 0.42, 0);
+  }
+
+  // 4. Legs (hip joint at sides of pelvis)
+  for (const s of [-1, 1]) {
+    const hip = new THREE.Group();
+    hip.position.set(s * P.hipX, P.pelvisH * 0.46, P.pelvisD * 0.12);
+    hip.rotation.x = pose.hipPitch ?? -Math.PI / 2;   // -90 deg = thighs extend straight forward (+Z)
+    hip.rotation.y = s * (pose.hipSplay ?? 0.08);
+    root.add(hip);
+    limbSeg(hip, P.thighL, P.thighR1, P.thighR2, m, P.thighR1 * 0.90);
+
+    const knee = new THREE.Group();
+    knee.position.set(0, -P.thighL, 0);
+    knee.rotation.x = pose.kneeBend ?? Math.PI / 2;   // +90 deg = lower legs drop straight down (-Y)
+    hip.add(knee);
+    limbSeg(knee, P.shinL, P.shinR1, P.shinR2, m, P.thighR2 * 0.94);
+
+    const ank = new THREE.Group();
+    ank.position.set(0, -P.shinL, 0);
+    ank.rotation.x = pose.anklePitch ?? 0;
+    knee.add(ank);
+    add(ank, new THREE.SphereGeometry(P.shinR2 * 0.96, 12, 10), matJoint, 0, 0, 0);
+    add(ank, new RoundedBoxGeometry(P.footW, P.footH, P.footL, 3, 0.018), m, 0, -P.footH * 0.48, P.footL * 0.30);
+  }
+
+  return root;
+}
+
+const dummies = new THREE.Group(); dummies.name = 'furniture-dummies';
+
+// 1. HIM (190 cm / 130 kg) seated at My Office desk (Room 3, b3-chair at x=5.12, y=5.42 facing North toward 34" monitor!)
+{
+  const f = buildFigure('him', {
+    torsoPitch: -0.05, headPitch: 0.04,
+    hipPitch: -1.52, hipSplay: 0.11, kneeBend: 1.56, anklePitch: 0.04,
+    shPitch: -0.48, shAbduct: 0.14, elbowBend: -1.24, forearmIn: 0.22,
+  });
+  f.position.copy(W(5.12, 5.44, 0.495));
+  f.rotation.y = Math.PI; // facing North (+Y)
+  f.name = 'dummy-him-office';
+  dummies.add(f);
+}
+
+// 2. HER (159 cm / fit) seated at Fiancée's Office desk (Room 4, b4-chair at x=4.76, y=1.56 facing South toward desk!)
+{
+  const f = buildFigure('her', {
+    torsoPitch: -0.04, headPitch: 0.05,
+    hipPitch: -1.52, hipSplay: 0.06, kneeBend: 1.54, anklePitch: 0.06,
+    shPitch: -0.60, shAbduct: 0.14, elbowBend: -1.08, forearmIn: 0.22,
+  });
+  f.position.copy(W(4.76, 1.54, 0.505));
+  f.rotation.y = 0; // facing South (-Y)
+  f.name = 'dummy-her-office';
+  dummies.add(f);
+}
+
+// 3. HIM (190 cm / 130 kg) lying full-length on the Master Bed (Room 2, West side x=6.38 — heads cleanly on pillows, shows exact 190 cm vs 200 cm fit!)
+{
+  const f = buildFigure('him', {
+    torsoPitch: 0.14, headPitch: 0.20, headYaw: 0.04,
+    hipPitch: -0.02, hipSplay: 0.05, kneeBend: 0.04, anklePitch: 0.32,
+    shPitch: -0.04, shAbduct: 0.14, elbowBend: -0.22, forearmIn: 0.18,
+  });
+  const wrap = new THREE.Group();
+  f.rotation.x = -Math.PI / 2;
+  wrap.add(f);
+  wrap.position.copy(W(6.38, 15.44, 0.72));
+  wrap.name = 'dummy-him-bed';
+  dummies.add(wrap);
+}
+
+// 4. HER (159 cm / fit) lying full-length beside Him on the Master Bed (Room 2, East side x=7.16 — head cleanly atop pillow!)
+{
+  const f = buildFigure('her', {
+    torsoPitch: 0.16, headPitch: 0.22, headYaw: -0.06,
+    hipPitch: -0.02, hipSplay: 0.04, kneeBend: 0.04, anklePitch: 0.32,
+    shPitch: -0.05, shAbduct: 0.12, elbowBend: -0.24, forearmIn: 0.22,
+  });
+  const wrap = new THREE.Group();
+  f.rotation.x = -Math.PI / 2;
+  wrap.add(f);
+  wrap.position.copy(W(7.16, 15.52, 0.70));
+  wrap.name = 'dummy-her-bed';
+  dummies.add(wrap);
+}
+
+// 5. HIM (190 cm / 130 kg) lounging on the Living Room BÅRSLÖV Chaise Longue (legs cleanly atop cushion & throw, facing South toward 77" OLED TV!)
+{
+  const f = buildFigure('him', {
+    torsoPitch: -0.24, headPitch: 0.20, headYaw: -0.06,
+    hipPitch: -1.58, hipSplay: 0.07, kneeBend: 0.04, anklePitch: 0.22,
+    shPitch: -0.22, shAbduct: 0.18, elbowBend: -0.82, forearmIn: 0.32,
+  });
+  f.position.copy(W(5.86, 12.34, 0.505));
+  f.rotation.y = 0; // facing South (-Y) along West chaise!
+  f.name = 'dummy-him-couch';
+  dummies.add(f);
+}
+
+// 6. HER (159 cm / fit) sitting comfortably on the Living Room BÅRSLÖV Couch beside Him (clear of back pillows, facing South toward TV!)
+{
+  const f = buildFigure('her', {
+    torsoPitch: -0.16, headPitch: 0.14, headYaw: 0.08,
+    hipPitch: -1.52, hipSplay: 0.05, kneeBend: 1.52, anklePitch: 0.08,
+    shPitch: -0.26, shAbduct: 0.14, elbowBend: -0.92, forearmIn: 0.36,
+  });
+  f.position.copy(W(6.88, 12.18, 0.485));
+  f.rotation.y = 0; // facing South (-Y)
+  f.name = 'dummy-her-couch';
+  dummies.add(f);
+}
+
+// Respect wall cutaway plane & shadows cleanly
+const Hw = window.__app.DATA.H.wall, cutIn = document.getElementById('cut');
+const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), Hw + 0.01);
+const syncCut = () => { if (cutIn) cutPlane.constant = +cutIn.value >= Hw ? Hw + 0.01 : +cutIn.value; };
+cutIn?.addEventListener('input', syncCut); syncCut();
+dummies.traverse(o => {
+  if (o.isMesh) {
+    o.castShadow = true; o.receiveShadow = true;
+    for (const m of [].concat(o.material)) { m.clippingPlanes = [cutPlane]; m.clipShadows = true; }
+  }
+});
+group.add(dummies);
+
+// Clean 1-click HUD toggle button so the user can show/hide all 6 scale figures anytime!
+const setDummies = on => {
+  dummies.visible = !!on;
+  const b = document.getElementById('dummiesBtn');
+  if (b) {
+    b.textContent = dummies.visible ? '🧍 Ascunde siluete' : '🧍 Siluete scară';
+    b.style.background = dummies.visible ? 'rgba(184,155,116,0.28)' : 'transparent';
+    b.style.borderColor = dummies.visible ? '#c8a87e' : 'var(--line)';
+  }
+  window.__app.markShadowsDirty?.(undefined, Infinity, false);
+  window.__requestRender?.(4);
+};
+window.__setDummies = setDummies;
+window.__toggleDummies = () => setDummies(!dummies.visible);
+window.__furnitureDummies = dummies;
+window.__furnitureDummiesReady = true;
+
+const ui = document.getElementById('ui');
+if (ui && !document.getElementById('dummiesBtn')) {
+  const btn = document.createElement('button');
+  btn.id = 'dummiesBtn';
+  btn.textContent = '🧍 Ascunde siluete';
+  btn.title = 'Afișează / ascunde cele 6 siluete umane la scară (190 cm / 130 kg & 159 cm)';
+  btn.style.marginLeft = '4px';
+  btn.style.background = 'rgba(184,155,116,0.28)';
+  btn.style.borderColor = '#c8a87e';
+  btn.onclick = () => window.__toggleDummies();
+  const anchor = document.getElementById('showerBtn') || document.getElementById('tableBtn') || document.getElementById('top');
+  if (anchor) anchor.insertAdjacentElement('afterend', btn);
+  else ui.appendChild(btn);
+}
+</script>
