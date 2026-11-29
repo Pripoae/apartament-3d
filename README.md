@@ -6,6 +6,7 @@ An 84 m² 1985 apartment reconstructed millimeter-accurately from a cadastral fl
 - **Interactive 3D ULTRA & Quest 3 VR Viewer:** https://pripoae.github.io/apartament-3d/3d/apartament3d_ultra.html
 - **Interactive 3D Standard Walkthrough:** https://pripoae.github.io/apartament-3d/3d/apartament3d.html
 - **Photorealistic Photo Gallery (No GPU needed):** https://pripoae.github.io/apartament-3d/renders_photoreal/
+- **116-Item Romanian Master BOM & Real 2026 Prices (Links):** [`budget/ROMANIAN_MASTER_BOM.md`](budget/ROMANIAN_MASTER_BOM.md) · [PDF Spec](https://pripoae.github.io/apartament-3d/budget/Calea_Crangasi_Ap25_Renovation_Budget.pdf) · [Excel Workbook (.xlsx)](budget/Calea_Crangasi_Ap25_Renovation_Budget.xlsx)
 
 ![Living Room — DSLR Photorealistic Render](renders_photoreal/01_living_sofa_tv.jpg)
 
@@ -67,6 +68,9 @@ Built automatically from the Three.js scene via `3d/build_blender.py` + `3d/blen
 - Includes 35 pre-placed room cameras, `MULTIPLE_SCATTERING` physical sky, AgX color management, and packed PBR textures.
 
 ### Recent Update History
+- **2026-11-29 (116-Item Romanian Master BOM, Real 2026 Prices & Clickable Store Links):**
+  - Published the complete 10-category Romanian Bill of Materials ([`budget/ROMANIAN_MASTER_BOM.md`](budget/ROMANIAN_MASTER_BOM.md)) synced with the 12-tab Excel workbook ([`Calea_Crangasi_Ap25_Renovation_Budget.xlsx`](budget/Calea_Crangasi_Ap25_Renovation_Budget.xlsx)) and print-ready PDF ([`Calea_Crangasi_Ap25_Renovation_Budget.pdf`](budget/Calea_Crangasi_Ap25_Renovation_Budget.pdf)).
+  - Sourced direct Romanian retailer links (`Dedeman`, `Leroy Merlin`, `Romstal`, `IKEA RO`, `eMAG`, `Altex`, `JYSK RO`, `Verman/Porta`) and exact 2026 RON/EUR totals covering labor, pipes, copper cables, 59 outlets, 14 switches, Cat6A, drywall, plaster, paint, tiles, doors, boiler, radiators, ACs, bathroom fixtures, custom millwork, furniture, appliances, lighting, and reference office gear.
 - **2026-11-28 (Interactive 14-Switch Lighting, Zero-Lag Door Animations, Hollow Tub, 90° Square Shower & Human-Scale Figures):**
   - Made **all 14 wall & bedside light switches** interactive with tilting rockers, warm night-locator LEDs, realistic windowless-room darkness, pooled doorway light spill, and a fixed 14-light GPU budget (eliminating WebGL shader-recompilation stalls).
   - Replaced protruding outlet blocks with **59 ultra-slim flush recessed European Schuko electrical sockets** (`3.5 mm` profile with shaded circular well & earth clips) and snapped offset living/bedroom/office/bath sockets flush to walls.
