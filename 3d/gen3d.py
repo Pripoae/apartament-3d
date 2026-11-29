@@ -560,22 +560,137 @@ html = tpl.replace('/*__DATA__*/null', json.dumps(data, separators=(',', ':')))
 fdir = Path(__file__).with_name('furniture')
 blocks = sorted(fdir.glob('*/furniture.html')) + ([fdir / 'furniture.html'] if (fdir / 'furniture.html').exists() else [])
 html = html.replace('<!--__FURNITURE__-->', '\n'.join(b.read_text() for b in blocks))
-# product list (top-right drop-down): every furnished piece that has a shop link, grouped by room
-import json as _json, html as _html
-ROOM_NAMES = {'.': 'Dormitor (camera 2)', 'living': 'Living (camera 1)', 'bedroom3': 'Birou (camera 3)', 'bedroom4': 'Birou (camera 4)', 'kitchen': 'Bucătărie (camera 5)', 'heating': 'Încălzire centrală & calorifere', 'balconies': 'Balcoane', 'extras': 'Hol și oficiu', 'bedroom3-extras': 'Birou (camera 3): setup & echipamente', 'decor': 'Decor', 'bath6': 'Baie mare (camera 6)', 'bath7': 'Baie mică (camera 7)'}
-plist, total, pmeta = '', 0, {}
+# product list + complete Romanian BOM drawer: all 83 interactive 3D items + full 116-item renovation BOM
+import json as _json, html as _html, sys as _sys
+if str(Path(__file__).resolve().parent) not in _sys.path:
+    _sys.path.insert(0, str(Path(__file__).resolve().parent))
+from romanian_catalog import CATALOG_3D, load_full_bom_categories
+
+ROOM_GROUPS = [
+    ('furniture-living', '🛋️ Living (Camera 1)'),
+    ('furniture-kitchen', '🍳 Bucătărie (Camera 5)'),
+    ('furniture', '🛏️ Dormitor (Camera 2)'),
+    ('furniture-bath6', '🛁 Baie Mare (Camera 6)'),
+    ('furniture-bath7', '🚿 Baie Mică (Camera 7)'),
+    ('furniture-extras', '🚪 Hol, Intrare, Spălătorie & Cămară'),
+    ('furniture-bedroom3', '🖥️ Birou 3 — Setup & Mobilier'),
+    ('furniture-bedroom3-extras', '🎮 Birou 3 — PC, Monitor & Accesorii'),
+    ('furniture-decor', '💡 Decor & Iluminat Accent'),
+    ('furniture-bedroom4', '💻 Birou 4 — Mobilier & Lounge'),
+    ('furniture-heating', '🔥 Încălzire Centrală & Aer Condiționat'),
+    ('furniture-balconies', '🌿 Balcoane (13 & 14)'),
+]
+ROOM_LABEL_MAP = dict(ROOM_GROUPS)
+
+pmeta = {}
+grouped_3d = {g: [] for g, _ in ROOM_GROUPS}
 for jf in sorted(fdir.glob('furniture.json')) + sorted(fdir.glob('*/furniture.json')):
     key = '.' if jf.parent == fdir else jf.parent.name
-    seen = {}
-    for p in _json.loads(jf.read_text()).get('pieces', []):
-        if p.get('url'):
-            e = seen.setdefault(p['url'], [p['product'], 0, [], p.get('price_lei')]); e[1] += 1; e[2].append(p['id'])
-            pmeta[('furniture' if key == '.' else 'furniture-' + key) + '/' + p['id']] = {'name': p['product'], 'price': p.get('price_lei'), 'url': p['url']}
-    if not seen: continue
-    plist += f'<h4>{ROOM_NAMES.get(key, key)}</h4>'
-    for url, (name, n, ids, price) in seen.items():
-        total += n
-        plist += f'<a href="{_html.escape(url)}" data-g="{'furniture' if key == '.' else 'furniture-' + key}" data-ids="{_html.escape(','.join(ids))}" target="_blank" rel="noopener">{_html.escape(name)}{f" <small>×{n}</small>" if n > 1 else ""}{f" <small>· {price:g} lei</small>" if price else ""}</a>'
+    gname = 'furniture' if key == '.' else 'furniture-' + key
+    for p in _json.loads(jf.read_text(encoding='utf-8')).get('pieces', []):
+        pid = p['id']
+        full_key = f'{gname}/{pid}'
+        cat_info = CATALOG_3D.get(full_key)
+        if cat_info:
+            entry = {
+                'key': full_key, 'g': gname, 'id': pid,
+                'name': cat_info['name'], 'price': cat_info['price'],
+                'store': cat_info['store'], 'url': cat_info['url'],
+                'cam': cat_info['cam'], 'phase': cat_info['phase'],
+                'room': ROOM_LABEL_MAP.get(gname, gname),
+            }
+        else:
+            entry = {
+                'key': full_key, 'g': gname, 'id': pid,
+                'name': p.get('product', pid), 'price': p.get('price_lei') or 0,
+                'store': 'RO Retail', 'url': p.get('url') or '',
+                'cam': 'doll', 'phase': 'Move-In',
+                'room': ROOM_LABEL_MAP.get(gname, gname),
+            }
+        pmeta[full_key] = entry
+        grouped_3d.setdefault(gname, []).append(entry)
+
+plist_3d = []
+total_3d_count = 0
+total_3d_ron = 0
+for gname, rlabel in ROOM_GROUPS:
+    items = grouped_3d.get(gname) or []
+    if not items:
+        continue
+    rsum = sum(it['price'] or 0 for it in items)
+    plist_3d.append(f'<div class="pgrp" data-grp="{_html.escape(gname)}"><div class="pgh"><span>{_html.escape(rlabel)}</span><b>{rsum:,} lei</b></div>')
+    for it in items:
+        total_3d_count += 1
+        pr = it['price'] or 0
+        total_3d_ron += pr
+        eur = round(pr / 5.0)
+        srch = f"{it['name']} {it['store']} {rlabel} {it['phase']}".lower()
+        ph_cls = 'ph-own' if it['phase'] == 'Owned' else ('ph-def' if 'PS6' in it['phase'] else ('ph-opt' if 'Optional' in it['phase'] else ''))
+        plist_3d.append(
+            f'<div class="pitem {ph_cls}" data-key="{_html.escape(it["key"])}" data-g="{_html.escape(it["g"])}" '
+            f'data-ids="{_html.escape(it["id"])}" data-url="{_html.escape(it["url"])}" data-cam="{_html.escape(it["cam"])}" '
+            f'data-price="{pr}" data-search="{_html.escape(srch)}">'
+            f'<div class="pi-main"><span class="pi-name">{_html.escape(it["name"])}</span>'
+            f'<span class="pi-meta"><span class="pi-store">{_html.escape(it["store"])}</span>'
+            f'<span class="pi-phase">{_html.escape(it["phase"])}</span></span></div>'
+            f'<div class="pi-right"><span class="pi-price">{pr:,} lei</span><span class="pi-eur">€{eur:,}</span></div>'
+            f'<a class="pi-ext" href="{_html.escape(it["url"])}" target="_blank" rel="noopener" title="Deschide produsul în magazin (sau Shift+Click)">↗</a>'
+            f'</div>'
+        )
+    plist_3d.append('</div>')
+
+bom_cats = load_full_bom_categories()
+plist_bom = []
+total_bom_count = 0
+total_bom_ron = 0
+for idx_c, cat in enumerate(bom_cats, 1):
+    csum = cat['total']
+    total_bom_ron += csum
+    plist_bom.append(f'<div class="pgrp"><div class="pgh"><span>{idx_c:02d}. {_html.escape(cat["short"])}</span><b>{csum:,} lei</b></div>')
+    for it in cat['items']:
+        total_bom_count += 1
+        pr = it['price']
+        eur = round(pr / 5.0)
+        srch = f"{it['name']} {it['spec']} {it['store']} {cat['short']} {it['phase']}".lower()
+        plist_bom.append(
+            f'<div class="pitem bom-item" data-url="{_html.escape(it["url"])}" data-price="{pr}" data-search="{_html.escape(srch)}">'
+            f'<div class="pi-main"><span class="pi-name">{_html.escape(it["name"])}</span>'
+            f'<span class="pi-meta"><span class="pi-store">{_html.escape(it["store"])}</span>'
+            f'<span class="pi-phase">{_html.escape(it["qty"])}</span></span></div>'
+            f'<div class="pi-right"><span class="pi-price">{pr:,} lei</span><span class="pi-eur">€{eur:,}</span></div>'
+            f'<a class="pi-ext" href="{_html.escape(it["url"])}" target="_blank" rel="noopener" title="Deschide link magazin RO (sau Shift+Click)">↗</a>'
+            f'</div>'
+        )
+    plist_bom.append('</div>')
+
+drawer_html = (
+    f'<div id="prodwrap">'
+    f'<button id="daynight" title="Zi: lumina vine de afară, lustrele sunt stinse. Noapte: lustrele aprinse.">☀️ Zi</button>'
+    f'<button id="prodToggleBtn" class="top-pill" title="Listă interactivă produse 3D & deviz complet România (Hover: aprinde 3D · Shift+Click: magazin RO)">🛒 Produse ({total_3d_count})</button>'
+    f'</div>'
+    f'<aside id="prodDrawer" class="hud-chrome" aria-label="Produse și Deviz România">'
+    f'  <div class="pd-head">'
+    f'    <div><b>🛒 Produse &amp; Deviz RO</b><span class="pd-sub">Hover: aprinde în 3D · Shift+Click: magazin ↗</span></div>'
+    f'    <button id="prodCloseBtn" title="Închide lista">✕</button>'
+    f'  </div>'
+    f'  <div class="pd-tabs">'
+    f'    <button class="pd-tab active" data-tab="3d">🛋️ În 3D ({total_3d_count})</button>'
+    f'    <button class="pd-tab" data-tab="bom">🧱 Deviz Complet ({total_bom_count})</button>'
+    f'  </div>'
+    f'  <div class="pd-search-wrap"><input id="prodSearch" type="search" placeholder="🔍 Caută canapea, duș, IKEA, Dedeman, OLED..."></div>'
+    f'  <div class="pd-list" id="prodList3d">{"".join(plist_3d)}</div>'
+    f'  <div class="pd-list" id="prodListBom" style="display:none">{"".join(plist_bom)}</div>'
+    f'  <div class="pd-foot">'
+    f'    <div class="pd-tot-row"><span>Total listă afișată:</span><b id="prodSumVal">{total_3d_ron:,} lei <small>(€{round(total_3d_ron/5):,})</small></b></div>'
+    f'    <div class="pd-tot-sub">Move-In (P1+P2): <b>223,691 lei</b> · Complet de la zero: <b>{total_bom_ron:,} lei</b></div>'
+    f'    <div class="pd-links">'
+    f'      <a href="../budget/Calea_Crangasi_Ap25_Renovation_Budget.pdf" target="_blank" rel="noopener">📄 PDF Deviz</a>'
+    f'      <a href="../budget/Calea_Crangasi_Ap25_Renovation_Budget.xlsx" target="_blank" rel="noopener">📊 Excel (.xlsx)</a>'
+    f'      <a href="https://github.com/Pripoae/apartament-3d/blob/main/budget/ROMANIAN_MASTER_BOM.md" target="_blank" rel="noopener">🧾 BOM GitHub ↗</a>'
+    f'    </div>'
+    f'  </div>'
+    f'</aside>'
+)
 # photo gallery: pictures taken from the room corners by 3d/gallery.mjs (re-run it after the furniture changes)
 gal = Path(__file__).with_name('gallery') / 'index.json'
 ghtml = ''
@@ -588,7 +703,7 @@ if gal.exists():
     ghtml = f'<div id="gal">{ghtml}</div>'
 html = html.replace('<!--__GALLERY__-->', ghtml)
 html = html.replace('/*__PMETA__*/', 'const PMETA = ' + _json.dumps(pmeta, ensure_ascii=False) + ';')
-html = html.replace('<!--__PRODUCTS__-->', f'<div id="prodwrap"><button id="daynight" title="Zi: lumina vine de afară, lustrele sunt stinse. Noapte: lustrele aprinse.">☀️ Zi</button><details id="prod"><summary>Produse ({total})</summary>{plist}</details></div>' if total else '')
+html = html.replace('<!--__PRODUCTS__-->', drawer_html)
 print('furniture blocks:', [str(b.relative_to(fdir)) for b in blocks])
 OUT.write_text(html)
 print('wrote', OUT, f'{OUT.stat().st_size // 1024} KB')

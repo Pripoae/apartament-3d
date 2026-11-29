@@ -39,14 +39,68 @@
   #lightbox img { max-width: 94vw; max-height: 88vh; border-radius: 10px; box-shadow: 0 16px 50px rgba(0,0,0,.75); }
   #lightbox button { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); font: 600 13px inherit; padding: 9px 18px; border-radius: 999px; border: 0; background: var(--accent-hi); color: #14171d; cursor: pointer; }
 
-  #ptip { position: fixed; display: none; pointer-events: none; z-index: 18; background: rgba(14,17,22,.94); color: #fff; border: 1px solid var(--line); padding: 8px 12px; border-radius: 10px; font: 12.5px/1.4 inherit; white-space: nowrap; backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
-  #ptip small { opacity: .7; color: var(--accent); }
-  #prod { max-width: 70vw; max-height: 75vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 12px; font-size: 12.5px; backdrop-filter: blur(14px); }
-  #prod summary { cursor: pointer; font-weight: 600; user-select: none; padding: 1px 0; }
-  #prod h4 { margin: 10px 0 3px; font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
-  #prod a { display: block; white-space: nowrap; border-radius: 6px; color: var(--fg); text-decoration: none; padding: 3px 6px; }
-  #prod a:hover { background: rgba(217,191,167,.22); color: #fff; }
-  #prod small { opacity: .65; }
+  #ptip { position: fixed; display: none; pointer-events: none; z-index: 26; background: rgba(15,18,24,.95); color: #fff; border: 1px solid rgba(242,201,138,.55); padding: 9px 13px; border-radius: 11px; font: 12.5px/1.42 inherit; max-width: 310px; backdrop-filter: blur(14px); box-shadow: 0 12px 32px rgba(0,0,0,.6); }
+  #ptip .pt-name { font-weight: 700; color: #fff; margin-bottom: 3px; }
+  #ptip .pt-price { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  #ptip .pt-ron { font-weight: 800; color: #ffb830; font-size: 13.5px; }
+  #ptip .pt-eur { font-size: 11.5px; color: #b8b2aa; }
+  #ptip .pt-store { font-size: 10.5px; font-weight: 700; background: rgba(217,191,167,.18); color: var(--accent-hi); padding: 1px 7px; border-radius: 99px; border: 1px solid rgba(242,201,138,.3); }
+  #ptip .pt-hint { font-size: 11px; color: var(--accent); opacity: .92; }
+
+  /* Collapsible Right-Side Romanian Shopping & BOM Drawer */
+  #prodDrawer { position: fixed; right: 12px; top: 54px; bottom: 72px; width: 356px; max-width: calc(100vw - 24px);
+                display: none; flex-direction: column; background: rgba(16, 19, 25, 0.90); border: 1px solid var(--line);
+                border-radius: 16px; z-index: 11; backdrop-filter: blur(18px); box-shadow: 0 16px 48px rgba(0,0,0,.58);
+                overflow: hidden; transition: opacity .22s; }
+  #prodDrawer.open { display: flex; }
+  body.prod-open #fps, body.prod-open #cam { right: 380px; }
+  .pd-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 13px 8px; border-bottom: 1px solid var(--line); }
+  .pd-head b { display: block; font-size: 13.5px; color: #fff; }
+  .pd-sub { display: block; font-size: 10.5px; color: var(--accent); margin-top: 1px; }
+  #prodCloseBtn { background: rgba(255,255,255,.07); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; width: 28px; height: 28px; cursor: pointer; font-weight: 700; }
+  #prodCloseBtn:hover { background: rgba(255,255,255,.16); border-color: var(--accent); }
+  .pd-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 8px 11px 4px; }
+  .pd-tab { font: 600 11.5px/1.2 inherit; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: #d5cfc7; cursor: pointer; transition: all .14s; }
+  .pd-tab:hover { background: rgba(255,255,255,.10); color: #fff; }
+  .pd-tab.active { background: rgba(242,201,138,.22); border-color: var(--accent-hi); color: var(--accent-hi); }
+  .pd-search-wrap { padding: 5px 11px 7px; }
+  #prodSearch { width: 100%; font: 12px/1.3 inherit; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--line);
+                background: rgba(255,255,255,.06); color: #fff; outline: none; }
+  #prodSearch:focus { border-color: var(--accent-hi); background: rgba(255,255,255,.10); }
+  #prodSearch::placeholder { color: #9c958d; }
+  .pd-list { flex: 1; overflow-y: auto; padding: 2px 9px 10px; scrollbar-width: thin; scrollbar-color: rgba(217,191,167,.35) transparent; }
+  .pgrp { margin-bottom: 8px; }
+  .pgh { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+         background: rgba(22, 26, 34, 0.96); padding: 5px 7px; margin: 4px 0 3px; border-radius: 7px;
+         font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); border: 1px solid rgba(255,255,255,.07); }
+  .pgh b { color: #f4d39c; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pitem { display: flex; align-items: center; gap: 7px; padding: 6px 7px; margin: 2px 0; border-radius: 8px; cursor: pointer;
+           border: 1px solid transparent; transition: background .12s, border-color .12s; }
+  .pitem:hover, .pitem.hot { background: rgba(255, 176, 32, 0.16); border-color: rgba(255, 176, 32, 0.55); }
+  .pitem.ph-own { opacity: .82; }
+  .pitem.ph-def { opacity: .78; }
+  .pi-main { flex: 1; min-width: 0; }
+  .pi-name { display: block; font-size: 12px; font-weight: 600; color: #f5f2ed; line-height: 1.28; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .pi-meta { display: flex; align-items: center; gap: 5px; margin-top: 2px; flex-wrap: wrap; }
+  .pi-store { font-size: 10px; font-weight: 650; color: var(--accent); background: rgba(217,191,167,.12); padding: 0.5px 5px; border-radius: 4px; }
+  .pi-phase { font-size: 9.8px; color: #9d968e; }
+  .pi-right { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pi-price { display: block; font-size: 11.8px; font-weight: 750; color: #ffca66; }
+  .pi-eur { display: block; font-size: 10px; color: #9c968e; }
+  .pi-ext { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px;
+            background: rgba(255,255,255,.06); color: var(--accent-hi); text-decoration: none; font-size: 12px; font-weight: 700;
+            border: 1px solid rgba(255,255,255,.10); flex-shrink: 0; transition: all .12s; }
+  .pi-ext:hover { background: #ffb020; color: #14171d; border-color: #ffb020; }
+  .pd-foot { padding: 8px 12px 10px; border-top: 1px solid var(--line); background: rgba(12,15,20,.92); font-size: 11px; }
+  .pd-tot-row { display: flex; justify-content: space-between; align-items: baseline; color: #ddd6ce; margin-bottom: 3px; }
+  .pd-tot-row b { color: #ffca66; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .pd-tot-row small { color: #a9a29a; font-weight: 600; }
+  .pd-tot-sub { font-size: 10.5px; color: #a9a29a; margin-bottom: 6px; }
+  .pd-tot-sub b { color: #e8dfd5; }
+  .pd-links { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pd-links a { font-size: 10.8px; font-weight: 650; color: var(--accent-hi); text-decoration: none; background: rgba(255,255,255,.06);
+                border: 1px solid var(--line); padding: 3px 8px; border-radius: 99px; transition: .14s; }
+  .pd-links a:hover { background: rgba(242,201,138,.22); border-color: var(--accent-hi); }
 
   /* Sleek Top-Left Control Panel */
   #ui { position: fixed; top: 12px; left: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
@@ -2725,17 +2779,20 @@ renderer.setAnimationLoop((time) => {
     if (crosshairEl && crosshairEl.style.display !== 'none') crosshairEl.style.display = 'none';
     if (!camFlight && orbit.update()) active = true;
     const prevAim = aimedItem;
-    aimedItem = (orbitHoverActive && !grab && !window.__measureActive) ? raycastInteractable(_mouseNdc, 24.0) : null;
+    aimedItem = (orbitHoverActive && !grab && !window.__measureActive && !window.__shiftInspecting) ? raycastInteractable(_mouseNdc, 24.0) : null;
     if (aimedItem !== prevAim) active = true;
     updateAimHighlight();
     if (interactPromptEl) {
-      const near = findNearestInteractable();
+      const near = window.__shiftInspecting ? null : findNearestInteractable();
       if (near) { interactPromptEl.innerHTML = `<kbd>Click</kbd><kbd>E</kbd>${near.label}`; interactPromptEl.style.display = 'block'; }
       else interactPromptEl.style.display = 'none';
     }
   }
   updateMeasureTag();
-  if (window.__halo?.visible) { const k = 0.6 + 0.4 * Math.sin(performance.now() / 180); for (const m of window.__halo.children) if (m.isMesh) m.material.opacity = (m.geometry.type === 'RingGeometry' ? 0.4 : 0.22) * k; active = true; }
+  if (window.__halo?.visible || window.__prodLitCount) {
+    window.__pulseProdHighlight?.(performance.now());
+    active = true;
+  }
 
   const camMoved = !camera.matrixWorld.equals(aoCam);
   if (camMoved || animMoving) { stillFor = 0; refinedStill = false; if (camMoved) aoCam.copy(camera.matrixWorld); active = true; }
@@ -2771,68 +2828,282 @@ renderer.setAnimationLoop((time) => {
     if (fpsEl) fpsEl.textContent = `${fps} fps · ${gpuShort} · ${foveatedOn ? 'FOVEATED (~48%px saved)' : quality.mode.toUpperCase()}`;
   }
 });
-// product list: hovering a product shows a pulsing halo around the piece(s) in the 3D scene, visible through walls
+// ================= INTERACTIVE ROMANIAN SHOPPING LIST & 3D BIDIRECTIONAL HIGHLIGHT =================
 {
   const halo = new THREE.Group(); halo.visible = false; scene.add(halo);
   const hm = o => Object.assign({ color: 0xffb020, transparent: true, depthTest: false, depthWrite: false }, o);
-  const clear = () => { halo.visible = false; halo.clear(); };
-  const show = a => {
+  const litEntries = []; // { mat, isBasic, origEmissive, origIntensity, origColor }
+  const glowColor = new THREE.Color(0xffa414);
+  let focusTimer = null;
+
+  const restoreLit = () => {
+    for (const e of litEntries) {
+      if (e.isBasic) e.mat.color.copy(e.origColor);
+      else { e.mat.emissive.copy(e.origEmissive); e.mat.emissiveIntensity = e.origIntensity; }
+    }
+    litEntries.length = 0;
+    window.__prodLitCount = 0;
+  };
+
+  const lightUpObj = (obj) => {
+    const seen = new Set();
+    obj.traverse(m => {
+      if (!m.isMesh || !m.material || m.name === 'mirror' || m.userData?.isLocatorLed) return;
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      const nextMats = mats.map(mat => {
+        if (!mat) return mat;
+        if (!mat.userData) mat.userData = {};
+        if (!mat.userData._prodCloned) {
+          const cl = mat.clone();
+          cl.userData = Object.assign({}, mat.userData, { _prodCloned: true });
+          return cl;
+        }
+        return mat;
+      });
+      m.material = Array.isArray(m.material) ? nextMats : nextMats[0];
+      for (const mat of nextMats) {
+        if (!mat || seen.has(mat)) continue;
+        seen.add(mat);
+        if (mat.emissive) {
+          litEntries.push({ mat, isBasic: false, origEmissive: mat.emissive.clone(), origIntensity: mat.emissiveIntensity ?? 1 });
+          mat.emissive.copy(glowColor);
+          mat.emissiveIntensity = 0.62;
+        } else if (mat.color) {
+          litEntries.push({ mat, isBasic: true, origColor: mat.color.clone() });
+          mat.color.lerp(glowColor, 0.55);
+        }
+      }
+    });
+    window.__prodLitCount = litEntries.length;
+  };
+
+  const clear = () => {
+    if (focusTimer) { clearTimeout(focusTimer); focusTimer = null; }
+    restoreLit();
+    halo.visible = false;
+    halo.clear();
+    requestRender(4);
+  };
+
+  const showTarget = (gName, idsStr) => {
     clear();
-    const root = scene.getObjectByName(a.dataset.g); if (!root) return;
-    for (const id of a.dataset.ids.split(',')) {
-      const o = root.getObjectByName(id); if (!o) continue;
+    const root = scene.getObjectByName(gName); if (!root) return null;
+    const unionBox = new THREE.Box3();
+    for (const id of String(idsStr || '').split(',')) {
+      const o = root.getObjectByName(id.trim()); if (!o) continue;
+      lightUpObj(o);
       const b = new THREE.Box3().setFromObject(o); if (b.isEmpty()) continue;
-      const s = b.getSize(new THREE.Vector3()).addScalar(0.06), c = b.getCenter(new THREE.Vector3());
+      unionBox.union(b);
+      const s = b.getSize(new THREE.Vector3()).addScalar(0.05), c = b.getCenter(new THREE.Vector3());
       const geo = new THREE.BoxGeometry(s.x, s.y, s.z);
-      const fill = new THREE.Mesh(geo, new THREE.MeshBasicMaterial(hm({ opacity: 0.22 })));
-      const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial(hm({ opacity: 1 })));
+      const fill = new THREE.Mesh(geo, new THREE.MeshBasicMaterial(hm({ opacity: 0.11 })));
+      const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial(hm({ opacity: 0.95 })));
       const r = Math.hypot(s.x, s.z) / 2;
-      const ring = new THREE.Mesh(new THREE.RingGeometry(r + 0.05, r + 0.45, 48), new THREE.MeshBasicMaterial(hm({ opacity: 0.35, side: THREE.DoubleSide })));
-      ring.rotation.x = -Math.PI / 2; ring.position.set(c.x, b.min.y + 0.02, c.z);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(r + 0.04, r + 0.34, 48), new THREE.MeshBasicMaterial(hm({ opacity: 0.36, side: THREE.DoubleSide })));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(c.x, Math.max(0.02, b.min.y + 0.02), c.z);
       fill.position.copy(c); edge.position.copy(c);
       for (const m of [ring, fill, edge]) { m.renderOrder = 999; halo.add(m); }
     }
     halo.visible = halo.children.length > 0;
+    requestRender(10);
+    return unionBox.isEmpty() ? null : unionBox;
   };
-  for (const a of document.querySelectorAll('#prod a[data-ids]')) {
-    a.addEventListener('mouseenter', () => show(a)); a.addEventListener('mouseleave', clear);
-  }
+
+  window.__pulseProdHighlight = (now) => {
+    const k = 0.65 + 0.35 * Math.sin(now / 170);
+    for (const m of halo.children) {
+      if (m.isMesh) m.material.opacity = (m.geometry.type === 'RingGeometry' ? 0.38 : 0.12) * k;
+      else if (m.isLineSegments) m.material.opacity = 0.65 + 0.35 * k;
+    }
+    for (const e of litEntries) {
+      if (!e.isBasic) e.mat.emissiveIntensity = 0.42 + 0.42 * k;
+    }
+  };
   window.__halo = halo;
+  window.__highlightProduct = showTarget;
+  window.__clearProductHighlight = clear;
+
   /*__PMETA__*/
-  const tip = document.getElementById('ptip'), chk = document.getElementById('pinfoChk'), ray = new THREE.Raycaster();
-  let hot = null, pend = null;
+  const drawer = document.getElementById('prodDrawer');
+  const toggleBtn = document.getElementById('prodToggleBtn');
+  const closeBtn = document.getElementById('prodCloseBtn');
+  const searchIn = document.getElementById('prodSearch');
+  const list3d = document.getElementById('prodList3d');
+  const listBom = document.getElementById('prodListBom');
+  const sumEl = document.getElementById('prodSumVal');
+  let activeTab = '3d';
+
+  const setDrawerOpen = (open) => {
+    if (!drawer) return;
+    drawer.classList.toggle('open', open);
+    document.body.classList.toggle('prod-open', open);
+    toggleBtn?.classList.toggle('active', open);
+    if (!open) clear();
+  };
+  toggleBtn?.addEventListener('click', () => setDrawerOpen(!drawer?.classList.contains('open')));
+  closeBtn?.addEventListener('click', () => setDrawerOpen(false));
+
+  const updateSum = () => {
+    const host = activeTab === '3d' ? list3d : listBom;
+    if (!host || !sumEl) return;
+    let total = 0;
+    for (const el of host.querySelectorAll('.pitem')) {
+      if (el.style.display !== 'none') total += Number(el.dataset.price || 0);
+    }
+    sumEl.innerHTML = `${total.toLocaleString('en-US')} lei <small>(€${Math.round(total / 5).toLocaleString('en-US')})</small>`;
+  };
+
+  for (const tb of document.querySelectorAll('.pd-tab')) {
+    tb.addEventListener('click', () => {
+      activeTab = tb.dataset.tab;
+      for (const b of document.querySelectorAll('.pd-tab')) b.classList.toggle('active', b === tb);
+      if (list3d) list3d.style.display = activeTab === '3d' ? '' : 'none';
+      if (listBom) listBom.style.display = activeTab === 'bom' ? '' : 'none';
+      if (activeTab !== '3d') clear();
+      applySearch();
+    });
+  }
+
+  const applySearch = () => {
+    const q = (searchIn?.value || '').trim().toLowerCase();
+    const host = activeTab === '3d' ? list3d : listBom;
+    if (!host) return;
+    for (const grp of host.querySelectorAll('.pgrp')) {
+      let any = false;
+      for (const item of grp.querySelectorAll('.pitem')) {
+        const hit = !q || (item.dataset.search || '').includes(q);
+        item.style.display = hit ? '' : 'none';
+        if (hit) any = true;
+      }
+      grp.style.display = any ? '' : 'none';
+    }
+    updateSum();
+  };
+  searchIn?.addEventListener('input', applySearch);
+
+  const focusCameraOn = (camKey, box) => {
+    const preset = ROOM_PRESETS.find(r => r.id === camKey);
+    if (box && preset) {
+      const c = box.getCenter(new THREE.Vector3());
+      const tgtPlan = [c.x + cx, -c.z + cy, Math.max(0.25, Math.min(2.2, c.y))];
+      flyTo(preset.pos, tgtPlan, preset.cut, preset.fov, 0.75);
+    } else if (preset) {
+      flyTo(preset.pos, preset.tgt, preset.cut, preset.fov, 0.75);
+    }
+  };
+
+  // Wire all list rows: Hover -> light up in 3D · Click -> fly camera & glow · Shift+Click -> open Romanian store!
+  for (const row of document.querySelectorAll('#prodDrawer .pitem')) {
+    const g = row.dataset.g, ids = row.dataset.ids, url = row.dataset.url, camKey = row.dataset.cam;
+    if (g && ids) {
+      row.addEventListener('mouseenter', () => { showTarget(g, ids); });
+      row.addEventListener('mouseleave', () => { if (!focusTimer) clear(); });
+    }
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('.pi-ext')) return; // native external link icon handles itself
+      if (e.shiftKey) {
+        e.preventDefault(); e.stopPropagation();
+        if (url) window.open(url, '_blank', 'noopener');
+        return;
+      }
+      if (g && ids) {
+        const box = showTarget(g, ids);
+        focusCameraOn(camKey, box);
+        focusTimer = setTimeout(() => { focusTimer = null; clear(); }, 2400);
+      } else if (url) {
+        window.open(url, '_blank', 'noopener');
+      }
+    });
+  }
+
+  // 3D Scene Shift+Hover Highlight & Tooltip + Shift+Click Direct Romanian Product Open
+  const tip = document.getElementById('ptip'), ray = new THREE.Raycaster();
+  let hot = null, pend = null, lastMove = null, hotRow = null;
+
+  const syncSidebarHot = (key) => {
+    if (hotRow) { hotRow.classList.remove('hot'); hotRow = null; }
+    if (!key || !drawer?.classList.contains('open') || activeTab !== '3d') return;
+    const match = list3d?.querySelector(`.pitem[data-key="${CSS.escape(key)}"]`);
+    if (match) {
+      hotRow = match;
+      match.classList.add('hot');
+      match.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  };
+
   const pick = e => {
     const roots = scene.children.concat(group.children).filter(o => o.name && o.name.startsWith('furniture'));
     ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
     for (const h of ray.intersectObjects(roots, true)) {
-      let rootName = null; for (let o = h.object; o; o = o.parent) if (o.name && o.name.startsWith('furniture') && roots.includes(o)) rootName = o.name;
-      for (let o = h.object; o; o = o.parent) { const m = PMETA[rootName + '/' + o.name]; if (m) return { m, g: rootName, id: o.name }; }
-      return null;                                           // nearest thing under the cursor is furniture without a shop page
+      let hidden = false;
+      for (let p = h.object; p; p = p.parent) if (!p.visible) { hidden = true; break; }
+      if (hidden) continue;
+      let rootName = null;
+      for (let o = h.object; o; o = o.parent) if (o.name && o.name.startsWith('furniture') && roots.includes(o)) { rootName = o.name; break; }
+      if (!rootName) continue;
+      for (let o = h.object; o; o = o.parent) {
+        const key = rootName + '/' + o.name;
+        const m = PMETA[key];
+        if (m) return { m, g: rootName, id: o.name, key };
+      }
     }
     return null;
   };
-  const hide = () => { if (hot) { hot = null; tip.style.display = 'none'; clear(); } };
+
+  const hide = () => {
+    window.__shiftInspecting = false;
+    canvas.style.cursor = '';
+    syncSidebarHot(null);
+    if (hot) { hot = null; tip.style.display = 'none'; clear(); }
+  };
+
   canvas.addEventListener('pointermove', e => {
     lastMove = e;
-    if (!e.shiftKey || e.buttons || !orbit.enabled) return hide();   // details only while Shift is held
-    if (pend) return; pend = requestAnimationFrame(() => {
+    if (!e.shiftKey || e.buttons || !orbit.enabled || fp.isLocked) return hide();
+    window.__shiftInspecting = true;
+    if (pend) return;
+    pend = requestAnimationFrame(() => {
       pend = null;
       const p = pick(e);
-      if (!p) return hide();
-      if (!hot || hot.id !== p.id || hot.g !== p.g) { hot = p; show({ dataset: { g: p.g, ids: p.id } }); }
-      const site = new URL(p.m.url).hostname.replace(/^www\./, '');
-      tip.innerHTML = `<b>${p.m.name}</b><br>${p.m.price ? p.m.price + ' lei · ' : ''}${site}<br><small>click (cu Shift apăsat) deschide pagina produsului</small>`;
+      if (!p) {
+        canvas.style.cursor = 'crosshair';
+        if (hot) { hot = null; tip.style.display = 'none'; syncSidebarHot(null); clear(); }
+        return;
+      }
+      canvas.style.cursor = 'pointer';
+      if (!hot || hot.key !== p.key) {
+        hot = p;
+        showTarget(p.g, p.id);
+        syncSidebarHot(p.key);
+      }
+      const pr = p.m.price || 0;
+      const eur = Math.round(pr / 5);
+      let host = p.m.store || 'Magazin RO';
+      try { if (p.m.url) host = new URL(p.m.url).hostname.replace(/^www\./, ''); } catch (_) {}
+      tip.innerHTML =
+        `<div class="pt-name">${p.m.name}</div>` +
+        `<div class="pt-price"><span class="pt-ron">${pr.toLocaleString('en-US')} lei</span><span class="pt-eur">(€${eur.toLocaleString('en-US')})</span><span class="pt-store">${p.m.store || host}</span></div>` +
+        `<div class="pt-hint">Shift + Click → deschide pe ${host} ↗</div>`;
       tip.style.display = 'block';
-      tip.style.left = Math.min(e.clientX + 16, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY + 18) + 'px';
+      tip.style.left = Math.min(e.clientX + 18, innerWidth - tip.offsetWidth - 10) + 'px';
+      tip.style.top = Math.min(e.clientY + 18, innerHeight - tip.offsetHeight - 10) + 'px';
     });
   });
+
   canvas.addEventListener('pointerleave', hide);
-  let lastMove = null;
-  addEventListener('keydown', e => { if (e.key === 'Shift' && !e.repeat && lastMove) canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: lastMove.clientX, clientY: lastMove.clientY, shiftKey: true })); });
+  addEventListener('keydown', e => {
+    if (e.key === 'Shift' && !e.repeat && lastMove && orbit.enabled && !fp.isLocked) {
+      canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: lastMove.clientX, clientY: lastMove.clientY, shiftKey: true }));
+    }
+  });
   addEventListener('keyup', e => { if (e.key === 'Shift') hide(); });
   canvas.addEventListener('pointerdown', e => {
-    if (hot && e.shiftKey && e.button === 0) { e.stopImmediatePropagation(); e.preventDefault(); window.open(hot.m.url, '_blank', 'noopener'); }
-    else hide();
+    if (hot && e.shiftKey && e.button === 0 && hot.m.url) {
+      e.stopImmediatePropagation(); e.preventDefault();
+      window.open(hot.m.url, '_blank', 'noopener');
+    } else if (!e.shiftKey) {
+      hide();
+    }
   }, true);
 }
 // real mirrors: any flat, fully metallic, glossy pane that a furniture block adds (wardrobe door, hall and bathroom mirrors)

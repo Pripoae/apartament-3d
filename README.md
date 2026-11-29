@@ -68,9 +68,10 @@ Built automatically from the Three.js scene via `3d/build_blender.py` + `3d/blen
 - Includes 35 pre-placed room cameras, `MULTIPLE_SCATTERING` physical sky, AgX color management, and packed PBR textures.
 
 ### Recent Update History
-- **2026-11-29 (116-Item Romanian Master BOM, Real 2026 Prices & Clickable Store Links):**
+- **2026-11-29 (Interactive 3D Romanian Shopping Drawer + 116-Item Master BOM & Direct Store Links):**
+  - Integrated a collapsible **`🛒 Produse (83)`** drawer directly into both 3D viewers (`apartament3d_ultra.html` & `apartament3d.html`) with live search, room subtotals, and a second **`🧱 Deviz Complet (116)`** tab (`327,598 lei` / `€65,520`).
+  - Added bidirectional 3D ↔ list highlighting: hovering any item in the list lights up the exact 3D meshes in pulsing warm gold (click focuses camera, **`Shift + Click`** opens the Romanian store link), and holding **`Shift`** in 3D highlights any of the 83 objects with a floating price/store card and opens the exact Romanian retailer link on click.
   - Published the complete 10-category Romanian Bill of Materials ([`budget/ROMANIAN_MASTER_BOM.md`](budget/ROMANIAN_MASTER_BOM.md)) synced with the 12-tab Excel workbook ([`Calea_Crangasi_Ap25_Renovation_Budget.xlsx`](budget/Calea_Crangasi_Ap25_Renovation_Budget.xlsx)) and print-ready PDF ([`Calea_Crangasi_Ap25_Renovation_Budget.pdf`](budget/Calea_Crangasi_Ap25_Renovation_Budget.pdf)).
-  - Sourced direct Romanian retailer links (`Dedeman`, `Leroy Merlin`, `Romstal`, `IKEA RO`, `eMAG`, `Altex`, `JYSK RO`, `Verman/Porta`) and exact 2026 RON/EUR totals covering labor, pipes, copper cables, 59 outlets, 14 switches, Cat6A, drywall, plaster, paint, tiles, doors, boiler, radiators, ACs, bathroom fixtures, custom millwork, furniture, appliances, lighting, and reference office gear.
 - **2026-11-28 (Interactive 14-Switch Lighting, Zero-Lag Door Animations, Hollow Tub, 90° Square Shower & Human-Scale Figures):**
   - Made **all 14 wall & bedside light switches** interactive with tilting rockers, warm night-locator LEDs, realistic windowless-room darkness, pooled doorway light spill, and a fixed 14-light GPU budget (eliminating WebGL shader-recompilation stalls).
   - Replaced protruding outlet blocks with **59 ultra-slim flush recessed European Schuko electrical sockets** (`3.5 mm` profile with shaded circular well & earth clips) and snapped offset living/bedroom/office/bath sockets flush to walls.
